@@ -52,7 +52,7 @@ def _check_config(config:App_Config):
     if config.version is None:
         config.version = os.environ.get('APP_VERSION', 'unknown')
     if config.build_time is None:
-        config.build_time = os.environ('APP_BUILD_TIME', 'N/A')
+        config.build_time = os.environ.get('APP_BUILD_TIME', 'N/A')
 
 def override_config(error_mode: bool=None, error_proba: int=None, support_emails: list[str]=None, store_env: Store_Env=None, stripe_mode: stripe.Stripe_Mode=None, external_dependencies: list[str]=None, website_domain: str=None, version: str=None, app_env: str=None):
     """
