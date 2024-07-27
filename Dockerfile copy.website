@@ -31,8 +31,12 @@ COPY /website/next.config.js ./next.config.js
 # Uncomment the following line in case you want to disable telemetry during the build.
 ENV NEXT_TELEMETRY_DISABLED 1
 
-ARG NEXT_PUBLIC_APP_BUILD_TIME
+ARG APP_BUILD_TIME
+ARG APP_VERSION
+ARG APP_ENV
 ENV NEXT_PUBLIC_APP_BUILD_TIME=$NEXT_PUBLIC_APP_BUILD_TIME
+ENV NEXT_PUBLIC_APP_VERSION=$APP_VERSION
+ENV NEXT_PUBLIC_APP_ENV=$APP_ENV
 
 RUN \
   if [ -f yarn.lock ]; then yarn run build; \

@@ -35,7 +35,12 @@ COPY ./server/lib /code/trunk/server/lib
 COPY ./server/app /code/trunk/server/app
 COPY ./server/api /code/trunk/server/api
 
-ENV APP_ENV='uat'
+ARG APP_BUILD_TIME
+ARG APP_VERSION
+ARG APP_ENV
+ENV APP_BUILD_TIME=$APP_BUILD_TIME
+ENV APP_VERSION=$APP_VERSION
+ENV APP_ENV=$APP_ENV
 
 # Launch the web service
 CMD ["uvicorn",   "repo.server.api.main:app", "--port", "1000","--host","0.0.0.0"]
