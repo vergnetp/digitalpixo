@@ -5,7 +5,7 @@ export const Menu=props=>(
     <div className="container-fluid container-xl position-relative d-flex align-items-center">
       <a href="#hero" className="logo d-flex align-items-center me-auto">
         <img src="logo-black.png" alt="" />
-        <h1 className="sitename">DigitalPixo - {process.env.NEXT_PUBLIC_APP_BUILD_TIME}</h1>
+        <h1 className="sitename">DigitalPixo</h1>
       </a>
       <nav id="navmenu" className="navmenu">
         <ul>

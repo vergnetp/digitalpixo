@@ -26,6 +26,7 @@ class App_Config():
         self.website_domain = website_domain # The domain of the website (where to refer customer to in our emails to them etc)
         self.version = version
         self.app_env = app_env
+        self.build_time = None
 
 _override_config = None
 
@@ -48,6 +49,10 @@ def _check_config(config:App_Config):
         config.support_emails = ['vergnetp@yahoo.fr']
     if config.app_env is None:
         config.app_env = os.environ.get('APP_ENV', 'dev')
+    if config.version is None:
+        config.version = os.environ.get('APP_VERSION', 'unknown')
+    if config.build_time is None:
+        config.build_time = os.environ('APP_BUILD_TIME', 'N/A')
 
 def override_config(error_mode: bool=None, error_proba: int=None, support_emails: list[str]=None, store_env: Store_Env=None, stripe_mode: stripe.Stripe_Mode=None, external_dependencies: list[str]=None, website_domain: str=None, version: str=None, app_env: str=None):
     """
@@ -68,7 +73,7 @@ def override_config(error_mode: bool=None, error_proba: int=None, support_emails
         stripe_mode (stripe.Stripe_Mode, optional): Stripe mode (live of test). Defaults to None.
         external_dependencies (list[str], optional): List of urls that need to be working for the app to work properly. Defaults to None.
         website_domain (str, optional): The domain of the website (where to refer customer to in our emails to them etc). Defaults to None.
-        version (str, optional): The version of the app (should match a branche in source control)
+        version (str, optional): The version of the app
         app_env (str, optional): The environment ('dev', 'test', 'uat', 'prod)
     """    
     global _override_config    
@@ -97,6 +102,7 @@ def get_config():
     - website_domain (str, optional): The domain of the website (where to refer customer to in our emails to them etc). Defaults to 'localhost:3000'.
     - version (str, optional): The version of the app (should match a branche in source control)
     - app_env (str, optional): The environment ('dev', 'test', 'uat', 'prod)
+    - build_time (str, optional): The Docker build time
     """
     if _override_config is not None and _override_config.get('app_env', None) is not None:
         env = _override_config.get('app_env', None)
@@ -119,6 +125,8 @@ def get_config():
             config.stripe_mode = stripe.Stripe_Mode(config.stripe_mode)
             if not config.app_env == env:
                 config.app_env = env
+            if not os.environ.get('APP_ENV', None) is None:
+                config.version = os.environ.get('APP_ENV', None)
     if _override_config is not None:
         dic = _override_config.__dict__
         for key in dic.keys():
@@ -128,10 +136,17 @@ def get_config():
     stripe.config.initialize(stripe.config.Stripe_Config(config.stripe_mode))
     return config
 
+def get_build_time():
+    """
+    Returns:
+        str/None: The Docker build time
+    """
+    return get_config().build_time
+
 def get_version():
     """
     Returns:
-        str/None: The version of the app (should match a branche in source control)
+        str/None: The version of the app
     """
     return get_config().version
 

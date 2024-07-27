@@ -40,7 +40,7 @@ app.include_router(emailer.router)
 
 @app.get("/")
 def read_root():    
-    return PlainTextResponse("Environment: {0}\nVersion: {1}".format(config.get_app_env(), config.get_version()))
+    return PlainTextResponse("Environment: {0}\nVersion: {1}\nBuilt: {2}".format(config.get_app_env(), config.get_version(), config.get_build_time()))
 
 @app.get("/shutdown")
 def shutdown():
