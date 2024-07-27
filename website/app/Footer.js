@@ -3,7 +3,7 @@ import Link from 'next/link'
 
 export const Footer=props=>(   
     
-    <footer id="footer" className="footer" onClick={e=>{console.log('NODE_ENV',process.env.NODE_ENV);console.log('APP_ENV',process.env.NEXT_PUBLIC_APP_ENV)}}>
+    <footer id="footer" className="footer">
     <div className="footer-newsletter">
       <div className="container">
         <div className="row justify-content-center text-center">
