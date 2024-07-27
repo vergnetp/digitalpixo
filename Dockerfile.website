@@ -4,7 +4,7 @@ FROM node:18-alpine AS base
 FROM base AS deps
 # Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
 RUN apk add --no-cache libc6-compat
-WORKDIR /code/repo/website
+WORKDIR /code/trunk/website
 
 # Install dependencies based on the preferred package manager
 COPY /website/package.json /website/yarn.lock* /website/package-lock.json* /website/pnpm-lock.yaml* ./
@@ -17,9 +17,9 @@ RUN \
 
   # Rebuild the source code only when needed
 FROM base AS builder
-WORKDIR /code/repo/website
-COPY --from=deps /code/repo/website/node_modules ./node_modules
-COPY --from=deps /code/repo/website/package.json /code/repo/website/package-lock.json ./
+WORKDIR /code/trunk/website
+COPY --from=deps /code/trunk/website/node_modules ./node_modules
+COPY --from=deps /code/trunk/website/package.json /code/trunk/website/package-lock.json ./
 COPY /website/app ./app
 COPY /website/public ./public
 COPY /website/server ./server
@@ -43,11 +43,11 @@ RUN \
 
 FROM base AS config
 WORKDIR /code
-COPY ./config /code/repo/config
+COPY ./config /code/trunk/config
 
 # Production image, copy all the files and run next
 FROM base AS runner
-WORKDIR /code/repo/website
+WORKDIR /code/trunk/website
 
 ENV NODE_ENV production
 # Uncomment the following line in case you want to disable telemetry during runtime.
@@ -56,8 +56,8 @@ ENV NODE_ENV production
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
-COPY --from=builder /code/repo/website/public ./public
-COPY --from=config /code/repo/config ../config
+COPY --from=builder /code/trunk/website/public ./public
+COPY --from=config /code/trunk/config ../config
 
 # Set the correct permission for prerender cache
 RUN mkdir .next
@@ -65,8 +65,8 @@ RUN chown nextjs:nodejs .next
 
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
-COPY --from=builder --chown=nextjs:nodejs /code/repo/website/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /code/repo/website/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /code/trunk/website/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /code/trunk/website/.next/static ./.next/static
 
 USER nextjs
 
