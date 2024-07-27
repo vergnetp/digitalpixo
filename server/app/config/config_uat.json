@@ -1,0 +1,10 @@
+{
+    "error_mode": false, 
+    "error_proba": 0, 
+    "support_emails": ["vergnetp@yahoo.fr"], 
+    "store_env": "uat", 
+    "stripe_mode": "test", 
+    "external_dependencies": ["https://stripe.com"], 
+    "website_domain": "http://localhost:3000",
+    "version": "1.0.0"
+}

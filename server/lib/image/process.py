@@ -1,0 +1,108 @@
+import cv2
+import base64
+import numpy as np
+from PIL import ImageFont
+import lib.utils as utils
+
+def read(img_path):
+    img = cv2.imread(img_path)
+    return img
+
+def save_image(img, name):
+    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    cv2.imwrite(name,img_rgb)
+
+def cv_to_string(img):
+    st = base64.b64encode(cv2.imencode('.jpg', img)[1]).decode()
+    return st
+
+def string_to_cv(st):
+    jpg_original = base64.b64decode(st)
+    jpg_as_np = np.frombuffer(jpg_original, dtype=np.uint8)
+    img = cv2.imdecode(jpg_as_np, flags=1)
+    return img
+
+def find_dominance(img):    
+    a2D = img.reshape(-1,img.shape[-1])
+    col_range = (256, 256, 256) # generically : a2D.max(0)+1
+    a1D = np.ravel_multi_index(a2D.T, col_range)
+    return np.unravel_index(np.bincount(a1D).argmax(), col_range)
+
+
+def load_font(name, size=1):
+    path = utils.lib.utils.path.build_relative_path('fonts','ofl','lato','Lato-Regular.ttf')    
+    font = ImageFont.truetype(path, size=size)    
+    return font
+
+def find_font(word, width, height):
+    font = load_font('whatever', 1)
+    for size in range(1, 150):
+        font = load_font('whatever', size=size)        
+        left, top, right, bottom = font.getbbox(word)  
+        w = right - left
+        h = bottom - top
+        if w > width or h > height:            
+            break    
+    return font
+
+def pre_process(img):    
+    img = cv2.resize(img, None, fx=1.2, fy=1.2, interpolation=cv2.INTER_CUBIC)
+    img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    mask = np.zeros(img.shape, dtype=np.uint8)
+    ret=cv2.bitwise_not(img, mask)    
+    kernel = np.ones((1, 1), np.uint8)
+    img = cv2.dilate(img, kernel, iterations=1)
+    img = cv2.erode(img, kernel, iterations=1)
+    cv2.threshold(cv2.GaussianBlur(img, (5, 5), 0), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+    cv2.threshold(cv2.bilateralFilter(img, 5, 75, 75), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+    cv2.threshold(cv2.medianBlur(img, 3), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+    cv2.adaptiveThreshold(cv2.GaussianBlur(img, (5, 5), 0), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 2)
+    cv2.adaptiveThreshold(cv2.bilateralFilter(img, 9, 75, 75), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 2)
+    cv2.adaptiveThreshold(cv2.medianBlur(img, 3), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 2)
+    return img
+
+def remove_text_from_box(img, box, margin=1):
+    x0, y0 = box[0]
+    x1, y1 = box[1] 
+    x2, y2 = box[2]
+    x3, y3 = box[3] 
+    m=margin    
+    pts=np.array([[x0-m,y0-m],[x1+m,y1-m],[x2+m,y2+m],[x3-m,y3+m]],dtype="int32") 
+    mask = np.zeros(img.shape[:2], dtype="uint8")        
+    cv2.fillPoly(mask, [pts],255)                 
+    img = cv2.inpaint(img, mask, 7, cv2.INPAINT_NS)
+    return img
+
+def crop_image(img, box, margin=0):
+    x0, y0 = box[0]
+    x1, y1 = box[1] 
+    x2, y2 = box[2]
+    x3, y3 = box[3] 
+    m = margin
+    cropped_img = img[int(y0)-m:int(y1)+m,int(x0)-m:int(x2)+m]
+    return cropped_img
+
+def add_text_in_box(img, text, box):
+    x0, y0 = box[0]
+    x1, y1 = box[1] 
+    x2, y2 = box[2]
+    cropped_img = crop_image(img, box)
+    from PIL import Image, ImageDraw, ImageFont
+    pimg=Image.fromarray(img)
+    draw=ImageDraw.Draw(pimg)
+    font = find_font(text,x2-x0,y1-y0)#ImageFont.truetype('arial.ttf', size=16)
+    dom = find_dominance(cropped_img)[0]
+    color='white'    
+    if dom>128:
+        color = 'black'
+    draw.text((int(x1),int(y1+y0)/2), text, fill=color, anchor='lm', font=font)
+    #pimg.show()
+    img=cv2.cvtColor(np.array(pimg), cv2.COLOR_RGB2BGR)
+    return img
+
+def add_rectangle_to_box(img, box):
+    x0, y0 = box[0]
+    x1, y1 = box[1] 
+    x2, y2 = box[2]
+    x3, y3 = box[3] 
+    cv2.rectangle(img, (int(x1),int(y1)), (int(x3),int(y3)), (0,255,0),1)

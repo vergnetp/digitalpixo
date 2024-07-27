@@ -1,0 +1,13 @@
+fastapi
+pydantic
+uvicorn
+requests
+numpy
+pillow
+pytesseract
+tensorflow==2.15
+keras-ocr==0.9.3
+paddlepaddle==2.5.2
+paddleocr
+opencv-python-headless
+stripe

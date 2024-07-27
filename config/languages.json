@@ -1,0 +1,6 @@
+{
+    "comment": "list the supported languages and, if supported by a model, their internal string names",
+    "ch":{"kerasocr": "chi_sim"},
+    "en":{"kerasocr": "en", "deepL": "en"}
+
+}

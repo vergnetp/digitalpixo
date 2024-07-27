@@ -1,0 +1,107 @@
+import os, sys
+import webbrowser
+
+import app.admin
+import app.logic
+import app.logic.api_key
+import app.logic.payment
+
+# put repo/server as the root for imports (assuming this file is in repo/server)
+pth = os.path.dirname(os.path.realpath(__file__))
+sys.path.append(pth)
+
+from lazydocs import MarkdownGenerator
+
+
+
+import lib.email as emailer
+import lib.log as logger
+import lib.stripe as stripe
+import lib.stripe.prices
+import lib.stripe.products
+import lib.stripe.checkout
+import lib.stripe.customers
+import lib.utils as utils
+import lib.database as database
+from lib.errors import Error, TrackError
+
+
+import lib.stripe as stripe
+
+
+
+def add_module_api(modules):
+    generator = MarkdownGenerator()
+    doc = ''
+    for module in modules:
+        doc += generator.import2md(module)
+    module = modules[0]
+    parent = utils.get_file_parent_folder(module.__file__)
+    readme = utils.build_path(parent,'readme.md')
+    with open(readme, 'r') as f:
+        before = f.read()
+        tokens = before.split('# API\n')
+        after = '# API\n'.join([tokens[0], doc])
+    with open(readme, 'w') as f:
+        f.write(after)
+
+add_module_api([lib.stripe.products, lib.stripe.prices, lib.stripe.checkout, lib.stripe.customers])
+
+def get_data():
+    try:
+        try:
+            f=open('my database','r')
+        except Exception as e:
+            raise Error(e, description='Connection to "my database" failed',action='check inner exception')
+        return f.read()
+    except Exception as e:
+        raise TrackError(e)
+
+def pass_through():
+    try:
+        return get_data()
+    except Exception as e:
+        raise TrackError(e)
+
+def appli():
+    try:
+        data = pass_through()
+    except Exception as e:
+        raise Error(e, description='could not get data from database', action='cancel the order')
+
+def api():
+    try:
+        appli()
+    except Exception as e:
+        raise Error(e, description='Internal Error', action='Please try again later')
+
+
+def run():       
+ 
+        #api()                    
+        status = app.admin.check_systems()
+        if status is True:
+            logger.log('Systems are all up and running.')
+            #app.admin.delete_app()
+            #app.admin.prepare_app()
+        else:
+            logger.log('Cannot launch the app as all systems are not up and running.')
+       
+        (order_url, order_id) = app.logic.payment.create_checkout('Business Pack')
+        webbrowser.open(order_url)    
+        import time   
+        time.sleep(10)
+        is_paid =  False
+        while not is_paid:
+            try:
+                order = app.logic.payment.finalize_order(order_id, app.logic.api_key.process_order)
+                is_paid =  True
+                print('{0} successfully paid'.format(order.get('customer','unknown customer')))
+            except:
+                time.sleep(10)
+                pass
+        print('THE END')
+  
+        
+
+run()

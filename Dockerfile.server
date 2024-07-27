@@ -1,0 +1,44 @@
+# 
+FROM python:3.9
+
+EXPOSE 1000
+
+# 
+WORKDIR /code
+
+# Copy the big google fonts folder (2 GB)
+#COPY ./server/resources/fonts /code/repo/server/resources/fonts # todo
+
+# Install some os level libraries (tesseract-ocr)
+ENV PYHTONUNBUFFERED=1
+RUN \  
+  apt-get update \
+  && apt-get -y install tesseract-ocr \
+  && apt-get -y install libtesseract-dev \
+  && apt-get -y install tesseract-ocr-all
+  
+# Copy the list of python libraries required by the service
+COPY ./server/requirements.txt /code/repo/server/requirements.txt
+
+# Install python libs
+RUN pip install --no-cache-dir --upgrade -r /code/repo/server/requirements.txt
+
+# Replace opencv with container compliant version
+RUN pip uninstall --no-cache-dir -y opencv-python
+RUN pip uninstall --no-cache-dir -y opencv-contrib-python
+RUN pip uninstall --no-cache-dir -y opencv-contrib-python-headless
+RUN pip install --no-cache-dir opencv-python-headless==4.4.0.46
+
+# Prepare the resource/files folder
+#COPY ./server/resources/files /code/repo/server/resources/files
+
+# The code itself
+COPY ./config /code/repo/config
+COPY ./server/lib /code/repo/server/lib
+COPY ./server/app /code/repo/server/app
+COPY ./server/api /code/repo/server/api
+
+ENV APP_ENV='prod'
+
+# Launch the web service
+CMD ["uvicorn",   "repo.server.api.main:app", "--port", "1000","--host","0.0.0.0"]

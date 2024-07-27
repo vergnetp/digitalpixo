@@ -1,0 +1,44 @@
+{
+    "data": [
+        {
+            "active": true,
+            "billing_scheme": "per_unit",
+            "created": null,
+            "currency": "usd",
+            "nickname": "Trial Pack",
+            "product": "Trial_Pack",
+            "recurring":null,
+            "unit_amount_decimal": "0"
+        },
+        {
+            "active": true,
+            "billing_scheme": "per_unit",
+            "created": null,
+            "currency": "usd",
+            "nickname": "Entry Pack",
+            "product": "Entry_Pack",
+            "recurring":null,
+            "unit_amount_decimal": "10"
+        },
+        {
+            "active": true,
+            "billing_scheme": "per_unit",
+            "created": null,
+            "currency": "usd",
+            "nickname": "Pro Pack",
+            "product": "Pro_Pack",
+            "recurring":null,
+            "unit_amount_decimal": "100"
+        },
+        {
+            "active": true,
+            "billing_scheme": "per_unit",
+            "created": null,
+            "currency": "usd",
+            "nickname": "Business Pack",
+            "product": "Business_Pack",
+            "recurring":null,
+            "unit_amount_decimal": "500"
+        }
+    ]
+}

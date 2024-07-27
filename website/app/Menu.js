@@ -1,0 +1,83 @@
+import Link from 'next/link'
+
+export const Menu=props=>(
+    <header id="header" className="header d-flex align-items-center fixed-top">
+    <div className="container-fluid container-xl position-relative d-flex align-items-center">
+      <a href="#hero" className="logo d-flex align-items-center me-auto">
+        <img src="logo-black.png" alt="" />
+        <h1 className="sitename">DigitalPixo - {process.env.NEXT_PUBLIC_APP_BUILD_TIME}</h1>
+      </a>
+      <nav id="navmenu" className="navmenu">
+        <ul>
+          <li>
+            <Link href="/#hero" className="active">
+              Home
+            </Link>
+          </li>         
+          <li>
+            <Link href="/#services">Services</Link>
+          </li>
+          <li>
+            <Link href="/#portfolio">Portfolio</Link>
+          </li>          
+          <li>
+            <Link href="/#pricing">Pricing</Link>
+          </li>
+          <li>
+            <Link href="/#faq-2">Faq</Link>
+          </li>
+          {/* <li className="dropdown">
+            <a href="#">
+              <span>Dropdown</span>{" "}
+              <i className="bi bi-chevron-down toggle-dropdown" />
+            </a>
+            <ul>
+              <li>
+                <a href="#">Dropdown 1</a>
+              </li>
+              <li className="dropdown">
+                <a href="#">
+                  <span>Deep Dropdown</span>{" "}
+                  <i className="bi bi-chevron-down toggle-dropdown" />
+                </a>
+                <ul>
+                  <li>
+                    <a href="#">Deep Dropdown 1</a>
+                  </li>
+                  <li>
+                    <a href="#">Deep Dropdown 2</a>
+                  </li>
+                  <li>
+                    <a href="#">Deep Dropdown 3</a>
+                  </li>
+                  <li>
+                    <a href="#">Deep Dropdown 4</a>
+                  </li>
+                  <li>
+                    <a href="#">Deep Dropdown 5</a>
+                  </li>
+                </ul>
+              </li>
+              <li>
+                <a href="#">Dropdown 2</a>
+              </li>
+              <li>
+                <a href="#">Dropdown 3</a>
+              </li>
+              <li>
+                <a href="#">Dropdown 4</a>
+              </li>
+            </ul>
+          </li> */}
+          <li>
+            <a href="#contact">Contact</a>
+          </li>
+        </ul>
+        <i className="mobile-nav-toggle d-xl-none bi bi-list" />
+      </nav>
+      <a className="btn-getstarted" href="#about">
+        Get Started
+      </a>
+    </div>
+  </header>
+)
