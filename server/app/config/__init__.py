@@ -125,8 +125,8 @@ def get_config():
             config.stripe_mode = stripe.Stripe_Mode(config.stripe_mode)
             if not config.app_env == env:
                 config.app_env = env
-            if not os.environ.get('APP_ENV', None) is None:
-                config.version = os.environ.get('APP_ENV', None)
+            if not os.environ.get('APP_VERSION', None) is None:
+                config.version = os.environ.get('APP_VERSION', None)
     if _override_config is not None:
         dic = _override_config.__dict__
         for key in dic.keys():
