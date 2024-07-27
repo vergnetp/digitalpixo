@@ -21,7 +21,7 @@ RUN \
 COPY ./server/requirements.txt /code/trunk/server/requirements.txt
 
 # Install python libs
-RUN pip install --no-cache-dir --upgrade -r /code/repo/server/requirements.txt
+RUN pip install --no-cache-dir --upgrade -r /code/trunk/server/requirements.txt
 
 # Replace opencv with container compliant version
 RUN pip uninstall --no-cache-dir -y opencv-python
@@ -43,4 +43,4 @@ ENV APP_VERSION=$APP_VERSION
 ENV APP_ENV=$APP_ENV
 
 # Launch the web service
-CMD ["uvicorn",   "repo.server.api.main:app", "--port", "1000","--host","0.0.0.0"]
+CMD ["uvicorn",   "trunk.server.api.main:app", "--port", "1000","--host","0.0.0.0"]
