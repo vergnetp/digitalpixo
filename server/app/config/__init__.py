@@ -141,7 +141,11 @@ def get_build_time():
     Returns:
         str/None: The Docker build time
     """
-    return get_config().build_time
+    t = get_config().build_time
+    tokens = t.split('#')
+    if len(tokens) > 1:
+        t = '{0} {1}'.format(tokens[1], tokens[0])
+    return t
 
 def get_version():
     """

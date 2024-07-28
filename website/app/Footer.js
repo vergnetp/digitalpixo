@@ -1,6 +1,15 @@
 'use client'
 import Link from 'next/link'
 
+const get_build_time = ()=>{
+  let t=process.env.NEXT_PUBLIC_APP_BUILD_TIME
+  let tokens=t.split('#')
+  if (tokens.length>1){
+    t=tokens[1]+' '+tokens[0]
+  }
+  return t
+}
+
 export const Footer=props=>(   
     
     <footer id="footer" className="footer">
@@ -81,7 +90,7 @@ export const Footer=props=>(
     <div className="container copyright text-center mt-4">
       <p>Environment: {process.env.NEXT_PUBLIC_APP_ENV}</p>
       <p>Version: {process.env.NEXT_PUBLIC_APP_VERSION}</p>
-      <p>Build time: {process.env.NEXT_PUBLIC_APP_BUILD_TIME}</p>
+      <p>Build time: {get_build_time()}</p>
       <p>
         © <span>Copyright</span>{" "}
         <strong className="px-1 sitename">DigitaPixo</strong>{" "}
@@ -92,4 +101,3 @@ export const Footer=props=>(
     </div>
   </footer>
 ) 
-    
