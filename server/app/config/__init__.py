@@ -136,7 +136,7 @@ def get_config():
     stripe.config.initialize(stripe.config.Stripe_Config(config.stripe_mode))
     global _shown
     if not _shown:
-        logger.debug("Config: {0}".format(config))
+        logger.debug("Config: {0}".format(config.__dict__))
         _shown = True
     return config
 
