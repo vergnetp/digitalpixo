@@ -29,6 +29,7 @@ class App_Config():
         self.build_time = None
 
 _override_config = None
+_shown = False
 
 def _check_config(config:App_Config):
     if config.error_mode is None:
@@ -110,8 +111,7 @@ def get_config():
         env = os.environ.get('APP_ENV', None)
         if env is None:
             logger.debug('APP_ENV not found in environment variables, reverting to "dev"')
-            env = 'dev'
-    logger.debug("APP_ENV: {0}".format(env))
+            env = 'dev'    
     json_file = utils.build_path(utils.get_file_parent_folder(__file__), 'config_{0}.json'.format(env))
     if not os.path.exists(json_file):
         logger.log('WARNING: {0} does not exist'.format(json_file))
@@ -134,6 +134,10 @@ def get_config():
                 config.__setattr__(key, dic[key])
     _check_config(config)
     stripe.config.initialize(stripe.config.Stripe_Config(config.stripe_mode))
+    global _shown
+    if not _shown:
+        logger.debug("Config: {0}".format(config))
+        _shown = True
     return config
 
 def get_build_time():
