@@ -12,7 +12,7 @@ const get_env=()=>{
 }
 
 const get_server_domain=()=>{
-    env = get_env()
+    let env = get_env()
     switch (env) {
         case 'prod':
             return prod_domain           
@@ -24,18 +24,29 @@ const get_server_domain=()=>{
 }
 
 const helper=async (data, api)=>{
-    try{
-        domain = get_server_domain()
-    const res = await fetch(domain + api, {
+    
+        let domain = get_server_domain()        
+        let res=null
+        try{
+        if (data){
+     res = await fetch(domain + api, {
         method: "POST",
         body: JSON.stringify(data),       
             headers: {'Content-Type': 'application/json'},         
       });      
+    }
+    else{
+         res = await fetch(domain + api) 
+    }
+    if (res.status!='ok'){
+        throw res.statusText
+    }
+    console.log('bef',res)
       const js=await res.json()
       return {data:js,error:null}
     }
-    catch(error) {
-        console.log(error)
+    catch(error) {        
+        console.log('ca',error)
         return {data:null, error:error}
     }
 }
@@ -50,7 +61,6 @@ export const createSession=async(quantity, product_name)=>{
 }
 
 export const getSession=async(order_id)=>{
-    const res= await fetch(domain + 'payment/finalize_order?order_id='+order_id)
-    const js=await res.json()
-    return {data:js,error:null}
+    const res= helper(null,'payment/retrieve_order?order_id='+order_id)
+    return res
 }

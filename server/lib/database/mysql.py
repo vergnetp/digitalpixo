@@ -19,21 +19,21 @@ class MySqlDataBase(interface.Database):
             except:
                 raise Exception('Error configuring a MySql database, {0} does not exist in {1}'.format(env, json.dumps(config)))
             try:
-              username = config_args['username']
-              host = config_args['host']
-              port = config_args['port']
-              database = config_args['database']
-              password = config.get('password', None)
+              self.username = config_args['username']
+              self.host = config_args['host']
+              self.port = config_args['port']
+              self.database = config_args['database']              
+              self.password = config.get('password', None)
             except:                
                 raise Exception('The config for MySql requires database, username, host and port and some were not provided for {0}'.format(self.alias))
-            if password is None:
-                password = os.environ.get('APP_MYSQL_PWD_{0}'.format(str(env).upper()), None)
-            if password is None:
-                password = os.environ.get('APP_MYSQL_PWD', None)
-            if password is None:
+            if self.password is None:
+                self.password = os.environ.get('APP_MYSQL_PWD_{0}'.format(str(env).upper()), None)
+            if self.password is None:
+                self.password = os.environ.get('APP_MYSQL_PWD', None)
+            if self.password is None:
                 raise Exception('No password specified for the MySql {0} database, neither in the config nor as APP_MYSQL_PWD_{1} or APP_MYSQL_PWD env variables'.format(self.alias, env))
             try:
-              self.__connection = mysql.connector.connect(host=host, port=port, database=database, user=username, password=password)
+              self.__connection = mysql.connector.connect(host=self.host, port=self.port, database=self.database, user=self.username, password=self.password)
             except Exception as e:
               raise Exception('Could not connect to {0}: {1}'.format(self.alias, str(e)))
             self.__connection.autocommit = False
@@ -70,7 +70,8 @@ class MySqlDataBase(interface.Database):
     def clear_all(self):
         try:
             self.close()
-            #todo
+            self.execute_sql('drop database {0}'.format(self.database))
+            self.execute_sql('create database {0}'.format(self.database))
         except Exception as e:
             raise TrackError(e)
 

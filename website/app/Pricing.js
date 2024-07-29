@@ -1,23 +1,34 @@
 'use client'
+import {useState} from 'react'
 import * as server from '../server'
 const PricingCard=({title, price, offer, features=[], crossed=[]})=>{
-  const handleSubmit=async ()=>{   
+  const [errMsg,setErrMsg]=useState(null)
+  const [processing, setProcessing]=useState('')
+  const handleSubmit=async ()=>{ 
+    setProcessing('disabled')  
     const {data, error}=await server.createSession(1, title)
+    if(error)setErrMsg(error+'')
+    if(data){
     console.log(data)
     const url = data.url
+    setProcessing('')  
     if (!url){
-      alert('internal error')
+      console.log('Server returned a response but no url available. Check server logs.')
+      setErrMsg('Internal Error, please try again later')
     }
     else{
     window.location.href = url 
-    }     
+    }    
+    setProcessing('')   
+  }
 }
   return(
-    <div className="pricing-item" onClick={e=>handleSubmit()}>
+    <div className="pricing-item" >
     <h3>{title}</h3>
     <h4>
       <sup>$</sup>{price}<span> / {offer}</span>
     </h4>
+   
     <ul>
         {features.map((f,i)=>(
       <li className={((crossed[i])?'na':'')}>
@@ -25,7 +36,14 @@ const PricingCard=({title, price, offer, features=[], crossed=[]})=>{
         <span>{f}</span>
       </li>
         ))}     
-    </ul>    
+    </ul> 
+    <div className="row">
+
+    <button className={"btn btn-dark "+processing} onClick={e=>handleSubmit()}>Order</button>
+    {
+      errMsg?<span className='alert alert-danger mt-3'>{errMsg}</span>:<></>
+    } 
+    </div>  
   </div>
 )}
 
