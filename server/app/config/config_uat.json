@@ -3,6 +3,7 @@
     "error_proba": 0, 
     "support_emails": ["vergnetp@yahoo.fr"], 
     "store_env": "uat", 
+    "store_alias": "digitalpixo",
     "stripe_mode": "test", 
     "external_dependencies": ["https://stripe.com"], 
     "website_domain": "http://localhost:3000",

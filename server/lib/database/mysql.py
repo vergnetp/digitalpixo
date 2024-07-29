@@ -1,82 +1,147 @@
-#WORK IN PROGRESS
+import time, os, json
+import mysql.connector
+from lib.errors import Error 
+from lib.log import debug, logError
+import lib.utils.path as path
+import lib.database.config as config
+import lib.database.interface as interface
+from lib.errors import Error, TrackError
 
-# Below is some snippet to help
+class MySqlDataBase(interface.Database):
+    def __init__(self, config: config.MySqlDataBaseConfig, env='prod'): 
+        try:       
+            super().__init__(config, env)           
+            debug('Initializing db: {0}'.format(config))
+            self.env = env
+            self.alias = config['alias']
+            try:
+                config_args = config['config'][str(env)]
+            except:
+                raise Exception('Error configuring a MySql database, {0} does not exist in {1}'.format(env, json.dumps(config)))
+            try:
+              username = config_args['username']
+              host = config_args['host']
+              port = config_args['port']
+              database = config_args['database']
+              password = config.get('password', None)
+            except:                
+                raise Exception('The config for MySql requires database, username, host and port and some were not provided for {0}'.format(self.alias))
+            if password is None:
+                password = os.environ.get('APP_MYSQL_PWD_{0}'.format(str(env).upper()), None)
+            if password is None:
+                password = os.environ.get('APP_MYSQL_PWD', None)
+            if password is None:
+                raise Exception('No password specified for the MySql {0} database, neither in the config nor as APP_MYSQL_PWD_{1} or APP_MYSQL_PWD env variables'.format(self.alias, env))
+            try:
+              self.__connection = mysql.connector.connect(host=host, port=port, database=database, user=username, password=password)
+            except Exception as e:
+              raise Exception('Could not connect to {0}: {1}'.format(self.alias, str(e)))
+            self.__connection.autocommit = False
+            self.__cursor = self.__connection.cursor()
+        except Exception as e:
+            raise TrackError(e)  
 
-import mysql.connector #pip install mysql-connector-python
+    def __del__(self):
+        try:
+            debug('destructing database {0}'.format(self.alias))
+            self.close()
+        except:
+            pass
 
+    def __enter__(self):        
+        return self
 
-mydb = mysql.connector.connect(
-  host="localhost",
-  user="yourusername",
-  password="yourpassword"
-)
-mycursor = mydb.cursor()
-mycursor.execute("CREATE DATABASE mydatabase")
+    def __exit__(self,a,b,c):
+        debug('exiting database {0}'.format(self.alias))
+        self.close()
+        pass
 
+    def close(self):
+        try:
+            if self.__connection is not None and self.__connection.is_connected():
+                debug('Cleaning db {0}'.format(self.alias))                
+                self.__cursor.close()
+                self.__connection.close()
+                self.__connection = None
+                self.__cursor = None
+        except:
+            pass
 
-mydb = mysql.connector.connect(
-  host="localhost",
-  user="yourusername",
-  password="yourpassword",
-  database="mydatabase"
-)
+    def clear_all(self):
+        try:
+            self.close()
+            #todo
+        except Exception as e:
+            raise TrackError(e)
 
-mycursor = mydb.cursor()
-mycursor.execute("CREATE TABLE customers (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255), address VARCHAR(255))")
+    def _execute_sqls(self, sqls=[]):
+        try:
+            rows = []
+            self.begin_transaction()
+            sql = ''
+            try:
+                for sq in sqls:
+                    sql = sq
+                    rows = self.execute_sql(sql)
+                self.commit_transaction()
+                return rows
+            except Exception as e:            
+                self.rollback_transaction()
+                raise Exception("Error while executing [{0}]: {1}".format(sql, str(e)))
+        except Exception as e:
+            raise TrackError(e)
 
-sql = "INSERT INTO customers (name, address) VALUES (%s, %s)"
-val = [
-  ('Peter', 'Lowstreet 4'),
-  ('Amy', 'Apple st 652')
-]
+    def execute_sqls(self, sqls=[], max_retries=10):
+        try:
+            error = ''
+            for _ in range(max_retries):
+                try:
+                    rows = self._execute_sqls(sqls)
+                    return rows
+                except Exception as e:
+                    error = str(e)
+                    time.sleep(1)            
+            raise Error(error,'mysql.execute_sqls failed after {0} tries. The db is "{1}" '.format(max_retries, self.__database))
+        except Exception as e:
+            raise TrackError(e)
+    
+    def _execute_sql(self, sql='', parameters=()):
+        try:           
+            res = self.__cursor.execute(sql, tuple(parameters))
+            rows = self.__cursor.fetchall()  
+            return rows
+        except mysql.connector.Error as error:
+            raise TrackError(error)
+        except Exception as e:
+            raise TrackError(e)
 
-mycursor.executemany(sql, val)
+    def execute_sql(self, sql='', parameters=(), max_retries=2):
+        try:     
+            error = None
+            for _ in range(max_retries):
+                try:
+                    rows = self._execute_sql(sql, parameters)
+                    return rows
+                except Exception as e:
+                    error = e
+            raise Error(error, 'mysql.execute_sql failed after {0} tries. The db is "{1}" and the sql: {2}, and the paramaters: {3}'.format(max_retries, self.alias, sql, str(parameters)))
+        except Exception as e:
+            raise TrackError(e)
+    
+    def begin_transaction(self):
+        try:
+            self.__cursor.reset()
+        except Exception as e:
+            raise TrackError(e)
 
-mydb.commit()
+    def commit_transaction(self):
+        try:
+            self.__connection.commit()
+        except Exception as e:
+            raise TrackError(e)
 
-mycursor.execute("SELECT * FROM customers")
-
-myresult = mycursor.fetchall()
-
-sql = "UPDATE customers SET address = %s WHERE address = %s"
-val = ("Valley 345", "Canyon 123")
-
-mycursor.execute(sql, val)
-
-mydb.commit()
-
-
-
-########################
-
-
-try:
-    conn = mysql.connector.connect(host='localhost',
-                                   database='python_db',
-                                   user='pynative',
-                                   password='pynative@#29')
-
-    conn.autocommit = False
-    cursor = conn.cursor()
-    # withdraw from account A 
-    sql_update_query = """Update account_A set balance = 1000 where id = 1"""
-    cursor.execute(sql_update_query)
-
-    # Deposit to account B 
-    sql_update_query = """Update account_B set balance = 1500 where id = 2"""
-    cursor.execute(sql_update_query)
-    print("Record Updated successfully ")
-
-    # Commit your changes
-    conn.commit()
-
-except mysql.connector.Error as error:
-    print("Failed to update record to database rollback: {}".format(error))
-    # reverting changes because of exception
-    conn.rollback()
-finally:
-    # closing database connection.
-    if conn.is_connected():
-        cursor.close()
-        conn.close()
-        print("connection is closed")
+    def rollback_transaction(self):
+        try:
+            self.__connection.rollback()
+        except Exception as e:
+            raise TrackError(e)

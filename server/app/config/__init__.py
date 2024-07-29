@@ -55,7 +55,7 @@ def _check_config(config:App_Config):
     if config.build_time is None:
         config.build_time = os.environ.get('APP_BUILD_TIME', 'N/A')
 
-def override_config(error_mode: bool=None, error_proba: int=None, support_emails: list[str]=None, store_env: Store_Env=None, stripe_mode: stripe.Stripe_Mode=None, external_dependencies: list[str]=None, website_domain: str=None, version: str=None, app_env: str=None):
+def override_config(error_mode: bool=None, error_proba: int=None, support_emails: list[str]=None, store_alias: str=None, store_env: Store_Env=None, stripe_mode: stripe.Stripe_Mode=None, external_dependencies: list[str]=None, website_domain: str=None, version: str=None, app_env: str=None):
     """
     By default the config is loaded from app/config/config_{env}.json where {env} is injected from lib.env.get_app_env()
     
@@ -78,7 +78,7 @@ def override_config(error_mode: bool=None, error_proba: int=None, support_emails
         app_env (str, optional): The environment ('dev', 'test', 'uat', 'prod)
     """    
     global _override_config    
-    _override_config = App_Config(error_mode, error_proba, support_emails, store_env, stripe_mode, external_dependencies, website_domain, version, app_env)
+    _override_config = App_Config(error_mode, error_proba, support_emails, store_env, store_alias, stripe_mode, external_dependencies, website_domain, version, app_env)
 
 def get_config():
     """
@@ -97,7 +97,7 @@ def get_config():
     - error_proba (int, optional): Proba that an exception happens if error_mode is on. Defaults to 0.
     - support_emails (list[str], optional): Where to send critical error report to. Defaults to ['vergnetp@yahoo.fr'].
     - store_alias (str, optional): Store environment. Defaults to 'default'.
-    - store_env (Store_Env, optional): Store environment. Defaults to Store_Env.DEV.
+    - store_env (Store_Env, optional): Store environment. Defaults to Store_Env.DEV.    -
     - stripe_mode (stripe.Stripe_Mode, optional): Stripe mode (live of test). Defaults to stripe.config.Stripe_Mode.TEST.
     - external_dependencies (list[str], optional): List of urls that need to be working for the app to work properly. Defaults to ['https://stripe.com'].
     - website_domain (str, optional): The domain of the website (where to refer customer to in our emails to them etc). Defaults to 'localhost:3000'.
@@ -105,13 +105,15 @@ def get_config():
     - app_env (str, optional): The environment ('dev', 'test', 'uat', 'prod)
     - build_time (str, optional): The Docker build time
     """
+    global _shown
     if _override_config is not None and _override_config.get('app_env', None) is not None:
         env = _override_config.get('app_env', None)
     else:   
         env = os.environ.get('APP_ENV', None)
         if env is None:
-            logger.debug('APP_ENV not found in environment variables, reverting to "dev"')
-            env = 'dev'    
+            env = 'dev'            
+            if not _shown:
+                logger.debug('APP_ENV not found in environment variables, reverting to "dev"')               
     json_file = utils.build_path(utils.get_file_parent_folder(__file__), 'config_{0}.json'.format(env))
     if not os.path.exists(json_file):
         logger.log('WARNING: {0} does not exist'.format(json_file))
@@ -134,7 +136,6 @@ def get_config():
                 config.__setattr__(key, dic[key])
     _check_config(config)
     stripe.config.initialize(stripe.config.Stripe_Config(config.stripe_mode))
-    global _shown
     if not _shown:
         logger.debug("Config: {0}".format(config.__dict__))
         _shown = True

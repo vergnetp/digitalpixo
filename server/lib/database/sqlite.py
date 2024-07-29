@@ -106,7 +106,7 @@ class SqliteDataBase(interface.Database):
                     return rows
                 except Exception as e:
                     error = e
-            raise Error(error, 'sqlite.execute_sql failed after {0} tries. The db is "{1}"'.format(max_retries, self.alias))
+            raise Error(error, 'sqlite.execute_sql failed after {0} tries. The db is "{1}" and the sql: {2}, and the paramaters: {3}'.format(max_retries, self.alias, sql, str(parameters)))
         except Exception as e:
             raise TrackError(e)
     

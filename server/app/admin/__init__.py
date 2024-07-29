@@ -34,6 +34,7 @@ def check_resources_folder():
     if not os.path.exists(resources):
         for folder in folders:
             os.mkdir(folder)
+        prepare_app(save_in_stripe=False)
     else:
         logger.debug('resources folder does exist')
 
@@ -102,7 +103,7 @@ def prepare_app(save_in_stripe=True):
             return utils.build_path(root, 'config', file_name)
         with config.get_store() as store:        
             with open(get_json('products.json')) as f:
-                js = json.load(f)
+                js = json.load(f)           
                 for product in js['data']:
                     if save_in_stripe:
                         product = stripe.save_product(product)                

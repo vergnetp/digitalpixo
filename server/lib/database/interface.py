@@ -92,12 +92,13 @@ class Database:
         return []
     
     def save_entity(self, entity_name:str, entity: Entity):
+        pl = '?' if self.type() == 'sqlite' else '%s'
         try:
             self.begin_transaction()
             try:
 
                 # Create the 2 tables if needed:
-                self.execute_sql('create table if not exists {0}_meta (name varchar(255), type varchar(255))'.format(entity_name))
+                self.execute_sql('create table if not exists {0}_meta (name varchar(255) {1}, type varchar(255))'.format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (name)'))
                 create_sql = "create table if not exists {0} (id VARCHAR(255) {1})".format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (id)')
                 self.execute_sql(create_sql)
                 
@@ -121,13 +122,13 @@ class Database:
                 place_holders = []
                 for key in keys:
                     typ = str(type(dico[key]))
-                    ret = self.execute_sql("select type from {0}_meta where name=?".format(entity_name),(key,))                
+                    ret = self.execute_sql("select type from {0}_meta where name={1}".format(entity_name, pl),(key,))                
                     if (len(ret) == 0):
-                        self.execute_sql("insert into {0}_meta values (?,?)".format(entity_name),(key, typ))
+                        self.execute_sql("insert into {0}_meta values ({1},{1})".format(entity_name, pl),(key, typ))
                         if not key == 'id':
-                            self.execute_sql("ALTER TABLE {0} ADD {1} varchar(255)".format(entity_name, key))
+                            self.execute_sql("ALTER TABLE {0} ADD {1} TEXT".format(entity_name, key))
                     values.append(str(dico[key]))
-                    place_holders.append('?')          
+                    place_holders.append(pl)          
                 insert_sql = "replace into {0} values ({1})".format(entity_name, ','.join(place_holders))
                 self.execute_sql(insert_sql, tuple(values))
 

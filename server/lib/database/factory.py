@@ -1,5 +1,6 @@
 import json
 import lib.database.sqlite as sqlite
+import lib.database.mysql as mysql
 import lib.database.interface as interface
 import lib.database.config as config
 import lib.utils as utils
@@ -31,7 +32,7 @@ def get_database(alias: str, env='prod'):
         if type == 'sqlite':
             return sqlite.SqliteDataBase(db, env)
         if type == 'mysql':
-            return None #todo
+            return mysql.MySqlDataBase(db, env)
         raise Exception('Cannot get the database {0} as the type defined in config.json, {1}, is not part of supported databases ("sqlite" etc.)'.format(alias, type))
     except Exception as e:
         raise Error(e, 'Problem creating a database object for alias  "{0}" and env "{1}"'.format(alias, env), action="Check inner error")
