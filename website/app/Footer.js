@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 const get_build_time = ()=>{
   let t=process.env.NEXT_PUBLIC_APP_BUILD_TIME
+  if (!t)return ''
   let tokens=t.split('#')
   if (tokens.length>1){
     t=tokens[1]+' '+tokens[0]

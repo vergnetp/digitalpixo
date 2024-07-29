@@ -33,17 +33,17 @@ export default function RootLayout({ children }) {
         </a>
         </body>
 
-        <Script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></Script> 
+      {/*  <Script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></Script> 
 
-    {/* <script src="assets/vendor/aos/aos.js"></script>  
+     <script src="assets/vendor/aos/aos.js"></script>  
   <script src="assets/vendor/glightbox/js/glightbox.min.js"></script>  
   <script src="assets/vendor/swiper/swiper-bundle.min.js"></script>  
  <script src="assets/vendor/waypoints/noframework.waypoints.js"></script>
   <script src="assets/vendor/imagesloaded/imagesloaded.pkgd.min.js"></script>  
- <script src="assets/vendor/isotope-layout/isotope.pkgd.min.js"></script>   */}
- <Script src="assets/vendor/isotope-layout/isotope.pkgd.min.js"></Script> 
+ <script src="assets/vendor/isotope-layout/isotope.pkgd.min.js"></script>  
+ <Script src="assets/vendor/isotope-layout/isotope.pkgd.min.js"></Script>  */}
    <Script src="assets/js/main.js"></Script>  
-   <Script src="https://js.stripe.com/v3/buy-button.js"></Script>
+  {/* <Script src="https://js.stripe.com/v3/buy-button.js"></Script>*/}
       </html>
     );
   }
