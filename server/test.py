@@ -83,7 +83,7 @@ def run():
         if status is True:
             logger.log('Systems are all up and running.')
             #app.admin.delete_app()
-            app.admin.prepare_app(False)
+            app.admin.prepare_app()
         else:
             logger.log('Cannot launch the app as all systems are not up and running.')
        

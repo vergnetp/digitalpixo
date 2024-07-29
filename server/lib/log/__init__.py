@@ -41,7 +41,7 @@ def logError(msg, level=0):
         msg (any): The message (casted to a string)
         level (int, optional): How many indents to add. Defaults to 0.       
     """
-    return log('\n' + msg, level, isError=True)
+    return log('\n' + str(msg), level, isError=True)
 
 def debug(msg, level=0):
     """

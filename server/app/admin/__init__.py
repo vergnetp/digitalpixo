@@ -106,13 +106,15 @@ def prepare_app(save_in_stripe=True):
                 js = json.load(f)           
                 for product in js['data']:
                     if save_in_stripe:
-                        product = stripe.save_product(product)                
+                        product = stripe.save_product(product)
+                    print('saving product: {0}'.format(product['name']))                
                     store.save_product(product)
             with open(get_json('prices.json')) as f:
                 js = json.load(f)
                 for price in js['data']:
                     if save_in_stripe:
                         price = stripe.save_price(price)
+                    print('saving price: {0}'.format(price['nickname']))
                     store.save_price(price)    
     except Exception as e:
         logger.debug(Error(e))

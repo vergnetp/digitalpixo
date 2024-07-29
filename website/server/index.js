@@ -23,12 +23,13 @@ export const sendMessage=async (data)=>{
     return helper(data,'email/send')    
 }
 
-export const createSession=async(data)=>{
-    return helper(data,'payment/create_session')
+export const createSession=async(quantity, product_name)=>{
+    let data = {quantity:quantity, product_name:product_name}
+    return helper(data,'payment/create_checkout')
 }
 
-export const getSession=async(sessionId)=>{
-    const res= await fetch(domain + 'payment/get_session?sessionId='+sessionId)
+export const getSession=async(order_id)=>{
+    const res= await fetch(domain + 'payment/finalize_order?order_id='+order_id)
     const js=await res.json()
     return {data:js,error:null}
 }

@@ -18,7 +18,7 @@
             "nickname": "Entry Pack",
             "product": "Entry_Pack",
             "recurring":null,
-            "unit_amount_decimal": "10"
+            "unit_amount_decimal": "1000"
         },
         {
             "active": true,
@@ -28,7 +28,7 @@
             "nickname": "Pro Pack",
             "product": "Pro_Pack",
             "recurring":null,
-            "unit_amount_decimal": "100"
+            "unit_amount_decimal": "10000"
         },
         {
             "active": true,
@@ -38,7 +38,7 @@
             "nickname": "Business Pack",
             "product": "Business_Pack",
             "recurring":null,
-            "unit_amount_decimal": "500"
+            "unit_amount_decimal": "50000"
         }
     ]
 }

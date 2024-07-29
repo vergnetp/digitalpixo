@@ -2,6 +2,7 @@ from typing import Union
 from fastapi import Request, HTTPException
 from pydantic import BaseModel
 from fastapi.responses import FileResponse, RedirectResponse
+import lib.log as logger
 import app.logic.payment
 import app.logic.api_key
 import app.admin
@@ -26,7 +27,7 @@ def create_checkout(order:Order):
         #app.admin.check_systems()
         url, order_id = app.logic.payment.create_checkout(product_name, quantity, customer_id, customer_email)
         return {"url": url, "order_id": order_id}
-    except:        
+    except Exception as e:          
         raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
 
 @router.get("/payment/finalize_order",tags=["payment"])

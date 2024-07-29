@@ -1,5 +1,19 @@
-const PricingCard=({title, price, offer, features=[], crossed=[], buttonid='',stripekey=''})=>(
-    <div className="pricing-item">
+'use client'
+import * as server from '../server'
+const PricingCard=({title, price, offer, features=[], crossed=[]})=>{
+  const handleSubmit=async ()=>{   
+    const {data, error}=await server.createSession(1, title)
+    console.log(data)
+    const url = data.url
+    if (!url){
+      alert('internal error')
+    }
+    else{
+    window.location.href = url 
+    }     
+}
+  return(
+    <div className="pricing-item" onClick={e=>handleSubmit()}>
     <h3>{title}</h3>
     <h4>
       <sup>$</sup>{price}<span> / {offer}</span>
@@ -11,21 +25,13 @@ const PricingCard=({title, price, offer, features=[], crossed=[], buttonid='',st
         <span>{f}</span>
       </li>
         ))}     
-    </ul>   
-    
-    <stripe-buy-button
-  buy-button-id={buttonid}
-  publishable-key={stripekey}
->
-</stripe-buy-button>
-    
+    </ul>    
   </div>
-)
+)}
 
 
 export const Pricing=()=>{
-    const stripe_key="sk_test_REDACTED_ROTATED"
-    const features=["Text Translation","Text Document Translation","Picture Translation","Priority Support","Priority Processing on the server"]
+      const features=["Text Translation","Text Document Translation","Picture Translation","Priority Support","Priority Processing on the server"]
     return (
     <section id="pricing" className="pricing section light-background">
     <div className="container section-title" data-aos="fade-up">
@@ -39,20 +45,17 @@ export const Pricing=()=>{
         <div className="col-lg-4" data-aos="zoom-in" data-aos-delay={100}>
             <PricingCard title="Entry Pack" price={10} offer="100 translations"
             features={features} crossed={[false,false,false,true,true]}
-            buttonid="buy_btn_1PXkPWDcUdtWKvTZhIgD95Wi" 
-            stripekey={stripe_key}/> 
+          /> 
         </div>
         <div className="col-lg-4" data-aos="zoom-in" data-aos-delay={200}>
         <PricingCard title="Pro Pack" price={100} offer="2,000 translations"
             features={features} crossed={[false,false,false,false,true]}
-            buttonid="buy_btn_1PXkaNDcUdtWKvTZ1MEFOiaB"
-            stripekey={stripe_key}/>  
+          />  
         </div>
         <div className="col-lg-4" data-aos="zoom-in" data-aos-delay={300}>
         <PricingCard title="Business Pack" price={500} offer="20,000 translations"
             features={features} crossed={[false,false,false,false,false]}
-            buttonid="buy_btn_1PXkUQDcUdtWKvTZWCsT7Pwb"
-            stripekey={stripe_key}/>  
+           />  
         </div>
       </div>
     </div>

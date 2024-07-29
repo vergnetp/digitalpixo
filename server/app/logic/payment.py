@@ -34,23 +34,24 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
 
     Returns:
         (str,str): The url of the Stripe checkout page and the order id
-    """
+    """    
     try:
-        try:
+        try:           
             if config.test_error():
-                raise Exception('TEST: Cannot log')
-            logger.log('Creating an order of {0} "{1}"'.format(quantity, price_nickname))
-            price = _get_price_by_nickname(price_nickname)
+                raise Exception('TEST: Cannot log')            
+            logger.log('Creating an order of {0} "{1}"'.format(quantity, price_nickname))            
+            price = _get_price_by_nickname(price_nickname)            
             if config.test_error():
                 raise Exception('TEST: In Stripe, cannot find a price for this nickname: {0}'.format(price_nickname))
             if price is None or price.get('id', None) is None:
                 raise Exception('In Stripe, cannot find a price for this nickname: {0}. Aborting the checkout.'.format(price_nickname))
             price_id = price.get('id', None)
             if config.test_error():
-                raise Exception('TEST: Cannot create Stripe order')
+                raise Exception('TEST: Cannot create Stripe order')            
             checkout = stripe.create_checkout_session(price_id, quantity, customer_id, customer_email, shipping_countries, config.get_website_domain())
-            checkout_id = checkout.get('id', None)  
+            checkout_id = checkout.get('id', None) 
             url = checkout.get('url', None)
+            checkout['api_key'] = None
             # check for None
             try:
                 if config.test_error():
@@ -61,16 +62,20 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
                 msg = 'INCONSISTENT STATE: While creating the order, could not save Stripe order {0} in the app store'.format(checkout_id)
                 raise Error(e, msg, 'Nothing to do as the order in Stripe will expire on its own - customer will not be charged', True)
             return (url, checkout_id)
-        except Error:
+        except Error:          
             raise
-        except Exception as e:
+        except Exception as e:            
             raise Error(e, "Error while creating the checkout", action="Nothing to do, the customer will not be charged")
-    except Error as e:
-        msg = 'Error:\n{0}\nTrace:\n{1}'.format(str(e), str(e.trace()))
+    except Error as e:        
+        try:
+            msg = 'Error:\n{0}\nTrace:\n{1}'.format(str(e), str(e.trace()))
+        except:
+            msg=str(e)
         try:
             logger.logError(msg)
         except:
             pass
+
         raise
 
 def finalize_order(checkout_id, process_order=None):
@@ -140,7 +145,10 @@ def finalize_order(checkout_id, process_order=None):
         except Exception as e:
             raise Error(e, "Error while finalizing order {0}".format(checkout_id), action="Check the inner error")
     except Error as e:
-        msg = 'Error:\n{0}\nTrace:\n{1}'.format(str(e), str(e.trace()))
+        try:
+            msg = 'Error:\n{0}\nTrace:\n{1}'.format(str(e), str(e.trace()))
+        except:
+            msg =str(e)
         try:
             logger.logError(msg)
         except:

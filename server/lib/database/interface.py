@@ -128,7 +128,9 @@ class Database:
                         if not key == 'id':
                             self.execute_sql("ALTER TABLE {0} ADD {1} TEXT".format(entity_name, key))
                     values.append(str(dico[key]))
-                    place_holders.append(pl)          
+                    place_holders.append(pl) 
+                if len(place_holders) != len(values):
+                    logger.logError('Place holders have {0} items and the object has {1} fields'.fromat(len(place_holders), len(keys)))       
                 insert_sql = "replace into {0} values ({1})".format(entity_name, ','.join(place_holders))
                 self.execute_sql(insert_sql, tuple(values))
 
