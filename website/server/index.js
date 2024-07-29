@@ -1,10 +1,31 @@
 const dev_domain="http://localhost:1000/"
+const uat_domain="https://uat.api.digitalpixo.com/"
 const prod_domain="https://api.digitalpixo.com/"
-const domain =dev_domain
+
+const get_env=()=>{
+    if (process.env.NEXT_PUBLIC_APP_ENV){
+        return process.env.NEXT_PUBLIC_APP_ENV
+    }
+    else{
+        return 'dev'
+    }
+}
+
+const get_server_domain=()=>{
+    env = get_env()
+    switch (env) {
+        case 'prod':
+            return prod_domain           
+        case 'uat':
+            return uat_domain
+        default:
+            return dev_domain
+    }
+}
 
 const helper=async (data, api)=>{
     try{
-        console.log(data)
+        domain = get_server_domain()
     const res = await fetch(domain + api, {
         method: "POST",
         body: JSON.stringify(data),       
