@@ -108,6 +108,7 @@ class Database:
                 else:
                     dico = entity.__dict__               
                 keys = list(dico.keys())
+                keys.sort()
 
                 # Add useful data:          
                 if 'id' not in keys:
@@ -131,7 +132,7 @@ class Database:
                     place_holders.append(pl) 
                 if len(place_holders) != len(values):
                     logger.logError('Place holders have {0} items and the object has {1} fields'.fromat(len(place_holders), len(keys)))       
-                insert_sql = "replace into {0} values ({1})".format(entity_name, ','.join(place_holders))
+                insert_sql = "replace into {0} ({1}) values ({2})".format(entity_name, ','.join(keys), ','.join(place_holders))
                 self.execute_sql(insert_sql, tuple(values))
 
                 # Commit:

@@ -23,8 +23,9 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
     Returns:
         (str,str): The url of the Stripe checkout page and the order id
     """
-    def background_task(checkout): 
+    def background_task(checkout, store): 
         try:
+            store = config.get_store()
             if config.test_error():
                 raise Exception('TEST: Cannot save created order in app store')  
             store.save_order(checkout)
@@ -53,7 +54,7 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
             checkout_id = checkout.get('id', None) 
             url = checkout.get('url', None)
             checkout['api_key'] = None
-            thread = threading.Thread(target=background_task, args=[checkout])
+            thread = threading.Thread(target=background_task, args=[checkout, store])
             thread.start()
             logger.debug('END') 
             return (url, checkout_id)           
@@ -77,11 +78,13 @@ def finalize_order(checkout_id, process_order=None):
     Returns:
         The order object
     """
-    def background_task(customer_id, checkout):
+    def background_task(customer_id, checkout, store):
             try:
+                store = config.get_store() 
                 if config.test_error():
                     raise Exception('TEST: Cannot save final order in app store')
                 store.save_order(checkout)
+                logger.debug('order saved by background_task')
             except Exception as e:
                 msg = 'INCONSISTENT STATE: While finalizing the order, the background_task could not save Stripe order {0} in the app store'.format(checkout_id)
                 err = Error(e, msg, action='Process the order manually or offer a refund to the customer', critical=True)            
@@ -125,7 +128,7 @@ def finalize_order(checkout_id, process_order=None):
             err = Error(e, msg, action='Process the order manually or offer a refund to the customer', critical=True)            
             raise err        
         customer_id = checkout.get('customer', None)
-        thread = threading.Thread(target=background_task, args=[customer_id, checkout])
+        thread = threading.Thread(target=background_task, args=[customer_id, checkout,store])
         thread.start()
         return checkout
     except Exception as e:
