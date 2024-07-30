@@ -166,8 +166,12 @@ class Database:
         try:
             keys = self.execute_sql("select name from {0}_meta".format(entity_name))
             types = self.execute_sql("select type from {0}_meta".format(entity_name))
-            values = self.execute_sql("select {0} from {1} where id='{2}'".format(','.join([item for sublist in keys for item in sublist]), entity_name, id),())[0]
-            return self.db_values_to_entity(values, entity_name, keys, types)
+            sql = "select {0} from {1} where id='{2}'".format(','.join([item for sublist in keys for item in sublist]), entity_name, id)
+            values = self.execute_sql(sql)
+            if len(values) == 0:
+                print(values)
+                raise Exception('No results found in the database for this query: {0}'.format(sql))
+            return self.db_values_to_entity(values[0], entity_name, keys, types)
         except Exception as e:
             raise TrackError(e)
     
