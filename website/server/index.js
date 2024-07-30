@@ -46,7 +46,9 @@ const helper=async (api, data=null)=>{
       return js 
 }
 
-
+export const useApi=async(api_key, data=null)=>{    
+    return helper('payment/dummy_use', {api_key:api_key}) 
+}
 
 export const sendMessage=async (data)=>{
     return helper('email/send', data)    

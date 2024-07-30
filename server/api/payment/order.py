@@ -17,6 +17,19 @@ class Order(BaseModel):
     customer_id: str=None
     customer_email: str=None  
 
+class Dummy(BaseModel):
+    api_key: str
+
+@router.post("/payment/dummy_use",tags=["payment"])
+def dummy_use(data: Dummy):
+    api_key = data.api_key
+    try:
+        remaining_uses = app.logic.payment.dummy_use(api_key)
+        return {"remaining_uses": remaining_uses}
+    except Exception as e:          
+        raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
+
+
 @router.post("/payment/create_checkout",tags=["payment"])
 def create_checkout(order:Order): 
     quantity = order.quantity

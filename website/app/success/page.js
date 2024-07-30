@@ -75,6 +75,7 @@ const Success = () => {
         const id = location.search.replace('?session_id=', '') 
         console.log('function called')     
         let session=await server.getSession(id)
+        console.log(session)
         setApi(session.api_key)
         return session
     })

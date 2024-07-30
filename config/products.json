@@ -8,7 +8,8 @@
             "created": null,
             "images": [],
             "features": ["Text Translation", "Text Document Translation", "Picture Translation"],
-            "updated": null
+            "updated": null,
+            "number_uses": 1
         },
         {
             "id": "Entry_Pack",
@@ -18,7 +19,8 @@
             "created": null,
             "images": [],
             "features": ["Text Translation", "Text Document Translation", "Picture Translation"],
-            "updated": null
+            "updated": null,
+            "number_uses": 100
         },
         {
             "id": "Pro_Pack",
@@ -28,7 +30,8 @@
             "created": null,
             "images": [],
             "features": ["Text Translation", "Text Document Translation", "Picture Translation", "Priority Support"],
-            "updated": null
+            "updated": null,
+            "number_uses": 2000
         },
         {
             "id": "Business_Pack",
@@ -38,7 +41,8 @@
             "created": null,
             "images": [],
             "features": ["Text Translation", "Text Document Translation", "Picture Translation", "Priority Support", "Priority Processing on the server"],
-            "updated": null
+            "updated": null,
+            "number_uses": 20000
         }
     ]
 }

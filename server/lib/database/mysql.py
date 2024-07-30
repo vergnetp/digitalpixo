@@ -68,8 +68,7 @@ class MySqlDataBase(interface.Database):
             pass
 
     def clear_all(self):
-        try:
-            self.close()
+        try:            
             self.execute_sql('drop database {0}'.format(self.database))
             self.execute_sql('create database {0}'.format(self.database))
         except Exception as e:
@@ -117,7 +116,8 @@ class MySqlDataBase(interface.Database):
             raise TrackError(e)
 
     def execute_sql(self, sql='', parameters=(), max_retries=2):
-        try:     
+        try:  
+            print(sql)   
             error = None
             for _ in range(max_retries):
                 try:

@@ -161,6 +161,8 @@ class Database:
             raise TrackError(e)
 
     def get_entity(self, entity_name:str, id: str):
+        if id is None:
+            raise Error(None, 'Cannot get entity {0} as id is None'.format(entity_name))
         try:
             keys = self.execute_sql("select name from {0}_meta".format(entity_name))
             types = self.execute_sql("select type from {0}_meta".format(entity_name))

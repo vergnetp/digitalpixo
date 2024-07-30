@@ -8,6 +8,38 @@ from app.logic.errors import log_error
 
 store = config.get_store()  
 
+def dummy_use(api_key):
+    try:
+        print('1')
+        print(api_key)
+        order = store.get_order_by_field('api_key', api_key)
+        id = order.get('id', None)
+        rem = int(order.get('remaining_uses', 0))
+        order['remaining_uses'] = rem - 1
+        store.save_order(order)
+        return rem - 1
+    except Exception as e:
+        err = Error(e)
+        log_error(err)
+        raise err
+
+def _stripe_order_to_dic(checkout):
+    order={
+                'id':checkout.id,
+                'amount_total':checkout.amount_total,
+                'created':checkout.created,
+                'currency':checkout.currency,
+                'customer_id':checkout.customer,
+                'customer_email':checkout.customer_email,
+                'payment_status':checkout.payment_status,
+                'shipping_address_collection':checkout.shipping_address_collection,
+                'shipping_details':checkout.shipping_details,
+                'status':checkout.status,
+                'subscription_id':checkout.subscription,
+                'amount_tax':checkout.total_details.amount_tax
+    }
+    return order
+
 def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email=None, shipping_countries=None):
     """
     Create a checkout_session object in Stripe and an order object in the app store.
@@ -23,7 +55,7 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
     Returns:
         (str,str): The url of the Stripe checkout page and the order id
     """
-    def background_task(checkout, store): 
+    def background_task(checkout): 
         try:
             store = config.get_store()
             if config.test_error():
@@ -41,7 +73,7 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
             logger.debug('Store created')        
             if config.test_error():
                 raise Exception('TEST: Cannot log')
-            price = store.get_price_by_nickname(price_nickname)
+            price = store.get_price_by_nickname(price_nickname)            
             logger.debug('Price retrieved from Store')
             if price is None or price.get('id', None) is None:
                 raise Error(None, 'In Store, cannot find a price for this nickname: {0}. Aborting the checkout.'.format(price_nickname), 'Nothing to do except check why this nick_name was not found')
@@ -50,14 +82,14 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
                 raise Exception('TEST: Cannot create Stripe order')            
             checkout = stripe.create_checkout_session(price_id, quantity, customer_id, customer_email, shipping_countries, config.get_website_domain())
             logger.debug('Order created in Stripe')
-            logger.log('Order created in Stripe')
-            checkout_id = checkout.get('id', None) 
+            logger.log('Order created in Stripe')            
             url = checkout.get('url', None)
-            checkout['api_key'] = None
-            thread = threading.Thread(target=background_task, args=[checkout, store])
+            order = _stripe_order_to_dic(checkout)            
+            order['product_id'] = price.get('product', None)            
+            thread = threading.Thread(target=background_task, args=[order])
             thread.start()
             logger.debug('END') 
-            return (url, checkout_id)           
+            return (url, checkout.id)           
         except Error:          
             raise
         except Exception as e:            
@@ -66,29 +98,30 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
         log_error(e)
         raise
 
-def finalize_order(checkout_id, process_order=None):
+def finalize_order(order_id, process_order=None):
     """
     To be called once the customer paid (as proven in the Stripe order object).
     It saves the updated order object and the Stripe customer in the app store.
     If the order is not paid yet, the above is not performed but an Exception is raised.
 
     Args:
-        checkout_id (str): The order id
+        order_id (str): The order id
         process_order (func, optional): A function that takes the order object and returns it (possibly modified). It can send emails, add an appointment in a calendar, add an api key to the order object etc. Defaults to None.
     Returns:
-        The order object
+        The order dictionary
     """
-    def background_task(customer_id, checkout, store):
+    def background_task(customer_id, order):
             try:
+                order_id = order.get('id', None)
                 store = config.get_store() 
                 if config.test_error():
                     raise Exception('TEST: Cannot save final order in app store')
-                store.save_order(checkout)
+                store.save_order(order)
                 logger.debug('order saved by background_task')
             except Exception as e:
-                msg = 'INCONSISTENT STATE: While finalizing the order, the background_task could not save Stripe order {0} in the app store'.format(checkout_id)
+                msg = 'INCONSISTENT STATE: While finalizing the order, the background_task could not save Stripe order {0} in the app store'.format(order_id)
                 err = Error(e, msg, action='Process the order manually or offer a refund to the customer', critical=True)            
-                log_error(err, 'CRITICAL - Cannot save order {0}'.format(checkout_id))
+                log_error(err, 'CRITICAL - Cannot save order {0}'.format(order_id))
             if customer_id is not None:                
                 try:
                     customer = stripe.get_customer(customer_id)
@@ -107,39 +140,40 @@ def finalize_order(checkout_id, process_order=None):
         if config.test_error():
             raise Exception('TEST: Cannot log') 
         try: 
-            logger.log('Finalizing order {0}'.format(checkout_id))
+            logger.log('Finalizing order {0}'.format(order_id))
         except:
             pass
         if config.test_error():
             raise Exception('TEST: Cannot retrieve order from Stripe')
-        try:
-            checkout = store.get_order(checkout_id)           
-            if str(checkout.get('finalized', False)) == 'True':                
-                return checkout
-        except:
-            pass
+        
+        order = store.get_order(order_id)           
+        if str(order.get('finalized', False)) == 'True':                
+            return order
+        
         try: 
-            checkout = stripe.get_checkout_session(checkout_id)
+            checkout = stripe.get_checkout_session(order_id)
         except Exception as e:
-            raise Error(None, "Cannot retrieve the order from Stripe and therefore cannot finalize it.", action="Check for order {0} in Stripe and potentially issue a refund".format(checkout_id), critical=True)
+            raise Error(None, "Cannot retrieve the order from Stripe and therefore cannot finalize it.", action="Check for order {0} in Stripe and potentially issue a refund".format(order_id), critical=True)
         if config.test_error():
             raise Exception('TEST: The order was not paid, cannot finalize it.')
         if checkout.get('payment_status', None) is None or checkout['payment_status'] != 'paid':        
-            raise Error(None, 'The order was not paid, cannot finalize it.', action='Expire the order manually in Stripe. Order id: {0}'.format(checkout_id),critical=False)    
+            raise Error(None, 'The order was not paid, cannot finalize it.', action='Expire the order manually in Stripe. Order id: {0}'.format(order_id),critical=False)    
         try:
+            stripe_order = _stripe_order_to_dic(checkout)
+            order.update(stripe_order)
             if process_order is not None:
-                process_order(checkout) 
+                process_order(order) 
         except Exception as e:
-            msg = 'While finalizing the order, could not process order {0}'.format(checkout_id)
+            msg = 'While finalizing the order, could not process order {0}'.format(order_id)
             err = Error(e, msg, action='Process the order manually or offer a refund to the customer', critical=True)            
             raise err     
-        checkout['finalized'] = True   
-        customer_id = checkout.get('customer', None)
-        thread = threading.Thread(target=background_task, args=[customer_id, checkout,store])
+        order['finalized'] = True   
+        customer_id = order.get('customer_id', None)
+        thread = threading.Thread(target=background_task, args=[customer_id, order])
         thread.start()
-        return checkout
+        return order
     except Exception as e:
-        err = Error(e, "Error while finalizing order {0}".format(checkout_id), action="Check the inner error")
+        err = Error(e, "Error while finalizing order {0}".format(order_id), action="Check the inner error")
         log_error(err)
         raise err
     

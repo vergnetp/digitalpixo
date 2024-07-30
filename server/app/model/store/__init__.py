@@ -1,3 +1,4 @@
+import time
 import lib.database.factory as factory
 from lib.errors import Error, TrackError
 
@@ -67,12 +68,18 @@ class Store():
         except Exception as e:
             raise TrackError(e)
 
+    def get_order_by_field(self, field_name, value):
+        try:
+            ret = self.__db.execute_sql("select id from orders where {0}='{1}'".format(field_name, str(value)))
+            id = ret[0][0]            
+            return self.__db.get_entity('orders', id)
+        except Exception as e:
+            raise TrackError(e)
+              
     def get_price_by_nickname(self, price_nickname):
         try:
             ret = self.__db.execute_sql("select id from prices where nickname='{0}'".format(price_nickname))
-            print(ret)
-            id = ret[0][0]
-            print(id)
+            id = ret[0][0]           
             return self.__db.get_entity('prices', id)
         except Exception as e:
             raise TrackError(e)      

@@ -1,4 +1,4 @@
-import json, os
+import json, os, time
 import lib.stripe as stripe
 import lib.utils as utils
 import lib.internet as internet
@@ -56,6 +56,7 @@ def delete_app():
     try:
         with config.get_store() as store: 
             store.clear_all()
+        return
         obs = stripe.get_customers()
         for ob in obs:
             logger.debug('deleting customer {0}'.format(ob.id))
@@ -106,14 +107,14 @@ def prepare_app(save_in_stripe=True):
                 js = json.load(f)           
                 for product in js['data']:
                     if save_in_stripe:
-                        product = stripe.save_product(product)
+                        stripe_product = stripe.save_product(product)                        
                     print('saving product: {0}'.format(product['name']))                
                     store.save_product(product)
             with open(get_json('prices.json')) as f:
                 js = json.load(f)
-                for price in js['data']:
-                    if save_in_stripe:
-                        price = stripe.save_price(price)
+                for price in js['data']:                    
+                    stripe_price = stripe.save_price(price)
+                    price['id'] = stripe_price.get('id', None)
                     print('saving price: {0}'.format(price['nickname']))
                     store.save_price(price)    
     except Exception as e:
