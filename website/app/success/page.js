@@ -36,7 +36,7 @@ const Paid = ({ api_key }) => (
         <section />
         <section className="section">
             <div className="container section-title pb-0" data-aos="fade-up">
-                <h2>Payment successful</h2>
+                <h2>You Secret Key</h2>
                 <div className="my-3">
                     <p className='mt-2'>Please find below your key, to be kept in a secure location.</p>
                     <p className='mt-2'>It was also sent to the email you populated during checkout. </p>
