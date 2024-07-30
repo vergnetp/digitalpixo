@@ -1,27 +1,17 @@
 'use client'
-import {useState} from 'react'
+import {useEffect} from 'react'
+import { redirect } from 'next/navigation'
 import * as server from '../server'
+import { useFunction } from '../server'
+
 const PricingCard=({title, price, offer, features=[], crossed=[]})=>{
-  const [errMsg,setErrMsg]=useState(null)
-  const [processing, setProcessing]=useState('')
-  const handleSubmit=async ()=>{ 
-    setProcessing('disabled')  
-    const {data, error}=await server.createSession(1, title)
-    if(error)setErrMsg(error+'')
-    if(data){
-    console.log(data)
-    const url = data.url
-    setProcessing('')  
-    if (!url){
-      console.log('Server returned a response but no url available. Check server logs.')
-      setErrMsg('Internal Error, please try again later')
-    }
-    else{
-    window.location.href = url 
-    }    
-    setProcessing('')   
+ const {data, error, loading, launch}=useFunction(async()=>server.createSession(1, title))
+useEffect(()=>{
+  if(data&&data.url){
+    redirect(data.url)
   }
-}
+},[data])
+ 
   return(
     <div className="pricing-item" >
     <h3>{title}</h3>
@@ -39,9 +29,9 @@ const PricingCard=({title, price, offer, features=[], crossed=[]})=>{
     </ul> 
     <div className="row">
 
-    <button className={"btn btn-dark "+processing} onClick={e=>handleSubmit()}>Order</button>
+    <button className={"btn btn-dark "} disabled={loading}  onClick={e=>launch()}>Order</button>
     {
-      errMsg?<span className='alert alert-danger mt-3'>{errMsg}</span>:<></>
+      error?<span className='alert alert-danger mt-3'>{error}</span>:<></>
     } 
     </div>  
   </div>

@@ -1,3 +1,5 @@
+export * from './useFunction'
+
 const dev_domain="http://localhost:1000/"
 const uat_domain="https://uat.api.digitalpixo.com/"
 const prod_domain="https://api.digitalpixo.com/"
@@ -23,15 +25,14 @@ const get_server_domain=()=>{
     }
 }
 
-const helper=async (data, api)=>{
-    
+const helper=async (api, data=null)=>{    
         let domain = get_server_domain()        
         let res=null
-        try{
+        
         if (data){
      res = await fetch(domain + api, {
         method: "POST",
-        body: JSON.stringify(data),       
+        body: data && JSON.stringify(data),       
             headers: {'Content-Type': 'application/json'},         
       });      
     }
@@ -42,24 +43,21 @@ const helper=async (data, api)=>{
         throw res.statusText
     }   
       const js=await res.json()
-      return {data:js,error:null}
-    }
-    catch(error) {
-        console.log('SERVER ERROR', api, data, error)
-        return {data:null, error:error}
-    }
+      return js 
 }
 
+
+
 export const sendMessage=async (data)=>{
-    return helper(data,'email/send')    
+    return helper('email/send', data)    
 }
 
 export const createSession=async(quantity, product_name)=>{
     let data = {quantity:quantity, product_name:product_name}
-    return helper(data,'payment/create_checkout')
+    return helper('payment/create_checkout', data)
 }
 
 export const getSession=async(order_id)=>{
-    const res= helper(null,'payment/finalize_order?order_id='+order_id)
+    const res= helper('payment/finalize_order?order_id='+order_id)
     return res
 }

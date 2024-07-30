@@ -112,6 +112,12 @@ def finalize_order(checkout_id, process_order=None):
             pass
         if config.test_error():
             raise Exception('TEST: Cannot retrieve order from Stripe')
+        try:
+            checkout = store.get_order(checkout_id)           
+            if str(checkout.get('finalized', False)) == 'True':                
+                return checkout
+        except:
+            pass
         try: 
             checkout = stripe.get_checkout_session(checkout_id)
         except Exception as e:
@@ -126,7 +132,8 @@ def finalize_order(checkout_id, process_order=None):
         except Exception as e:
             msg = 'While finalizing the order, could not process order {0}'.format(checkout_id)
             err = Error(e, msg, action='Process the order manually or offer a refund to the customer', critical=True)            
-            raise err        
+            raise err     
+        checkout['finalized'] = True   
         customer_id = checkout.get('customer', None)
         thread = threading.Thread(target=background_task, args=[customer_id, checkout,store])
         thread.start()
