@@ -57,24 +57,34 @@ class Store():
 
     def get_product(self, id):
         try:
-            self.__db.get_entity('products', id)
+            return self.__db.get_entity('products', id)
         except Exception as e:
             raise TrackError(e)
 
     def get_price(self, id):
         try:
-            self.__db.get_entity('price', id)
+            return self.__db.get_entity('prices', id)
         except Exception as e:
             raise TrackError(e)
 
+    def get_price_by_nickname(self, price_nickname):
+        try:
+            ret = self.__db.execute_sql("select id from prices where nickname='{0}'".format(price_nickname))
+            print(ret)
+            id = ret[0][0]
+            print(id)
+            return self.__db.get_entity('prices', id)
+        except Exception as e:
+            raise TrackError(e)      
+
     def get_order(self, id):
         try:
-            self.__db.get_entity('orders', id)
+            return self.__db.get_entity('orders', id)
         except Exception as e:
             raise TrackError(e)
 
     def get_customer(self, id):
         try:
-            self.__db.get_entity('customers', id)
+            return self.__db.get_entity('customers', id)
         except Exception as e:
             raise TrackError(e)

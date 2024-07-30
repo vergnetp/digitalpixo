@@ -2,6 +2,13 @@ import json
 import traceback, sys
 
 class Error(Exception):
+    """
+    Error is to be raised when you want to want to add custom description or action (for support purpose mainly).
+
+    When converted to string, it will pretty print the chained Errors down to the possible unhandled error.
+
+    Note that the critical flag bubble up once True
+    """    
     def __init__(self, error=None, description=None, action=None, critical=False,location=None):
         if description is not None:
             self.description = description
@@ -17,7 +24,9 @@ class Error(Exception):
         if critical is True:
             self.critical = critical
         if error is not None:
-            self.error = error        
+            self.error = error
+            if hasattr(error, 'critical') and error.critical is True:
+                self.critical = True        
     
     @staticmethod
     def enc(ob): 
@@ -59,11 +68,18 @@ class Error(Exception):
         Error._trace(self, cache)
         return cache
     
-    def __str__(self):        
-        text = Error.enc(self)        
-        return text
+    def __str__(self):           
+        text = Error.enc(self) 
+        trace = self.trace()  
+        msg = 'Error:\n{0}\nTrace:\n{1}'.format(str(text), str(trace))     
+        return msg
     
 class TrackError(Error):
+    """
+    TrackError is to be raised in all functions you want to trace the stack for
+
+    It inherit from Error
+    """    
     def __init__(self, error):
         super().__init__(error=error)                 
         code = sys._getframe().f_back.f_code

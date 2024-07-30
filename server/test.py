@@ -67,7 +67,7 @@ def appli():
     try:
         data = pass_through()
     except Exception as e:
-        raise Error(e, description='could not get data from database', action='cancel the order')
+        raise Error(e, description='could not get data from database', action='cancel the order', critical=True)
 
 def api():
     try:
@@ -77,8 +77,9 @@ def api():
 
 
 def run():       
- 
-        #api()                    
+    try:
+        api()   
+        return                 
         status = app.admin.check_systems()
         if status is True:
             logger.log('Systems are all up and running.')
@@ -101,7 +102,8 @@ def run():
                 time.sleep(10)
                 pass
         print('THE END')
-  
+    except Exception as e:        
+        print(e)
         
 
 run()

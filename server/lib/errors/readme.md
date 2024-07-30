@@ -6,7 +6,7 @@ When converted to string, it will pretty print the chained Errors down to the po
 
 TrackError is to be raised in all functions you want to trace the stack for.
 
-You can call .trace() on any of the above to see the list of locations.
+Note that the critical flag bubble up once True
 
 ## Example
 
@@ -31,7 +31,7 @@ def appli():
     try:
         data = get_data()
     except Exception as e:
-        raise Error(e, description='could not get data from database', action='cancel the order')
+        raise Error(e, description='could not get data from database', action='cancel the order', critical=True)
 
 def api():
     try:
@@ -40,11 +40,9 @@ def api():
         raise Error(e, description='Internal Error', action='Please try again later')
 try:
     api()
-except Exception as e:
-    print('Error:)
+except Exception as e:    
     print(e)
-    print('\nStack:')
-    print(str(e.trace()))
+    
 ```
 
 The above returns:
@@ -54,10 +52,12 @@ Error:
 {
     "description": "Internal Error",
     "action": "Please try again later",
+    "critical": True,
     "location": "C:\\Users\\vergn\\Desktop\\DigitalPixo\\repo\\server\\test.py api line 41",
     "error": {
         "description": "could not get data from database",
         "action": "cancel the order",
+        "critical": True,
         "location": "C:\\Users\\vergn\\Desktop\\DigitalPixo\\repo\\server\\test.py appli line 35",
         "error": {
             "description": "Connection to \"my database\" failed",

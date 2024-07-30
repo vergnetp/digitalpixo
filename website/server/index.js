@@ -38,15 +38,14 @@ const helper=async (data, api)=>{
     else{
          res = await fetch(domain + api) 
     }
-    if (res.status!='ok'){
+    if (res.statusText!='OK'){
         throw res.statusText
-    }
-    console.log('bef',res)
+    }   
       const js=await res.json()
       return {data:js,error:null}
     }
-    catch(error) {        
-        console.log('ca',error)
+    catch(error) {
+        console.log('SERVER ERROR', api, data, error)
         return {data:null, error:error}
     }
 }
