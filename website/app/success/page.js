@@ -23,13 +23,14 @@ const Paid=({api_key})=>(
 <div className="container section-title pb-0" data-aos="fade-up">
     <h2>Payment successful</h2>   
     <div className="my-3">
-        <p>Please find below you key. We also sent to the email you populated during checkout. </p>
-        <p>
+        <p className='mt-2'>Please find below your key, to be kept in a secure location.</p>
+        <p className='mt-2'>It was also sent to the email you populated during checkout. </p>
+        <p className='mt-3 alert alert-success'>
     API Key: {api_key}
     </p>
-    <p>Please keep this key in a secure location.</p>
-    <p>You can read the <Link href="/instructions">instructions</Link> for guidance on how to use it in a request to our service.</p>
-    <p>Alternatively, you can <Link href="/trial">use it</Link> in this website</p>
+ 
+    <p className='mt-3'>You can read the <Link href="/instructions">instructions</Link> for guidance on how to use it in a request to our service.</p>
+    <p className='mt-2'>Alternatively, you can <Link href="/trial">use it</Link> in this website.</p>
     </div >
     </div>
     </section>
@@ -55,21 +56,22 @@ const Pending=({email})=>(
     </>
 )
  const Success=()=>{
-    const [session,setSession]=useState({})
+    const [session,setSession]=useState(null)
     const [errMsg,setErrMsg]=useState('')
 useEffect(()=>{
     const id=location.search.replace('?session_id=','')
    
 const f=async(id)=>{
     const {data,error}=await server.getSession(id)
+    console.log(data, error)
     setSession(data)
-    setErrMsg(error+'')
+    setErrMsg(error)
 }
 f(id)
 
 },[])
 
-if(errMsg){return <Error errMsg={errMsg}/>}
+if(errMsg||!session){return <Error errMsg={errMsg}/>}
 if (session.payment_status&&session.payment_status=='paid'){
     return(<Paid api_key={session.id}/>)
         }

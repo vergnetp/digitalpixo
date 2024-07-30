@@ -60,6 +60,6 @@ export const createSession=async(quantity, product_name)=>{
 }
 
 export const getSession=async(order_id)=>{
-    const res= helper(null,'payment/retrieve_order?order_id='+order_id)
+    const res= helper(null,'payment/finalize_order?order_id='+order_id)
     return res
 }
