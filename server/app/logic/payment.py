@@ -10,8 +10,6 @@ store = config.get_store()
 
 def dummy_use(api_key):
     try:
-        print('1')
-        print(api_key)
         order = store.get_order_by_field('api_key', api_key)
         id = order.get('id', None)
         rem = int(order.get('remaining_uses', 0))
@@ -57,7 +55,8 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
     """
     def background_task(checkout): 
         try:            
-            global store
+            #global store
+            store = config.get_store()
             if config.test_error():
                 raise Exception('TEST: Cannot save created order in app store')  
             store.save_order(checkout)
@@ -86,9 +85,9 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
             url = checkout.get('url', None)
             order = _stripe_order_to_dic(checkout)            
             order['product_id'] = price.get('product', None) 
-            background_task(order)           
-            #thread = threading.Thread(target=background_task, args=[order])
-            #thread.start()
+            #background_task(order)           
+            thread = threading.Thread(target=background_task, args=[order])
+            thread.start()
             logger.debug('END') 
             return (url, checkout.id)           
         except Error:          
@@ -114,7 +113,8 @@ def finalize_order(order_id, process_order=None):
     def background_task(customer_id, order):
             try:
                 order_id = order.get('id', None)                
-                global store
+                #global store
+                store = config.get_store()
                 if config.test_error():
                     raise Exception('TEST: Cannot save final order in app store')
                 store.save_order(order)
@@ -148,8 +148,8 @@ def finalize_order(order_id, process_order=None):
             raise Exception('TEST: Cannot retrieve order from Stripe')
         
         order = store.get_order(order_id)
-        print('---------')
-        print(order)           
+        #print('---------')
+        #print(order)           
         if str(order.get('finalized', False)) == 'True':                
             return order
         
@@ -164,8 +164,8 @@ def finalize_order(order_id, process_order=None):
         try:
             stripe_order = _stripe_order_to_dic(checkout)
             order.update(stripe_order)
-            print('#######')
-            print(order)
+            #print('#######')
+            #print(order)
             if process_order is not None:
                 process_order(order) 
         except Exception as e:
@@ -174,9 +174,9 @@ def finalize_order(order_id, process_order=None):
             raise err     
         order['finalized'] = True   
         customer_id = order.get('customer_id', None)
-        background_task(customer_id, order)
-        #thread = threading.Thread(target=background_task, args=[customer_id, order])
-        #thread.start()
+        #background_task(customer_id, order)
+        thread = threading.Thread(target=background_task, args=[customer_id, order])
+        thread.start()
         return order
     except Exception as e:
         err = Error(e, "Error while finalizing order {0}".format(order_id), action="Check the inner error")

@@ -150,7 +150,8 @@ class Database:
                 keys = self.execute_sql("select name from {0}_meta".format(entity_name),())
             if types is None:
                 types = self.execute_sql("select type from {0}_meta".format(entity_name),())
-            dico = {}        
+            dico = {} 
+            self.commit_transaction()      
             for i in range(len(values)):
                 key = keys[i][0]
                 value = values[i]
@@ -168,6 +169,7 @@ class Database:
             types = self.execute_sql("select type from {0}_meta".format(entity_name))
             sql = "select {0} from {1} where id='{2}'".format(','.join([item for sublist in keys for item in sublist]), entity_name, id)
             values = self.execute_sql(sql)
+            self.commit_transaction()
             if len(values) == 0:
                 print(values)
                 raise Exception('No results found in the database for this query: {0}'.format(sql))
@@ -186,6 +188,7 @@ class Database:
             if filter is not None:
                 sql = '{0} where {1}'.format(sql, str(filter))
             rows = self.execute_sql(sql)
+            self.commit_transaction()
             cache = []
             for row in rows:
                 cache.append(self.db_values_to_entity(row, entity_name))

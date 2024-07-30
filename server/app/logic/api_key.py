@@ -24,21 +24,15 @@ def process_order(order):
         api_key = str(uuid.uuid4())
         try:         
             store = config.get_store()   
-            order['api_key'] = api_key  
-            print('1')
-            print(order)          
+            order['api_key'] = api_key
             p_id = order.get('product_id', None)
             if p_id is None:
                 raise Error(None, "There is no 'product_id' key in:\n{0}".format(order) )
-            product = store.get_product(p_id) 
-            print('2')
+            product = store.get_product(p_id)
             nb_uses = product.get('number_uses', None)
             if nb_uses is None:
                 raise Error(None, "There is no 'number_uses' key in:\n{0}".format(product))           
-            order['remaining_uses'] = nb_uses
-            print('3')
-            store.save_order(order)
-            print('4')
+            order['remaining_uses'] = nb_uses 
             email = order.get('customer_email', None)            
         except Exception as e:
             raise Error(e, 'Cannot process order')
