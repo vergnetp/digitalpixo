@@ -1,11 +1,13 @@
 import uuid
+import threading
 import app.model as model
 import app.config as config
+import lib.stripe as stripe
 import lib.email as emailer
 import lib.log as logger
 from lib.errors import Error
 
-def process_order(order):
+def process_order(order, store):
     """
     Add the api_key to the order.
     If the order has a customer_email field, send the api_key and a link to the instructions part of the website.
@@ -14,7 +16,34 @@ def process_order(order):
 
     Args:
         order (dict): The order object (actually as a dictionary)
+        store (any): The store to get/save entities
     """
+    def background_task(order):
+        logger.debug('Trying to send email about the order to the customer')
+        email = order.get('customer_email', None)
+        if email is None:
+            customer_id = order.get('customer_id', None)
+            if customer_id is not None:                
+                try:
+                    customer = stripe.get_customer(customer_id) 
+                except:
+                    pass                    
+                if customer is not None:
+                    email = customer.get('email', None)      
+        if email is not None:
+            url = '{0}/instructions'.format(config.App_Config.website_domain)
+            subject = 'Your order with DigitalPixo'
+            body = 'Thank you for your order with DigitalPixo\n\nYour api key is {0}\n\n\To learn more about how to use it, please refer to {1}'.format(api_key, url)
+            try:
+                emailer.send_email(subject, body, [email]) 
+            except Exception as e:
+                try:
+                    logger.logError(Error(e, 'Could not send the email with the key to the customer', 'Please send it manually, for order {0}'.format(order.get('id','unknown'))))
+                except:
+                    pass
+        else:
+            logger.logError(Error(None, 'No email found for this customer', 'Please check Stripe and try and send it manually, for order {0}'.format(order.get('id','unknown'))))
+
     order_id = order.get('id', None)
     logger.debug('processing order {0}'.format(order_id) )
     if order.get('api_key', None) is not None:
@@ -22,8 +51,7 @@ def process_order(order):
     else: 
         logger.debug('No api key defined yet, so will process the order {0}'.format(order_id))
         api_key = str(uuid.uuid4())
-        try:         
-            store = config.get_store()   
+        try: 
             order['api_key'] = api_key
             p_id = order.get('product_id', None)
             if p_id is None:
@@ -32,19 +60,8 @@ def process_order(order):
             nb_uses = product.get('number_uses', None)
             if nb_uses is None:
                 raise Error(None, "There is no 'number_uses' key in:\n{0}".format(product))           
-            order['remaining_uses'] = nb_uses 
-            email = order.get('customer_email', None)            
+            order['remaining_uses'] = nb_uses
+            thread = threading.Thread(target=background_task, args=[order])
+            thread.start()
         except Exception as e:
-            raise Error(e, 'Cannot process order')
-        if email is not None:
-            url = '{0}/instructions'.format(config.App_Config.website_domain)
-            subject = 'Your order with DigitalPixo'
-            body = 'Thank you for your order with DigitalPixo\n\nYour api key is {0}\n\n\To learn more about how to use it, please refer to {1}'.format(api_key, url)
-            try:
-                emailer.send_email(subject, body, [email])
-            except Exception as e:
-                try:
-                    logger.logError(Error(e, 'Could not send the email with the key to the customer', 'Please send it manually, for order {0}'.format(order.get('id','unknown'))))
-                except:
-                    pass
-
+            raise Error(e, 'Cannot process order')        

@@ -167,7 +167,7 @@ def finalize_order(order_id, process_order=None):
             #print('#######')
             #print(order)
             if process_order is not None:
-                process_order(order) 
+                process_order(order, store) 
         except Exception as e:
             msg = 'While finalizing the order, could not process order {0}'.format(order_id)
             err = Error(e, msg, action='Process the order manually or offer a refund to the customer', critical=True)            
