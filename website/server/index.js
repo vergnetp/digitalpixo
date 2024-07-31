@@ -39,8 +39,8 @@ const helper=async (api, data=null)=>{
     else{
          res = await fetch(domain + api) 
     }
-    if (res.statusText!='OK'){
-        throw res.statusText
+    if (!res.ok){
+        throw 'Error. ' + res.statusText
     }   
       const js=await res.json()
       return js 
