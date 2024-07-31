@@ -27,6 +27,7 @@ class App_Config():
         self.version = version
         self.app_env = app_env
         self.build_time = None
+        self.app_admin_token = None
 
 _override_config = None
 _shown = False
@@ -54,6 +55,8 @@ def _check_config(config:App_Config):
         config.version = os.environ.get('APP_VERSION', 'unknown')
     if config.build_time is None:
         config.build_time = os.environ.get('APP_BUILD_TIME', 'N/A')
+    if config.app_admin_token is None:
+        config.app_admin_token = os.environ.get('APP_ADMIN_TOKEN', None)
 
 def override_config(error_mode: bool=None, error_proba: int=None, support_emails: list[str]=None, store_alias: str=None, store_env: Store_Env=None, stripe_mode: stripe.Stripe_Mode=None, external_dependencies: list[str]=None, website_domain: str=None, version: str=None, app_env: str=None):
     """
@@ -104,6 +107,7 @@ def get_config():
     - version (str, optional): The version of the app (should match a branche in source control)
     - app_env (str, optional): The environment ('dev', 'test', 'uat', 'prod)
     - build_time (str, optional): The Docker build time
+    - app_admin_token (str, optional): The admin secret token to pass when calling admin functions
     """
     global _shown
     if _override_config is not None and _override_config.get('app_env', None) is not None:
@@ -140,6 +144,13 @@ def get_config():
         logger.debug("Config: {0}".format(config.__dict__))
         _shown = True
     return config
+
+def get_admin_token():
+    """
+    Returns:
+        str/None: The admin secret token to pass when calling admin functions
+    """
+    return get_config().app_admin_token
 
 def get_build_time():
     """

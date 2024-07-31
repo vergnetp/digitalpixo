@@ -21,7 +21,16 @@ def check_systems():
         logger.debug(Error(e))
 
 
-def delete_app():
+def get_log(token, date):
+    try:
+        if not config.get_admin_token() == token:
+            raise Exception("Unauthorized admin action. {0} is not correct.".format(token))
+        return logger.get_log_path()
+    except Exception as e:
+        logger.debug(Error(e))
+        raise Error(e)
+   
+def delete_app(token):
     """
     TO BE CALLED BY A DEVELOPER
 
@@ -34,6 +43,8 @@ def delete_app():
     NB. As soon as a product is used in an order, lots of object cannot be deleted or even sometimes archived.
     """
     try:
+        if not config.get_admin_token() == token:
+            raise Exception("Unauthorized admin action. {0} is not correct.".format(token))
         with config.get_store() as store: 
             store.clear_all()
         return
@@ -60,9 +71,9 @@ def delete_app():
                 logger.debug(e)
     except Exception as e:
         logger.debug(Error(e))
+        raise Error(e)
 
-
-def prepare_app(save_in_stripe=True):
+def prepare_app(token, save_in_stripe=True):
     """
     TO BE CALLED BY A DEVELOPER
 
@@ -79,6 +90,8 @@ def prepare_app(save_in_stripe=True):
         save_in_stripe (bool, optional): Wether to save the objects in Stripe as well. Defaults to True.
     """  
     try:  
+        if not config.get_admin_token() == token:
+            raise Exception("Unauthorized admin action. {0} is not correct.".format(token))
         def get_json(file_name):
             root = utils.get_levels_up(__file__, 4)
             return utils.build_path(root, 'config', file_name)
@@ -99,6 +112,7 @@ def prepare_app(save_in_stripe=True):
                     store.save_price(price)    
     except Exception as e:
         logger.debug(Error(e))
+        raise Error(e)
 
 def check_resources_folder():
     resources = utils.build_path(utils.get_repo(), 'server', 'resources')

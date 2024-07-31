@@ -11,6 +11,7 @@ from fastapi import FastAPI
 import api.image.process as process
 import api.payment.order as order
 import api.email.contact as emailer
+import api.admin.general as admin
 
 import app.config as config
 
@@ -36,7 +37,7 @@ app.add_middleware(
 app.include_router(process.router)
 app.include_router(order.router)
 app.include_router(emailer.router)
-
+app.include_router(admin.router)
 
 @app.get("/")
 def read_root():    

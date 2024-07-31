@@ -20,17 +20,30 @@ def log(msg, level=0, isError=False, isDebug=False):
     for i in range(0, level):
         indent = "    {0}".format(indent)
     now = datetime.now()
-    time = now.strftime("%d/%m/%Y %H:%M:%S:%f")
-    day = now.strftime("%Y_%m_%d")
+    time = now.strftime("%d/%m/%Y %H:%M:%S:%f")    
     msg = "{0}: {1}{2}\n".format(time, indent, msg if isError else (msg[:100] + '..' if len(msg) > 100 else msg))
     print(msg)
     if not isDebug:
         try:
-            log_file = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'logs', '{0}.log'.format(day))
+            log_file = get_log_path()
             with open(log_file, 'a') as f:
                 f.write(msg)
         except:
             pass
+
+def get_log_path(date=None):
+    """
+    Args:
+        date (str, optional): yyyy_mm_dd format. Defaults to today.
+
+    Returns:
+        str: The path to the log file
+    """    
+    if date is None:
+        now = datetime.now()        
+        date = now.strftime("%Y_%m_%d") 
+    log_file = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'logs', '{0}.log'.format(date))
+    return log_file
 
 def logError(msg, level=0):
     """

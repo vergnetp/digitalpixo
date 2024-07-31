@@ -6,6 +6,6 @@
     "store_alias": "digitalpixo",
     "stripe_mode": "test", 
     "external_dependencies": ["https://stripe.com"], 
-    "website_domain": "http://localhost:3000",
+    "website_domain": "https://uat.digitalpixo.com",
     "version": "1.0.0"
 }
