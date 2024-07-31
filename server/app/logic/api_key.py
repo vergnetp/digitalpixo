@@ -31,7 +31,7 @@ def process_order(order, store):
                 if customer is not None:
                     email = customer.get('email', None)      
         if email is not None:
-            url = '{0}/instructions'.format(config.App_Config.website_domain)
+            url = '{0}/instructions'.format(config.get_website_domain())
             subject = 'Your order with DigitalPixo'
             body = 'Thank you for your order with DigitalPixo\n\nYour api key is {0}\n\n\To learn more about how to use it, please refer to {1}'.format(api_key, url)
             try:
