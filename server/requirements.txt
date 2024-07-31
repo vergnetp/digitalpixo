@@ -3,5 +3,4 @@ pydantic
 uvicorn
 requests
 stripe
-sqlite3
 mysql-connector-python

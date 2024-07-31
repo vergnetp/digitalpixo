@@ -16,7 +16,7 @@ ENV PYHTONUNBUFFERED=1
 #  && apt-get -y install tesseract-ocr \
 #  && apt-get -y install libtesseract-dev \
 #  && apt-get -y install tesseract-ocr-all
-  
+
 # Copy the list of python libraries required by the service
 COPY ./server/requirements.txt /code/trunk/server/requirements.txt
 
@@ -38,9 +38,13 @@ COPY ./server/api /code/trunk/server/api
 ARG APP_BUILD_TIME
 ARG APP_VERSION
 ARG APP_ENV
+ARG APP_MYSQL_PWD
+ARG APP_ADMIN_TOKEN
 ENV APP_BUILD_TIME=$APP_BUILD_TIME
 ENV APP_VERSION=$APP_VERSION
 ENV APP_ENV=$APP_ENV
+ENV APP_MYSQL_PWD=$APP_MYSQL_PWD
+ENV APP_ADMIN_TOKEN=$APP_ADMIN_TOKEN
 
 # Launch the web service
 CMD ["uvicorn",   "trunk.server.api.main:app", "--port", "1000","--host","0.0.0.0"]

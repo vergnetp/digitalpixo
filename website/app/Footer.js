@@ -32,7 +32,7 @@ export const Footer=props=>(
                 <input type="email" name="email" />
                 <input type="submit" defaultValue="Subscribe" />
               </div>
-              <div className="loading">Loading</div>
+              
               <div className="error-message" />
               <div className="sent-message">
                 Your subscription request has been sent. Thank you!

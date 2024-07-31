@@ -52,6 +52,9 @@
   --contrast-color: #ffffff;
 }
 
+.text-getstarted{
+  color:#47b2e4;
+}
 /* Smooth scroll */
 :root {
   scroll-behavior: smooth;
@@ -102,19 +105,6 @@ h6 {
 .php-email-form .sent-message {
   display: none;
   color: #ffffff;
-  background: #059652;
-  text-align: center;
-  padding: 15px;
-  margin-bottom: 24px;
-  font-weight: 600;
-}
-
-.php-email-form .loading {
-  display: none;
-  background: var(--surface-color);
-  text-align: center;
-  padding: 15px;
-  margin-bottom: 24px;
 }
 
 .php-email-form .loading:before {
@@ -170,19 +160,19 @@ h6 {
   text-transform: uppercase;
 }
 
-.header .btn-getstarted,
-.header .btn-getstarted:focus {
+ .btn-getstarted,
+ .btn-getstarted:focus {
   color: var(--contrast-color);
   background: var(--accent-color);
   font-size: 14px;
   padding: 8px 25px;
   margin: 0 0 0 30px;
   border-radius: 50px;
-  transition: 0.3s;
+  transition: 0.3s; 
 }
 
-.header .btn-getstarted:hover,
-.header .btn-getstarted:focus:hover {
+ .btn-getstarted:hover,
+ .btn-getstarted:focus:hover {
   color: var(--contrast-color);
   background: color-mix(in srgb, var(--accent-color), transparent 15%);
 }
@@ -192,7 +182,7 @@ h6 {
     order: 1;
   }
 
-  .header .btn-getstarted {
+  .btn-getstarted {
     order: 2;
     margin: 0 15px 0 0;
     padding: 6px 15px;

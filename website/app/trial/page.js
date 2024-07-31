@@ -16,21 +16,24 @@ const Trial=()=>{
 <div className="col-sm-6">
 <div className="row">
     <label className="col-sm-2 col-form-label" >Your key:</label>
-    <div className="col-sm-8">
+    <div className="col-sm-7">
     <input type="text" onBlur={e=>setApi(e.target.value)} className="form-control" placeholder="..."/>
   </div>
-  <div className="col-sm-2">
-    <button type="submit" onClick={e=>launch(api)} className="btn btn-primary mb-3">Try</button>
-  </div>
-  </div>
+  <div className="col-sm-3 pe-2">
+    <span  type="submit" onClick={e=>{if(!loading)launch(api)}} className="btn-getstarted mb-3">Try
+    {loading&&<span className="ms-2 spinner-border spinner-border-sm "  role="status" aria-hidden="true"></span>}
+    </span>
+
   </div>
   <div className="col-sm-3"></div>
-    </div >
+  </div>
+    
+{data&&<div className="alert alert-success mt-3">Remaining uses: {data.remaining_uses}</div>}
+{error&&<div className="alert alert-danger mt-2">{error}</div>}
 
-{data&&<span className="alert alert-success">Remaining uses: {data.remaining_uses}</span>}
-{loading&&<span className="alert alert-warning">Loading..</span>}
-{error&&<span className="alert alert-danger">{error}</span>}
 
+</div>
+    </div>
     </div>
     </section>
     </>

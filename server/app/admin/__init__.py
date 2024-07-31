@@ -20,26 +20,6 @@ def check_systems():
     except Exception as e:
         logger.debug(Error(e))
 
-def check_resources_folder():
-    resources = utils.build_path(utils.get_repo(), 'server', 'resources')
-    files = utils.build_path(utils.get_repo(), 'server', 'resources', 'files')
-    images = utils.build_path(utils.get_repo(), 'server', 'resources', 'images')
-    databases = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'databases')
-    logs = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'logs')
-    dev = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'databases', 'dev')
-    test = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'databases', 'test')
-    uat = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'databases', 'uat')
-    prod = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'databases', 'prod')
-    folders = [resources, files, images, databases, logs, dev, test, uat, prod]
-    if not os.path.exists(resources):
-        for folder in folders:
-            os.mkdir(folder)
-        prepare_app(save_in_stripe=False)
-    else:
-        logger.debug('resources folder does exist')
-
-check_resources_folder()
-check_systems()
 
 def delete_app():
     """
@@ -119,3 +99,23 @@ def prepare_app(save_in_stripe=True):
                     store.save_price(price)    
     except Exception as e:
         logger.debug(Error(e))
+
+def check_resources_folder():
+    resources = utils.build_path(utils.get_repo(), 'server', 'resources')
+    files = utils.build_path(utils.get_repo(), 'server', 'resources', 'files')
+    images = utils.build_path(utils.get_repo(), 'server', 'resources', 'images')
+    databases = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'databases')
+    logs = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'logs')
+    dev = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'databases', 'dev')
+    test = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'databases', 'test')
+    uat = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'databases', 'uat')
+    prod = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'databases', 'prod')
+    folders = [resources, files, images, databases, logs, dev, test, uat, prod]
+    if not os.path.exists(resources):
+        for folder in folders:
+            os.mkdir(folder)        
+    else:
+        logger.debug('resources folder does exist')
+
+check_resources_folder()
+check_systems()

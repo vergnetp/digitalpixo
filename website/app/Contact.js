@@ -158,7 +158,7 @@ export const Contact=props=>{
                             {result ? res : <div />}
                             {loading ? load : <div />}
 
-                <div className="loading">Loading</div>
+              
                 <div className="error-message" />
                 <div className="sent-message">
                   Your message has been sent. Thank you!
