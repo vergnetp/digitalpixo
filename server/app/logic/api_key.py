@@ -2,6 +2,7 @@ import uuid
 import threading
 import app.model as model
 import app.config as config
+import lib.utils as utils
 import lib.stripe as stripe
 import lib.email as emailer
 import lib.log as logger
@@ -33,12 +34,11 @@ def process_order(order, store):
                     name = customer.get('name', None) 
                     if name is None or name == '':
                         name = email     
-        if email is not None:
-            url = '{0}/instructions'.format(config.get_website_domain())
+        if email is not None:            
             subject = 'Your order with DigitalPixo'
-            with open() as f:
+            with open(utils.build_path(utils.get_levels_up(__file__, 2), 'config', 'thank_you_email.html')) as f:
                 body = f.read()
-                body.format(name=name, api_key=api_key)
+                body = body.replace('[name]',name).replace('[api_key]', api_key).replace('[domain]', config.get_website_domain())
             try:
                 emailer.send_email(subject, body, [email]) 
             except Exception as e:
