@@ -29,11 +29,16 @@ def process_order(order, store):
                 except:
                     pass                    
                 if customer is not None:
-                    email = customer.get('email', None)      
+                    email = customer.get('email', None)
+                    name = customer.get('name', None) 
+                    if name is None or name == '':
+                        name = email     
         if email is not None:
             url = '{0}/instructions'.format(config.get_website_domain())
             subject = 'Your order with DigitalPixo'
-            body = 'Thank you for your order with DigitalPixo\n\nYour api key is {0}\n\n\To learn more about how to use it, please refer to {1}'.format(api_key, url)
+            with open() as f:
+                body = f.read()
+                body.format(name=name, api_key=api_key)
             try:
                 emailer.send_email(subject, body, [email]) 
             except Exception as e:
