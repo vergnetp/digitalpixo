@@ -36,11 +36,23 @@ def process_order(order, store):
                         name = email     
         if email is not None:            
             subject = 'Your order with DigitalPixo'
-            with open(utils.build_path(utils.get_levels_up(__file__, 2), 'config', 'thank_you_email.html')) as f:
-                body = f.read()
-                body = body.replace('[name]',name).replace('[api_key]', api_key).replace('[domain]', config.get_website_domain())
+            text = """Dear {name},\n\n
+            Thank you for choosing DigitalPixo\n\n
+            We're delighted to have you as a customer and excited for you to enjoy your new purchase.\n\n
+            Your API Key: {api_key}\n\n
+            You can read the <a href="{domain}/instructions">instructions</a> or <a href="{domain}/trial">try it online</a> . If you have any questions, feel free to contact our friendly support team.\n\n
+            We hope you enjoy your purchase!\n\n
+            Warm regards,\n\n
+            The DigitalPixo Team\n""".format(name=name, api_key=api_key, domain=config.get_website_domain())
+            html = None
             try:
-                emailer.send_email(subject, body, [email]) 
+                with open(utils.build_path(utils.get_levels_up(__file__, 2), 'config', 'thank_you_email.html')) as f:
+                    html = f.read()
+                    html = html.replace('[name]',name).replace('[api_key]', api_key).replace('[domain]', config.get_website_domain())
+            except:
+                pass
+            try:
+                emailer.send_email(subject, text=text, html=html, recipients=[email]) 
             except Exception as e:
                 try:
                     logger.logError(Error(e, 'Could not send the email with the key to the customer', 'Please send it manually, for order {0}'.format(order.get('id','unknown'))))

@@ -19,7 +19,7 @@ class Email(BaseModel):
 def send_email(email: Email): 
     try:
         log(str(email))
-        emailer.send_email(subject=email.subject, body='From: {0}\nName: {1}\nMessage: {2}'.format(email.email, email.name, email.message), recipients=app.config.get_support_emails()) 
+        emailer.send_email(subject=email.subject, text='From: {0}\nName: {1}\nMessage: {2}'.format(email.email, email.name, email.message), recipients=app.config.get_support_emails()) 
         return 'sent'
     except Exception as e:
         return HTTPException(500, "An internal error occured. Please try again later.")
