@@ -1,10 +1,15 @@
 'use client'
-import { useState } from 'react'
+import { useState , useEffect} from 'react'
 import * as server from '../../server'
 import { useFunction } from '../../server'
 const Trial=()=>{
     const [api,setApi]=useState(null)
     const {data, error,loading, launch}=useFunction(server.useApi)
+    useEffect(()=>{
+      const queryParameters = new URLSearchParams(window.location.search)
+      const key = queryParameters.get("key")
+      setApi(key)      
+    },[])
     return(
     <>
        <section />
@@ -17,7 +22,7 @@ const Trial=()=>{
 <div className="row">
     <label className="col-sm-2 col-form-label" >Your key:</label>
     <div className="col-sm-7">
-    <input type="text" onBlur={e=>setApi(e.target.value)} className="form-control" placeholder="..."/>
+    <input type="text" defaultValue={api} onBlur={e=>setApi(e.target.value)} className="form-control" placeholder="..."/>
   </div>
   <div className="col-sm-3 pe-2">
     <span  type="submit" onClick={e=>{if(!loading)launch(api)}} className="btn-getstarted mb-3">Try

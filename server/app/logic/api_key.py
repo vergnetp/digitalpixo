@@ -40,7 +40,7 @@ def process_order(order, store):
             Thank you for choosing DigitalPixo\n\n
             We're delighted to have you as a customer and excited for you to enjoy your new purchase.\n\n
             Your API Key: {api_key}\n\n
-            You can read the <a href="{domain}/instructions">instructions</a> or <a href="{domain}/trial">try it online</a> . If you have any questions, feel free to contact our friendly support team.\n\n
+            You can read the <a href="{domain}/instructions">instructions</a> or <a href="{domain}/trial?key={api_key}">try it online</a> . If you have any questions, feel free to contact our friendly support team.\n\n
             We hope you enjoy your purchase!\n\n
             Warm regards,\n\n
             The DigitalPixo Team\n""".format(name=name, api_key=api_key, domain=config.get_website_domain())

@@ -44,7 +44,7 @@ const Paid = ({ api_key }) => (
                         API Key: {api_key}
                     </p>
                     <p className='mt-3'>You can read the <Link href="/instructions">instructions</Link> for guidance on how to use it in a request to our service.</p>
-                    <p className='mt-2'>Alternatively, you can <Link href="/trial">use it</Link> in this website.</p>
+                    <p className='mt-2'>Alternatively, you can <Link href={"/trial?key="+api_key}>use it</Link> in this website.</p>
                 </div >
             </div>
         </section>
