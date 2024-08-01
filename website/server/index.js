@@ -28,7 +28,7 @@ const get_server_domain=()=>{
 const helper=async (api, data=null)=>{    
         let domain = get_server_domain()        
         let res=null
-        
+        try{
         if (data){
      res = await fetch(domain + api, {
         method: "POST",
@@ -39,11 +39,22 @@ const helper=async (api, data=null)=>{
     else{
          res = await fetch(domain + api) 
     }
-    if (!res.ok){
+}
+catch(e){  
+    throw e
+}
+    if (!res.ok){        
+        let js=null
+        try{
+            js=await res.json()                      
+        }
+        catch(e){}
+        if(js)throw js.detail
         throw 'Error. ' + res.statusText
     }   
       const js=await res.json()
       return js 
+
 }
 
 export const useApi=async(api_key, data=null)=>{    
@@ -61,5 +72,11 @@ export const createSession=async(quantity, product_name)=>{
 
 export const getSession=async(order_id)=>{
     const res= helper('payment/finalize_order?order_id='+order_id)
+    return res
+}
+
+export const create_trial=async(product_name, email)=>{
+    let data = {quantity:1,product_name:product_name, customer_email:email}
+    const res= helper('payment/create_trial', data)
     return res
 }

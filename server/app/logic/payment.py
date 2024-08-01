@@ -1,4 +1,4 @@
-import threading
+import threading, uuid
 import lib.stripe as stripe
 import lib.log as logger
 import lib.email as emailer
@@ -7,20 +7,7 @@ from lib.errors import Error, TrackError
 from app.logic.errors import log_error
 
 store = config.get_store()  
-
-def dummy_use(api_key):
-    try:
-        order = store.get_order_by_field('api_key', api_key)
-        id = order.get('id', None)
-        rem = int(order.get('remaining_uses', 0))
-        order['remaining_uses'] = rem - 1
-        store.save_order(order)
-        return rem - 1
-    except Exception as e:
-        err = Error(e)
-        log_error(err)
-        raise err
-
+ 
 def _stripe_order_to_dic(checkout):
     order={
                 'id':checkout.id,
@@ -138,6 +125,7 @@ def finalize_order(order_id, process_order=None):
                     log_error(err)
 
     try:
+        global store
         if config.test_error():
             raise Exception('TEST: Cannot log') 
         try: 
@@ -182,4 +170,27 @@ def finalize_order(order_id, process_order=None):
         err = Error(e, "Error while finalizing order {0}".format(order_id), action="Check the inner error")
         log_error(err)
         raise err
+    
+def create_trial(price_nickname, customer_id=None, customer_email=None, process_order=None):
+    try:      
+        order = {
+            'id': str(uuid.uuid4()),
+            'customer_id': customer_id,
+            'customer_email': customer_email,
+            'total_amount': 0         
+        }
+        global store
+        price = store.get_price_by_nickname(price_nickname)
+        product_id = price.get('product')
+        order['product_id'] = product_id
+        if process_order is not None:
+            process_order(order, store)
+        store.save_order(order)
+        return order
+    except Exception as e:
+        err = Error(e)
+        log_error(err)
+        raise err
+
+        
     

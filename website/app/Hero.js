@@ -11,7 +11,7 @@ export const Hero=props=>(
         We can help you
       </p>
       <div className="d-flex">
-        <a href="#about" className="btn-get-started">
+        <a href="/register" className="btn-get-started">
           Get Started
         </a>
         <a

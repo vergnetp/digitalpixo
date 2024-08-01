@@ -6,8 +6,37 @@ import lib.utils as utils
 import lib.stripe as stripe
 import lib.email as emailer
 import lib.log as logger
-from lib.errors import Error
+from lib.errors import Error, NoCreditError
+from app.logic.errors import log_error
 
+
+def use_key(api_key: str, store: any=None):
+    """
+    Decrement the number of times the key can still be used and returns the remaing limit.
+
+    Args:
+        api_key (str): the api key
+
+    Raises:
+        Error: If the key has been fully used, or any connection error       
+    """    
+    try:
+        if store is None:
+            store = config.get_store()
+        order = store.get_order_by_field('api_key', api_key)        
+        rem = int(order.get('remaining_uses', 0))
+        if rem > 0:
+            order['remaining_uses'] = rem - 1
+            store.save_order(order)
+    except Exception as e:
+        err = Error(e)
+        log_error(err)
+        raise err      
+    if rem == 0:
+        raise NoCreditError('This Key has been fully used: {0}'.format(api_key),"A new key need to be purchased.")
+    return rem - 1
+    
+    
 def process_order(order, store):
     """
     Add the api_key to the order.
@@ -69,6 +98,8 @@ def process_order(order, store):
         logger.debug('No api key defined yet, so will process the order {0}'.format(order_id))
         api_key = str(uuid.uuid4())
         try: 
+            if store is None:
+                store = config.get_store()
             order['api_key'] = api_key
             p_id = order.get('product_id', None)
             if p_id is None:

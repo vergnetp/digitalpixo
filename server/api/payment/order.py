@@ -6,6 +6,7 @@ import lib.log as logger
 import app.logic.payment
 import app.logic.api_key
 import app.admin
+from lib.errors import NoCreditError
 
 from fastapi import APIRouter
 
@@ -24,12 +25,28 @@ class Dummy(BaseModel):
 def dummy_use(data: Dummy):
     api_key = data.api_key
     try:
-        remaining_uses = app.logic.payment.dummy_use(api_key)
+        remaining_uses = app.logic.api_key.use_key(api_key)
         return {"remaining_uses": remaining_uses}
-    except Exception as e:          
+    except NoCreditError as err: 
+        raise HTTPException(status_code=500, detail=err.description)
+    except Exception as e:
         raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
 
 
+@router.post("/payment/create_trial",tags=["payment"])
+def create_trial(order:Order): 
+    quantity = order.quantity
+    product_name = order.product_name
+    customer_id = order.customer_id
+    customer_email = order.customer_email
+    try:
+        print(customer_email)
+        #app.admin.check_systems()
+        order = app.logic.payment.create_trial(product_name, customer_id, customer_email, app.logic.api_key.process_order)
+        return order
+    except Exception as e:          
+        raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
+    
 @router.post("/payment/create_checkout",tags=["payment"])
 def create_checkout(order:Order): 
     quantity = order.quantity

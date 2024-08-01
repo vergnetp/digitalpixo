@@ -39,6 +39,7 @@ export function useFunction(
 
     return fn(...args).then(
       value => {
+        console.log(value)
         isMounted() &&
           callId === lastCallId.current &&
           set({ data:value, loading: false })
@@ -46,6 +47,7 @@ export function useFunction(
         return value
       },
       error => {
+        console.log('Error:', error)
         isMounted() &&
           callId === lastCallId.current &&
           set({ error:error, loading: false })
