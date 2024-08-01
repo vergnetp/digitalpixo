@@ -1,5 +1,10 @@
 export const Privacy=()=>{
     return(
+        <>
+        <section />
+        <section className="section">    
+    
+    <div className="container section-title pb-0" data-aos="fade-up">
     <div className="small">
         <h2>Privacy Policy</h2>
         <p>
@@ -58,6 +63,9 @@ export const Privacy=()=>{
         We update this Privacy Policy from time to time, so remember to check back in, in case anything has changed and, where appropriate, we may notify you of the changes for example by email or push notification.
         </p>
     </div>
+    </div>
+    </section>
+    </>
     )
 }
 
