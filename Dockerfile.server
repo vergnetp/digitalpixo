@@ -11,11 +11,11 @@ WORKDIR /code
 
 # Install some os level libraries (tesseract-ocr)
 ENV PYHTONUNBUFFERED=1
-#RUN \  
-#  apt-get update \
-#  && apt-get -y install tesseract-ocr \
-#  && apt-get -y install libtesseract-dev \
-#  && apt-get -y install tesseract-ocr-all
+RUN \  
+    apt-get update \
+    && apt-get -y install tesseract-ocr \
+    && apt-get -y install libtesseract-dev \
+    && apt-get -y install tesseract-ocr-all
 
 # Copy the list of python libraries required by the service
 COPY ./server/requirements.txt /code/trunk/server/requirements.txt
@@ -27,7 +27,7 @@ RUN pip install --no-cache-dir --upgrade -r /code/trunk/server/requirements.txt
 RUN pip uninstall --no-cache-dir -y opencv-python
 RUN pip uninstall --no-cache-dir -y opencv-contrib-python
 RUN pip uninstall --no-cache-dir -y opencv-contrib-python-headless
-#RUN pip install --no-cache-dir opencv-python-headless==4.4.0.46
+RUN pip install --no-cache-dir opencv-python-headless==4.4.0.46
 
 # The code itself
 COPY ./config /code/trunk/config
