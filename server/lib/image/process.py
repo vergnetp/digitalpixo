@@ -90,7 +90,7 @@ def add_text_in_box(img, text, box):
     from PIL import Image, ImageDraw, ImageFont
     pimg=Image.fromarray(img)
     draw=ImageDraw.Draw(pimg)
-    font = find_font(text,x2-x0,y1-y0)#ImageFont.truetype('arial.ttf', size=16)
+    font = ImageFont.truetype('arial.ttf', size=16) #find_font(text,x2-x0,y1-y0)
     dom = find_dominance(cropped_img)[0]
     color='white'    
     if dom>128:
