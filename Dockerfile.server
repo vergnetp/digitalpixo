@@ -30,7 +30,7 @@ RUN pip uninstall --no-cache-dir -y opencv-contrib-python-headless
 RUN pip install --no-cache-dir opencv-python-headless==4.4.0.46
 
 # Copy the list of python libraries required by the service
-COPY ./server/requirements.txt /code/trunk/server/additional_requirements.txt
+COPY ./server/additional_requirements.txt /code/trunk/server/additional_requirements.txt
 
 # Install python libs
 RUN pip install --no-cache-dir --upgrade -r /code/trunk/server/additional_requirements.txt
