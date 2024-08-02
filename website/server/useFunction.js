@@ -47,11 +47,11 @@ export function useFunction(
         return value
       },
       error => {
-        console.log('Error:', error)
+        
         isMounted() &&
           callId === lastCallId.current &&
           set({ error:error, loading: false })
-
+          console.log('Error:', error, isMounted(), callId === lastCallId.current, callId)
         return error
       }
     )

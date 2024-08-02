@@ -41,19 +41,38 @@ const helper=async (api, data=null)=>{
     }
 }
 catch(e){  
-    throw e
+    throw 'Error: Network error'
 }
+
     if (!res.ok){        
         let js=null
         try{
             js=await res.json()                      
         }
         catch(e){}
-        if(js)throw js.detail
-        throw 'Error. ' + res.statusText
+        if(js)throw 'Error: '+js.detail||'Internal Error'
+        throw 'Error: ' + res.statusText||'Internal Error'
     }   
-      const js=await res.json()
+    let js=null
+    try{
+      js=await res.json()
+    }
+    catch(e){
+        try{
+        txt = await res.text()
+        return txt
+        }
+        catch(e){
+            throw 'Error: Cannot process server results.'
+        }
+    }      
+      if (typeof js === 'object' && 'status_code' in js){
+      if (js.status_code!=200){
+        throw 'Error: '+js?.detail||'Internal Error'
+      }
+    }      
       return js 
+       
 
 }
 
@@ -78,5 +97,12 @@ export const getSession=async(order_id)=>{
 export const create_trial=async(product_name, email)=>{
     let data = {quantity:1,product_name:product_name, customer_email:email}
     const res= helper('payment/create_trial', data)
+    return res
+}
+
+export const subscribe=async(email)=>{
+    console.log('email',email)    
+    let data={email:email}
+    const res= helper('users/subscribe', data)
     return res
 }

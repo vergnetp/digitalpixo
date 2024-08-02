@@ -12,6 +12,7 @@ import api.image.process as process
 import api.payment.order as order
 import api.email.contact as emailer
 import api.admin.general as admin
+import api.users as users
 
 import app.config as config
 
@@ -40,6 +41,7 @@ app.include_router(process.router)
 app.include_router(order.router)
 app.include_router(emailer.router)
 app.include_router(admin.router)
+app.include_router(users.router)
 
 @app.get("/")
 def read_root():    

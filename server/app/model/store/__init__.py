@@ -1,4 +1,3 @@
-import time
 import lib.database.factory as factory
 from lib.errors import Error, TrackError
 
@@ -56,6 +55,40 @@ class Store():
         except Exception as e:
             raise TrackError(e)
 
+    def save_user(self, user):
+        try:
+            self.__db.save_entity('users', user)
+        except Exception as e:
+            raise TrackError(e)
+
+    def get_user(self, id):
+        try:
+            return self.__db.get_entity('users', id)
+        except Exception as e:
+            raise TrackError(e)
+        
+    def get_user_by_email(self, email):
+        try:
+            ret = self.__db.execute_sql("select id from users where email='{0}'".format(email))
+            if len(ret) > 0:
+                id = ret[0][0]           
+                return self.__db.get_entity('users', id)
+            else:
+                return None
+        except Exception as e:
+            raise TrackError(e)
+
+    def get_customer_by_email(self, email):
+        try:
+            ret = self.__db.execute_sql("select id from customers where email='{0}'".format(email))
+            if len(ret) > 0:
+                id = ret[0][0]
+                return self.__db.get_entity('customers', id)
+            else:
+                return None
+        except Exception as e:
+            raise TrackError(e)
+               
     def get_product(self, id):
         try:
             return self.__db.get_entity('products', id)
@@ -71,16 +104,22 @@ class Store():
     def get_order_by_field(self, field_name, value):
         try:
             ret = self.__db.execute_sql("select id from orders where {0}='{1}'".format(field_name, str(value)))
-            id = ret[0][0]            
-            return self.__db.get_entity('orders', id)
+            if len(ret) > 0:
+                id = ret[0][0]            
+                return self.__db.get_entity('orders', id)
+            else:
+                return None
         except Exception as e:
             raise TrackError(e)
               
     def get_price_by_nickname(self, price_nickname):
         try:
             ret = self.__db.execute_sql("select id from prices where nickname='{0}'".format(price_nickname))
-            id = ret[0][0]           
-            return self.__db.get_entity('prices', id)
+            if len(ret) > 0:
+                id = ret[0][0]           
+                return self.__db.get_entity('prices', id)
+            else:
+                return None
         except Exception as e:
             raise TrackError(e)      
 

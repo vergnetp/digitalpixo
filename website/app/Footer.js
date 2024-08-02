@@ -1,5 +1,8 @@
 'use client'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import * as server from '../server'
+import {useFunction} from '../server'
 
 const get_build_time = ()=>{
   let t=process.env.NEXT_PUBLIC_APP_BUILD_TIME
@@ -11,7 +14,12 @@ const get_build_time = ()=>{
   return t
 }
 
-export const Footer=props=>(   
+export const Footer=props=>{
+  const emailer = useRef()  
+  const [changing, setChanging] = useState(false)
+  const {data, error, loading, launch} = useFunction(async()=>server.subscribe(emailer.current.value))
+  //useEffect(()=>{setEmail(null)},[data, error])
+  return(   
     
     <footer id="footer" className="footer">
     <div className="footer-newsletter">
@@ -23,21 +31,17 @@ export const Footer=props=>(
               Subscribe to our newsletter and receive the latest news about our
               products and services!
             </p>
-            <form
-              action="forms/newsletter.php"
-              method="post"
-              className="php-email-form"
-            >
+            <div className="php-email-form">
               <div className="newsletter-form">
-                <input type="email" name="email" />
-                <input type="submit" defaultValue="Subscribe" />
+                <input ref={emailer} type="email" name="email" onChange={e=>setChanging(true)} />
+                <input type="submit" disabled={loading} defaultValue="Subscribe" onClick={e=>{setChanging(false);launch()}}/>
               </div>
-              
-              <div className="error-message" />
-              <div className="sent-message">
+             
+              {!changing&&error&&<div  >{error+''}</div>}
+              {!changing&&data&&<div >
                 Your subscription request has been sent. Thank you!
-              </div>
-            </form>
+              </div>}
+            </div>
           </div>
         </div>
       </div>
@@ -101,4 +105,4 @@ export const Footer=props=>(
 
     </div>
   </footer>
-) 
+) }

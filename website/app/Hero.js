@@ -15,7 +15,7 @@ export const Hero=props=>(
           Get Started
         </a>
         <a
-          href="https://www.youtube.com/watch?v=LXb3EKWsInQ"
+          href=""
           className="glightbox btn-watch-video d-flex align-items-center"
         >
           <i className="bi bi-play-circle" />
