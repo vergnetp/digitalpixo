@@ -19,10 +19,14 @@ class MODELS():
 
     @staticmethod
     def init_kerasocr():
+        print('init kerasocr with env var')
         if MODELS.__cache[MODELS.KERASOCR] is None:
             os.environ[MODELS.KERASOCR] = "tensorflow"
+            print('env var done')
             import keras_ocr  
+            print('module imported')
             pipeline = keras_ocr.pipeline.Pipeline()
+            print('pipeline created')
             MODELS.__cache[MODELS.KERASOCR]=pipeline
         return MODELS.__cache[MODELS.KERASOCR]
 
@@ -42,7 +46,7 @@ class MODELS():
         return MODELS.__cache[MODELS.PADDLEOCR]
 
     @staticmethod
-    def get_text(img, model=PADDLEOCR,lang='ch',debug=False):
+    def get_text(img, model=PADDLEOCR,lang='ch',debug=True):
         '''
         return a list of prediction for each segment in the picture:
         [['predicted text',coord,conf]] 

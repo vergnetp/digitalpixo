@@ -1,18 +1,16 @@
 import os, sys
 import webbrowser
 
-import app.admin
+#import app.admin
 import app.logic
 import app.logic.api_key
-import app.logic.payment
-
+#import app.logic.payment
+import api.image.process as image
 # put repo/server as the root for imports (assuming this file is in repo/server)
 pth = os.path.dirname(os.path.realpath(__file__))
 sys.path.append(pth)
 
 from lazydocs import MarkdownGenerator
-
-
 
 import lib.email as emailer
 import lib.log as logger
@@ -28,6 +26,8 @@ from lib.errors import Error, TrackError
 
 import lib.stripe as stripe
 
+def test_image():
+    image.translate()
 
 
 def add_module_api(modules):
@@ -78,6 +78,7 @@ def api():
 
 def run():       
     try:
+        test_image()
         #api()   
                        
         status = app.admin.check_systems()

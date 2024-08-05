@@ -45,7 +45,7 @@ app.include_router(users.router)
 
 @app.get("/")
 def read_root():    
-    return PlainTextResponse("Environment: {0}\nVersion: {1}\nBuilt: {2}".format(config.get_app_env(), config.get_version(), config.get_build_time()))
+    return PlainTextResponse("Environment: {0}\nVersion: {1}\nBuilt: {2}\nProcess id: {3}".format(config.get_app_env(), config.get_version(), config.get_build_time(), os.getpid()))
 
 @app.get("/shutdown")
 def shutdown():

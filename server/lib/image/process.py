@@ -1,12 +1,18 @@
 import cv2
 import base64
 import numpy as np
-from PIL import ImageFont
+from PIL import Image, ImageDraw, ImageFont
 import lib.utils as utils
+
 
 def read(img_path):
     img = cv2.imread(img_path)
     return img
+
+def show(img):
+    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    pimg=Image.fromarray(img_rgb)
+    pimg.show()
 
 def save_image(img, name):
     img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
@@ -83,21 +89,29 @@ def crop_image(img, box, margin=0):
     return cropped_img
 
 def add_text_in_box(img, text, box):
+    if text is None:
+        return img
     x0, y0 = box[0]
     x1, y1 = box[1] 
     x2, y2 = box[2]
+    print('1')
     cropped_img = crop_image(img, box)
-    from PIL import Image, ImageDraw, ImageFont
+    print('2')    
     pimg=Image.fromarray(img)
     draw=ImageDraw.Draw(pimg)
-    font = ImageFont.truetype('arial.ttf', size=16) #find_font(text,x2-x0,y1-y0)
+    print('3')
+    font = ImageFont.load_default()#ImageFont.truetype('arial.ttf', size=16) #find_font(text,x2-x0,y1-y0)
+    print('4')
     dom = find_dominance(cropped_img)[0]
+    print('5')
     color='white'    
     if dom>128:
         color = 'black'
     draw.text((int(x1),int(y1+y0)/2), text, fill=color, anchor='lm', font=font)
+    print('6')
     #pimg.show()
     img=cv2.cvtColor(np.array(pimg), cv2.COLOR_RGB2BGR)
+    print('7')
     return img
 
 def add_rectangle_to_box(img, box):
@@ -106,3 +120,13 @@ def add_rectangle_to_box(img, box):
     x2, y2 = box[2]
     x3, y3 = box[3] 
     cv2.rectangle(img, (int(x1),int(y1)), (int(x3),int(y3)), (0,255,0),1)
+
+def test():
+    img = read(r'C:\Users\vergn\Desktop\DigitalPixo\trunk\server\api\image\Olga.jpg') 
+    box = [[2, 50], [2, 1350], [1200, 1350], [1200, 50]] 
+    box2 = [[1300, 50], [1300, 1350], [2200, 1350], [2200, 50]] 
+    #c =crop_image(img,  box)    
+    #show(c)   
+    add_rectangle_to_box(img,  box)
+    add_rectangle_to_box(img,  box2)      
+    show(img)
