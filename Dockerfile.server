@@ -18,6 +18,8 @@ ENV PYHTONUNBUFFERED=1
 #&& apt-get -y install tesseract-ocr-all
 
 COPY ./server/resources /code/trunk/server/resources
+COPY ./server/resources/libs/.paddleocr /root/.paddleocr
+COPY ./server/resources/libs/.keras-ocr /root/.keras-ocr
 
 # Copy the list of python libraries required by the service
 COPY ./server/requirements.txt /code/trunk/server/requirements.txt
