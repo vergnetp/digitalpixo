@@ -1,4 +1,8 @@
 import os
+import keras_ocr 
+import pytesseract
+from paddleocr import PaddleOCR
+import lib.utils as utils
 
 class MODELS():
     """
@@ -21,27 +25,21 @@ class MODELS():
     def init_kerasocr():
         print('init kerasocr with env var')
         if MODELS.__cache[MODELS.KERASOCR] is None:
-            os.environ[MODELS.KERASOCR] = "tensorflow"
-            print('env var done')
-            import keras_ocr  
-            print('module imported')
-            pipeline = keras_ocr.pipeline.Pipeline()
-            print('pipeline created')
+            os.environ[MODELS.KERASOCR] = "tensorflow"            
+            pipeline = keras_ocr.pipeline.Pipeline()            
             MODELS.__cache[MODELS.KERASOCR]=pipeline
         return MODELS.__cache[MODELS.KERASOCR]
 
     @staticmethod
     def init_pytesseract():
-        if MODELS.__cache[MODELS.PYTESSERACT] is None:
-            import pytesseract
-            pytesseract.pytesseract.tesseract_cmd = '/usr/bin/tesseract' #r'C:\Program Files\Tesseract-OCR\tesseract'
+        if MODELS.__cache[MODELS.PYTESSERACT] is None:            
+            pytesseract.pytesseract.tesseract_cmd = utils.build_path(utils.get_repo(), 'server', 'resources', 'libs', 'Tesseract-OCR', 'tesseract')
             MODELS.__cache[MODELS.PYTESSERACT]=pytesseract
         return MODELS.__cache[MODELS.PYTESSERACT]
 
     @staticmethod
     def init_paddleocr(lang='ch'):
-        if MODELS.__cache[MODELS.PADDLEOCR] is None:
-            from paddleocr import PaddleOCR
+        if MODELS.__cache[MODELS.PADDLEOCR] is None:            
             MODELS.__cache[MODELS.PADDLEOCR]=PaddleOCR(use_angle_cls=True, lang=lang,show_log = False)
         return MODELS.__cache[MODELS.PADDLEOCR]
 
@@ -145,5 +143,3 @@ class MODELS():
             return best
         else:
             return None
-            
-        
