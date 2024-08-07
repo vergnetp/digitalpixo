@@ -32,8 +32,11 @@ class MODELS():
 
     @staticmethod
     def init_pytesseract():
-        if MODELS.__cache[MODELS.PYTESSERACT] is None:            
-            pytesseract.pytesseract.tesseract_cmd = utils.build_path(utils.get_repo(), 'server', 'resources', 'libs', 'Tesseract-OCR', 'tesseract')
+        if MODELS.__cache[MODELS.PYTESSERACT] is None: 
+            tesseract_path = utils.build_path(utils.get_repo(), 'server', 'resources', 'libs', 'Tesseract-OCR')  
+            tesseract_exe = utils.build_path(tesseract_path, 'tesseract.exe')           
+            os.environ["PATH"] += os.pathsep + tesseract_path    
+            pytesseract.pytesseract.tesseract_cmd = tesseract_exe
             MODELS.__cache[MODELS.PYTESSERACT]=pytesseract
         return MODELS.__cache[MODELS.PYTESSERACT]
 
