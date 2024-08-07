@@ -131,7 +131,7 @@ class MODELS():
         Returns:
             [str]: the text or None
         """    
-        models = [MODELS.PADDLEOCR]   #[MODELS.PYTESSERACT,MODELS.PADDLEOCR]    
+        models = [MODELS.PYTESSERACT,MODELS.PADDLEOCR]    
         best = None
         best_conf = 0
         for model in models:
