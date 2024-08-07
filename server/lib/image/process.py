@@ -93,25 +93,18 @@ def add_text_in_box(img, text, box):
         return img
     x0, y0 = box[0]
     x1, y1 = box[1] 
-    x2, y2 = box[2]
-    print('1')
-    cropped_img = crop_image(img, box)
-    print('2')    
+    x2, y2 = box[2]    
+    cropped_img = crop_image(img, box)     
     pimg=Image.fromarray(img)
-    draw=ImageDraw.Draw(pimg)
-    print('3')
-    font = ImageFont.load_default()#ImageFont.truetype('arial.ttf', size=16) #find_font(text,x2-x0,y1-y0)
-    print('4')
-    dom = find_dominance(cropped_img)[0]
-    print('5')
+    draw=ImageDraw.Draw(pimg)    
+    font = ImageFont.load_default()#ImageFont.truetype('arial.ttf', size=16) #find_font(text,x2-x0,y1-y0)   
+    dom = find_dominance(cropped_img)[0]   
     color='white'    
     if dom>128:
         color = 'black'
-    draw.text((int(x1),int(y1+y0)/2), text, fill=color, anchor='lm', font=font)
-    print('6')
+    draw.text((int(x1),int(y1+y0)/2), text, fill=color, anchor='lm', font=font)   
     #pimg.show()
-    img=cv2.cvtColor(np.array(pimg), cv2.COLOR_RGB2BGR)
-    print('7')
+    img=cv2.cvtColor(np.array(pimg), cv2.COLOR_RGB2BGR)    
     return img
 
 def add_rectangle_to_box(img, box):

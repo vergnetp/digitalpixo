@@ -8,7 +8,7 @@ DeepLKey=secrets.get_deepL_key()
 
 def translate_text(text, target_language='en', logLevel=2, model='google'):
     if model=='google':
-        log('--- Calling Google Translate, asking to translate: {0}'.format(text), logLevel)
+        #log('--- Calling Google Translate, asking to translate: {0}'.format(text), logLevel)
         url = f"https://translation.googleapis.com/language/translate/v2"
         params = {
             'q': text,

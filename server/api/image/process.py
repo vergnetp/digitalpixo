@@ -31,7 +31,7 @@ def translate(image64: str='', source_language: str='en',target_language: str='e
     trans_time = 0
     img_time = 0
     start_time = dt.datetime.now()
-    log('Function called')
+    log('image translate called')
     if image64=='':        
         img=im.read('trunk/server/api/image/test.jpg') 
     else:
@@ -40,9 +40,6 @@ def translate(image64: str='', source_language: str='en',target_language: str='e
     log('Tensorflow should be initialized. Will now start the heavy work with KERASOCR')
     segments = ocr.MODELS.get_text(img, ocr.MODELS.KERASOCR, source_language, debug=False)
     segment_time = (time.time() - start)
-    time_elapsed = dt.datetime.now() - start_time
-    log('Time elapsed: {0}'.format(time_elapsed))
-    start_time = dt.datetime.now()
     for segment in segments:
         box = segment[1]
         start = time.time()
@@ -58,13 +55,14 @@ def translate(image64: str='', source_language: str='en',target_language: str='e
             start = time.time() 
             translated_text = trans.translate_text(original_text, target_language=target_language, model=translation_model)
             trans_time += (time.time() - start) 
-            start_time = dt.datetime.now()
+            start = time.time()            
             img = im.add_text_in_box(img, translated_text, box)
             img_time += (time.time() - start)
     img_name = 'trunk/server/api/image/{0}.jpg'.format(uuid.uuid4())
     im.save_image(img, img_name)    
     time_elapsed = dt.datetime.now() - start_time
-    log('segment run time: {0}'.format(segment_time))
+    log('Total run time: {0}'.format(time_elapsed))
+    log('Segment run time: {0}'.format(segment_time))
     log('OCR run time: {0}'.format(ocr_time))
     log('Image processing time: {0}'.format(img_time))
     log('Translation run time: {0}'.format(trans_time))
@@ -94,10 +92,7 @@ def translate_draft(image64: str='', source_language: str='en',target_language: 
     start = time.time()
     log('Tensorflow should be initialized. Will now start the heavy work with KERASOCR')
     segments = ocr.MODELS.get_text(img, ocr.MODELS.KERASOCR, source_language, debug=False)
-    segment_time = (time.time() - start)
-    time_elapsed = dt.datetime.now() - start_time
-    log('Time elapsed: {0}'.format(time_elapsed))
-    start_time = dt.datetime.now()
+    segment_time = (time.time() - start)    
     threads = []    
     def process_segment(box, img):
         global cache
@@ -105,7 +100,7 @@ def translate_draft(image64: str='', source_language: str='en',target_language: 
         original_text = ocr.MODELS.get_best_first_segment_text(cropped_img, accuracy_threshold)           
         if original_text is not None:
             translated_text = trans.translate_text(original_text, target_language=target_language, model=translation_model)
-        cache[hash(box)] = translated_text
+            cache[hash(box)] = translated_text
     for segment in segments:
         box = segment[1]               
         t = threading.Thread(target=process_segment, args=[box, img])
@@ -120,15 +115,14 @@ def translate_draft(image64: str='', source_language: str='en',target_language: 
         box = segment[1]
         print('box')
         img = im.remove_text_from_box(img, box, margin=3) 
-        translated_text = cache[hash(box)] 
-        print('google {0}'.format(translated_text))
-        img = im.add_text_in_box(img, translated_text, box)
-        print('text')
-    print('end')
+        translated_text = cache.get(hash(box), None) 
+        if translated_text is not None:
+            img = im.add_text_in_box(img, translated_text, box)        
     img_name = 'trunk/server/api/image/{0}.jpg'.format(uuid.uuid4())
     im.save_image(img, img_name)    
     time_elapsed = dt.datetime.now() - start_time
-    log('segment run time: {0}'.format(segment_time))
+    log('Total run time: {0}'.format(time_elapsed))
+    log('Segment run time: {0}'.format(segment_time))
     log('OCR run time: {0}'.format(ocr_time))
     log('Image processing time: {0}'.format(img_time))
     log('Translation run time: {0}'.format(trans_time))
