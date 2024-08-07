@@ -17,7 +17,7 @@ ENV PYHTONUNBUFFERED=1
 #&& apt-get -y install libtesseract-dev \
 #&& apt-get -y install tesseract-ocr-all
 
-COPY ./server/resources/libs /code/trunk/server/resources/libs
+COPY ./server/resources /code/trunk/server/resources
 
 # Copy the list of python libraries required by the service
 COPY ./server/requirements.txt /code/trunk/server/requirements.txt
