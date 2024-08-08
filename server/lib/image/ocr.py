@@ -3,6 +3,7 @@ import keras_ocr
 import pytesseract
 from paddleocr import PaddleOCR
 import lib.utils as utils
+import lib.log as logger
 
 class MODELS():
     """
@@ -22,8 +23,7 @@ class MODELS():
     __cache={KERASOCR:None,PYTESSERACT:None,PADDLEOCR:None,GOOGLEOCR:None}
 
     @staticmethod
-    def init_kerasocr():
-        print('init kerasocr with env var')
+    def init_kerasocr():        
         if MODELS.__cache[MODELS.KERASOCR] is None:
             os.environ[MODELS.KERASOCR] = "tensorflow"            
             pipeline = keras_ocr.pipeline.Pipeline()            
@@ -49,7 +49,7 @@ class MODELS():
         return MODELS.__cache[MODELS.PADDLEOCR]
 
     @staticmethod
-    def get_text(img, model=PADDLEOCR,lang='ch',debug=True):
+    def get_text(img, model=PADDLEOCR,lang='ch',debug=False):
         '''
         return a list of prediction for each segment in the picture:
         [['predicted text',coord,conf]] 
@@ -149,4 +149,8 @@ class MODELS():
         else:
             return None
 
+logger.debug('***** INIT OCR MODELS - START *****')
 MODELS.init_pytesseract()
+MODELS.init_kerasocr()
+MODELS.init_paddleocr()
+logger.debug('***** INIT OCR MODELS - END *****')

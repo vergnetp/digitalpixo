@@ -2,13 +2,12 @@ from typing import Union
 from fastapi.responses import FileResponse
 import uuid
 import datetime as dt
-import time
+import time, threading, os
 import cv2
 import lib.image.process as im
 import lib.image.ocr as ocr
 import lib.translate.text as trans
 from lib.log import log
-import threading
 
 from fastapi import APIRouter
 
@@ -23,10 +22,28 @@ def grayscale(image64: str=''):
     st = im.cv_to_string(res_img)
     return st
 
-cache={}
+@router.get("/image/get_tanslation",tags=["image"])
+def get_translation(image_id: str, return_file: bool=False):
+    img_name = 'trunk/server/api/image/{0}.jpg'.format(image_id)
+    if os.path.exists(img_name):
+        if return_file:
+            return FileResponse(img_name)
+        else:
+            img=im.read(img_name) 
+            st = im.cv_to_string(img)
+            return st
+    else:
+        return False
 
 @router.get("/image/translate",tags=["image"])
-def translate(image64: str='', source_language: str='en',target_language: str='en', translation_model: str='google', accuracy_threshold: float=0.72, return_file: bool=True):
+def translate(image64: str='', source_language: str='en',target_language: str='en', translation_model: str='google', accuracy_threshold: float=0.72):
+    image_id = uuid.uuid4()
+    thread = threading.Thread(target=_translate, args=[image_id, image64, source_language, target_language, translation_model, accuracy_threshold])
+    thread.start()
+    return {'image_id': image_id}
+
+
+def _translate(image_id:str, image64: str='', source_language: str='en',target_language: str='en', translation_model: str='google', accuracy_threshold: float=0.72, return_file: bool=True):
     ocr_time = 0
     trans_time = 0
     img_time = 0
@@ -50,7 +67,7 @@ def translate(image64: str='', source_language: str='en',target_language: str='e
         ocr_time += (time.time() - start)        
         if original_text is not None:
             start = time.time()
-            img = im.remove_text_from_box(img, box, margin=3)
+            img = im.remove_text_from_box(img, box, margin=0)
             img_time += (time.time() - start) 
             start = time.time() 
             translated_text = trans.translate_text(original_text, target_language=target_language, model=translation_model)
@@ -58,7 +75,7 @@ def translate(image64: str='', source_language: str='en',target_language: str='e
             start = time.time()            
             img = im.add_text_in_box(img, translated_text, box)
             img_time += (time.time() - start)
-    img_name = 'trunk/server/api/image/{0}.jpg'.format(uuid.uuid4())
+    img_name = 'trunk/server/api/image/{0}.jpg'.format(image_id)
     im.save_image(img, img_name)    
     time_elapsed = dt.datetime.now() - start_time
     log('Total run time: {0}'.format(time_elapsed))
@@ -66,12 +83,7 @@ def translate(image64: str='', source_language: str='en',target_language: str='e
     log('OCR run time: {0}'.format(ocr_time))
     log('Image processing time: {0}'.format(img_time))
     log('Translation run time: {0}'.format(trans_time))
-    if return_file:
-        return FileResponse(img_name)
-    else:
-        st = im.cv_to_string(img)
-        return st
-    
+   
 
 @router.get("/image/translate_draft",tags=["image"])
 def translate_draft(image64: str='', source_language: str='en',target_language: str='en', translation_model: str='google', accuracy_threshold: float=0.72, return_file: bool=True):
