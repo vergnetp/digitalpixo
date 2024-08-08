@@ -1,8 +1,6 @@
 # 
 FROM python:3.9
 
-
-
 # 
 WORKDIR /code
 
@@ -11,11 +9,12 @@ WORKDIR /code
 
 # Install some os level libraries (tesseract-ocr)
 ENV PYHTONUNBUFFERED=1
-#RUN \  
-#apt-get update \
-#&& apt-get -y install tesseract-ocr \
-#&& apt-get -y install libtesseract-dev \
-#&& apt-get -y install tesseract-ocr-all
+ENV PATH="/code/trunk/server/resources/libs/Tesseract-OCR:$PATH" 
+RUN \  
+    apt-get update \
+    && apt-get -y install tesseract-ocr \
+    && apt-get -y install libtesseract-dev \
+    && apt-get -y install tesseract-ocr-all
 
 COPY ./server/resources /code/trunk/server/resources
 COPY ./server/resources/libs/.paddleocr /root/.paddleocr
