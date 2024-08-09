@@ -24,6 +24,7 @@ const Trial=()=>{
     };
 
     const launch=async(api_key)=>{
+      setLoading(true)
       let res=await server.translate(image64)
       const image_id = res.image_id
       const poll=async id=>{
@@ -35,6 +36,8 @@ const Trial=()=>{
         }
         catch(e){console.log('err',e)}
         if(ret){
+          setLoading(false)
+          console.log('Yahoo')
           console.log(ret)
           setTranslated_image64(ret)
         }
@@ -67,16 +70,22 @@ const Trial=()=>{
     <span  type="submit" onClick={e=>{if(!loading)launch(api)}} className="btn-getstarted mb-3">Try
     {loading&&<span className="ms-2 spinner-border spinner-border-sm "  role="status" aria-hidden="true"></span>}
     </span>
-    <p>string: {image64?.length}</p>
+    
   </div>
   <div className="col-sm-3"></div>
   </div>
     
     <FileUploader onDrop={ files=>{ convertToBase64(files[0])}}  />
-      <img src={image64} width={300}/>
-      <img src={translated_image64} width={300}/>
+        <div className="row">
+          <div className="col-sm-6 ">
+      <img className='me-3' src={image64} width={300}/>
+      </div>
+      <div className="col-sm-6 ">
+      <img className='ms-3' src={translated_image64?'data:image/jpeg;base64,'+translated_image64:null} width={300}/>
+      </div>
 {/* {data&&<div className="alert alert-success mt-3">Remaining uses: {data.remaining_uses}</div>} */}
 {error&&<div className="alert alert-danger mt-2">{error}</div>}
+</div>
 
 
 </div>

@@ -15,6 +15,8 @@ def show(img):
     pimg.show()
 
 def save_image(img, name):
+    if len(img) == 0:
+        print('{0} is empty!'.format(name))
     img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     cv2.imwrite(name,img_rgb)
 
@@ -46,8 +48,8 @@ def fix_base64_padding(b64_string):
 
 def string_to_cv(st):
     jpg_original = fix_base64_padding(str(st))    
-    logger.logError('final base64: ')
-    logger.logError(jpg_original)
+    #logger.logError('final base64: ')
+    #logger.logError(jpg_original)
     try:
         jpg_original = base64.b64decode(jpg_original)
     except base64.binascii.Error as e:
