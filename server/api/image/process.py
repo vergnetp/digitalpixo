@@ -1,5 +1,6 @@
 from typing import Union
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 import uuid
 import datetime as dt
 import time, threading, os
@@ -7,7 +8,7 @@ import cv2
 import lib.image.process as im
 import lib.image.ocr as ocr
 import lib.translate.text as trans
-from lib.log import log
+from lib.log import log, logError
 
 from fastapi import APIRouter
 from fastapi.websockets import WebSocket
@@ -31,7 +32,7 @@ def grayscale(image64: str=''):
     st = im.cv_to_string(res_img)
     return st
 
-@router.get("/image/get_translation",tags=["image"])
+@router.post("/image/get_translation",tags=["image"])
 def get_translation(image_id: str, return_file: bool=False):
     def _delete(img_name):
         os.remove(img_name)
@@ -49,26 +50,35 @@ def get_translation(image_id: str, return_file: bool=False):
     else:
         return False
 
-@router.get("/image/translate",tags=["image"])
-def translate(image64: str='', source_language: str='en',target_language: str='en', translation_model: str='google', accuracy_threshold: float=0.72):
+class Image(BaseModel):
+    image64: str
+    source_language:str='en'
+    target_language:str='en'
+    translation_model:str='google'
+    accuracy_threshold: float=0.72
+
+@router.post("/image/translate",tags=["image"])
+def translate(image:Image):    
     image_id = uuid.uuid4()
-    thread = threading.Thread(target=_translate, args=[image_id, image64, source_language, target_language, translation_model, accuracy_threshold])
+    thread = threading.Thread(target=_translate, args=[image_id, str(image.image64), image.source_language, image.target_language, image.translation_model, image.accuracy_threshold])
     thread.start()
     return {'image_id': image_id}
 
 
 def _translate(image_id:str, image64: str='', source_language: str='en',target_language: str='en', translation_model: str='google', accuracy_threshold: float=0.72, return_file: bool=True):
     log('Threading!!')
-    print('Threading')
+    
     ocr_time = 0
     trans_time = 0
     img_time = 0
     start_time = dt.datetime.now()
-    log('image translate called')
+    log('image translate called')    
     if image64=='':        
         img=im.read('trunk/server/api/image/test.jpg') 
     else:
         img = im.string_to_cv(image64)
+    if img is None:
+        raise Exception("Olga stinks")
     start = time.time()
     log('Tensorflow should be initialized. Will now start the heavy work with KERASOCR')
     segments = ocr.MODELS.get_text(img, ocr.MODELS.KERASOCR, source_language, debug=False)

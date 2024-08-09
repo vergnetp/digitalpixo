@@ -10,25 +10,36 @@ const Trial=()=>{
     const [image64,setImage64]=useState(null)
     const [translated_image64,setTranslated_image64]=useState(null)
     //const {data, error,loading, launch}=useFunction(async()=>server.translate(image64))
-    const fileToBase64 = async (file) =>
-      new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.readAsDataURL(file)
-        reader.onload = () => resolve(reader.result)
-        reader.onerror = (e) => reject(e)
-      })    
-    
+       
+      const convertToBase64 = (file) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onloadend = () => {
+          console.log(reader.result)
+            setImage64(reader.result);
+        };
+        reader.onerror = (error) => {
+            console.error("Error converting file to Base64:", error);
+        };
+    };
+
     const launch=async(api_key)=>{
-      let res=await server.translate(image64.replace('data:image/jpeg;base64,',''))
+      let res=await server.translate(image64)
       const image_id = res.image_id
       const poll=async id=>{
         console.log('polling '+id)
-        let ret=await server.get_translation(id)
+        let ret=null
+        try{
+          ret=await server.get_translation(id)
+          console.log(ret)
+        }
+        catch(e){console.log('err',e)}
         if(ret){
+          console.log(ret)
           setTranslated_image64(ret)
         }
         else{
-          setTimeout(poll, 5000, id)
+          setTimeout(poll, 10000, id)
         }
       }
       poll(image_id)
@@ -56,12 +67,12 @@ const Trial=()=>{
     <span  type="submit" onClick={e=>{if(!loading)launch(api)}} className="btn-getstarted mb-3">Try
     {loading&&<span className="ms-2 spinner-border spinner-border-sm "  role="status" aria-hidden="true"></span>}
     </span>
-    <p>string: {image64}</p>
+    <p>string: {image64?.length}</p>
   </div>
   <div className="col-sm-3"></div>
   </div>
     
-    <FileUploader onDrop={async files=>{const ret=await fileToBase64(files[0]);setImage64(ret)}}  />
+    <FileUploader onDrop={ files=>{ convertToBase64(files[0])}}  />
       <img src={image64} width={300}/>
       <img src={translated_image64} width={300}/>
 {/* {data&&<div className="alert alert-success mt-3">Remaining uses: {data.remaining_uses}</div>} */}

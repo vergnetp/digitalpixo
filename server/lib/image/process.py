@@ -3,7 +3,7 @@ import base64, re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import lib.utils as utils
-
+import lib.log as logger
 
 def read(img_path):
     img = cv2.imread(img_path)
@@ -35,10 +35,28 @@ def decode_base64(data, altchars=b'+/'):
         data += b'='* (4 - missing_padding)
     return base64.b64decode(data, altchars)
 
+def fix_base64_padding(b64_string):
+    """Fix padding for Base64 string."""
+    b64_string=re.sub("/^data:image\/[a-zA-Z]+;base64,/", "",b64_string)
+    b64_string=b64_string.replace('data:image/jpeg;base64,','')
+    print(len(b64_string))
+    res = b64_string + '=' * (-len(b64_string) % 4)
+    #print(res)
+    return res
+
 def string_to_cv(st):
-    jpg_original = decode_base64(bytearray(str(st),'ascii'))
+    jpg_original = fix_base64_padding(str(st))    
+    logger.logError('final base64: ')
+    logger.logError(jpg_original)
+    try:
+        jpg_original = base64.b64decode(jpg_original)
+    except base64.binascii.Error as e:
+        print("Failed to decode Base64 string:", e)
+        raise
     jpg_as_np = np.frombuffer(jpg_original, dtype=np.uint8)
     img = cv2.imdecode(jpg_as_np, flags=1)
+    if img is None:
+        raise ValueError("Failed to decode the image. The input data may be corrupted or not represent an image.")
     return img
 
 def find_dominance(img):    

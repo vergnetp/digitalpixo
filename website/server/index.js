@@ -41,19 +41,35 @@ function connect(){
     exampleSocket.onclose = function (event) { console.log("/!\\ Déconnexion serveur"); } 
 }
 //connect()
-const helper=async (api, data=null)=>{    
+
+const buildURI = (baseUrl, params) => {
+    const queryString = Object.keys(params)
+      .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`)
+      .join('&');
+    return `${baseUrl}?${queryString}`;
+  };
+
+const helper=async (api, data=null, method='POST', useJson=true)=>{    
         let domain = get_server_domain()        
         let res=null
         try{
-        if (data){
+        if (useJson){
      res = await fetch(domain + api, {
-        method: "POST",
+        method: method,
         body: data && JSON.stringify(data),       
             headers: {'Content-Type': 'application/json'},         
       });      
     }
     else{
-         res = await fetch(domain + api) 
+        let uri=null
+        try{
+         uri=buildURI(domain+api, data)
+         console.log(uri)
+        }
+        catch(e){
+            console.log('uri error', e)
+        }
+        res = await fetch(uri,{method:method}) 
     }
 }
 catch(e){  
@@ -106,7 +122,8 @@ export const createSession=async(quantity, product_name)=>{
 }
 
 export const getSession=async(order_id)=>{
-    const res= helper('payment/finalize_order?order_id='+order_id)
+    let data={order_id:order_id}
+    const res= helper('payment/finalize_order', data)
     return res
 }
 
