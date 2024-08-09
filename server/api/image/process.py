@@ -10,8 +10,17 @@ import lib.translate.text as trans
 from lib.log import log
 
 from fastapi import APIRouter
+from fastapi.websockets import WebSocket
 
 router = APIRouter()
+
+@router.websocket("/image/ws")
+async def websocket(websocket: WebSocket):
+    await websocket.accept()    
+    await websocket.send_json({"msg": "Hello image"})
+    while True:
+        data = await websocket.receive_text()
+        await websocket.send_text(f"Message text was: {data}")
 
 @router.get("/image/grayscale",tags=["image"])
 def grayscale(image64: str=''):      
@@ -22,14 +31,19 @@ def grayscale(image64: str=''):
     st = im.cv_to_string(res_img)
     return st
 
-@router.get("/image/get_tanslation",tags=["image"])
+@router.get("/image/get_translation",tags=["image"])
 def get_translation(image_id: str, return_file: bool=False):
+    def _delete(img_name):
+        os.remove(img_name)
     img_name = 'trunk/server/api/image/{0}.jpg'.format(image_id)
+    thread = threading.Thread(target=_delete, args=[img_name])
     if os.path.exists(img_name):
         if return_file:
+            thread.start()
             return FileResponse(img_name)
         else:
             img=im.read(img_name) 
+            thread.start()
             st = im.cv_to_string(img)
             return st
     else:
@@ -44,6 +58,8 @@ def translate(image64: str='', source_language: str='en',target_language: str='e
 
 
 def _translate(image_id:str, image64: str='', source_language: str='en',target_language: str='en', translation_model: str='google', accuracy_threshold: float=0.72, return_file: bool=True):
+    log('Threading!!')
+    print('Threading')
     ocr_time = 0
     trans_time = 0
     img_time = 0

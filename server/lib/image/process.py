@@ -1,5 +1,5 @@
 import cv2
-import base64
+import base64, re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import lib.utils as utils
@@ -22,8 +22,21 @@ def cv_to_string(img):
     st = base64.b64encode(cv2.imencode('.jpg', img)[1]).decode()
     return st
 
+def decode_base64(data, altchars=b'+/'):
+    """Decode base64, padding being optional.
+
+    :param data: Base64 data as an ASCII byte string
+    :returns: The decoded byte string.
+
+    """
+    data = re.sub(rb'[^a-zA-Z0-9%s]+' % altchars, b'', data)  # normalize
+    missing_padding = len(data) % 4
+    if missing_padding:
+        data += b'='* (4 - missing_padding)
+    return base64.b64decode(data, altchars)
+
 def string_to_cv(st):
-    jpg_original = base64.b64decode(st)
+    jpg_original = decode_base64(bytearray(str(st),'ascii'))
     jpg_as_np = np.frombuffer(jpg_original, dtype=np.uint8)
     img = cv2.imdecode(jpg_as_np, flags=1)
     return img

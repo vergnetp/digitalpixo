@@ -1,8 +1,12 @@
+//import io from 'socket.io-client';
 export * from './useFunction'
+export * from './image'
 
 const dev_domain="http://localhost:1000/"
 const uat_domain="https://uat.api.digitalpixo.com/"
 const prod_domain="https://api.digitalpixo.com/"
+
+
 
 const get_env=()=>{
     if (process.env.NEXT_PUBLIC_APP_ENV){
@@ -25,6 +29,18 @@ const get_server_domain=()=>{
     }
 }
 
+var exampleSocket; 
+  
+function connect(){ 
+    const ws_url=get_server_domain().replace('http','ws')+'image/ws'
+    console.log(ws_url)
+    exampleSocket = new WebSocket(ws_url); 
+    exampleSocket.onopen = function (event) { console.log("/!\\ Connexion serveur"); } 
+    exampleSocket.onerror = function (event) { console.log(event); } 
+    exampleSocket.onmessage = function (event) { console.log(event.data); } 
+    exampleSocket.onclose = function (event) { console.log("/!\\ Déconnexion serveur"); } 
+}
+//connect()
 const helper=async (api, data=null)=>{    
         let domain = get_server_domain()        
         let res=null
@@ -75,7 +91,7 @@ catch(e){
        
 
 }
-
+export default helper
 export const useApi=async(api_key, data=null)=>{    
     return helper('payment/dummy_use', {api_key:api_key}) 
 }

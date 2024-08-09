@@ -21,7 +21,7 @@ useEffect(()=>{
    
     <ul>
         {features.map((f,i)=>(
-      <li className={((crossed[i])?'na':'')}>
+      <li key={i} className={((crossed[i])?'na':'')}>
         <i className={"bi bi-"+((crossed[i])?'x':'check')} />{" "}
         <span>{f}</span>
       </li>
