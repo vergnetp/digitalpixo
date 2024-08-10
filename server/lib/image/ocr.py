@@ -1,10 +1,14 @@
 import os
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+import tensorflow as tf
+tf.get_logger().setLevel('ERROR')
 import keras_ocr 
 import pytesseract
 from paddleocr import PaddleOCR
 import lib.utils as utils
 import lib.log as logger
 
+ 
 class MODELS():
     """
     KERASOCR only supports English but is very good at identifying text blocks, even in Chinese charatcters (useful to erase those)
@@ -25,6 +29,7 @@ class MODELS():
     @staticmethod
     def init_kerasocr():        
         if MODELS.__cache[MODELS.KERASOCR] is None:
+            print('Need to init ocr models (kerasocr)')
             os.environ[MODELS.KERASOCR] = "tensorflow"            
             pipeline = keras_ocr.pipeline.Pipeline()            
             MODELS.__cache[MODELS.KERASOCR]=pipeline
@@ -149,8 +154,8 @@ class MODELS():
         else:
             return None
 
-logger.debug('***** INIT OCR MODELS - START *****')
-MODELS.init_pytesseract()
-MODELS.init_kerasocr()
-MODELS.init_paddleocr()
-logger.debug('***** INIT OCR MODELS - END *****')
+#logger.debug('***** INIT OCR MODELS - START *****')
+#MODELS.init_pytesseract()
+#MODELS.init_kerasocr()
+#MODELS.init_paddleocr()
+#logger.debug('***** INIT OCR MODELS - END *****')
