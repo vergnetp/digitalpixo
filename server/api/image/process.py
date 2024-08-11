@@ -95,50 +95,62 @@ def translate(image:Image):
     i=0
     
     index = []
-    print(len(segments))
+    print('The model found {0} segments'.format(len(segments)))
+    print(segments[:]) 
+
     #make lines
     cache=[]
-    for i in range(len(segments)-1):        
+    while i < (len(segments)):
+        print('Loop {0}'.format(str(i)))      
         box = segments[i][1]
-        next_box = segments[i+1][1]
-        x0, y0 = box[0]
-        x1, y1 = box[1] 
-        x2, y2 = box[2]
-        x3, y3 = box[3] 
-        middle=(y0+y1)/2
-        right=x2
-        nx0, ny0 = next_box[0]
-        nx1, ny1 = next_box[1] 
-        nx2, ny2 = next_box[2]
-        nx3, ny3 = next_box[3] 
-        left=x0
-        if middle >ny0 and middle<ny1 and abs(left-right)<40:
-            cache.append([None,[(min(x0,nx0),min(y0,ny0)),(min(x1,nx1),max(y1,ny1)),(max(x2,nx2),max(y2,ny2)),(max(x3,nx3),min(y3,ny3))]])
+        if i+1<len(segments):
+            next_box = segments[i+1][1]
+            x0, y0 = box[0]
+            x1, y1 = box[1] 
+            x2, y2 = box[2]
+            x3, y3 = box[3] 
+            middle=(y0+y1)/2
+            right=x2
+            nx0, ny0 = next_box[0]
+            nx1, ny1 = next_box[1] 
+            nx2, ny2 = next_box[2]
+            nx3, ny3 = next_box[3] 
+            left=x0
+            print('index: {0} middle: {1} next high: {2} next low: {3}'.format(i, middle, ny0, ny1))
+            if middle >ny0 and middle<ny1:# and abs(left-right)<40:
+                print('YESS')
+                cache.append([None,[(min(x0,nx0),min(y0,ny0)),(min(x1,nx1),max(y1,ny1)),(max(x2,nx2),max(y2,ny2)),(max(x3,nx3),min(y3,ny3))]])
+                print(str(len(cache)))
+                print(str(cache[-1]))
+                print('will skip')
+                i+=2
+            else:
+                print('NOOOO')                
+                cache.append([None,box])
+                print(str(len(cache)))
+                print(str(cache[-1]))
+                i+=1
         else:
+            print('LASTTTT')
             cache.append([None,box])
+            print(str(len(cache)))
+            print(str(cache[-1]))
+            i+=1
     segments=cache[:]
 
-    print(len(segments))
-    print(segments)
-    cache=[]
+    print('There are {0} lines:\n'.format(len(cache)))
+    
+    #print(str(segments))   
     i=0
-    for segment in segments:        
+    for segment in segments:  
+        i+=1      
         box = segment[1]
-        cropped_img= im.crop_image(img, box, margin=0)
-        cache.append(cropped_img)
-        index.append(i)
-        i +=1
-        if (i % 2 == 0) or (i==(len(segments))):
-            print(i)
-            imgs.append({'index':index,'img':cache,'source':image.source_language, 'target':image.target_language, 'accuracy':image.accuracy_threshold})
-            cache = []
-            index = []
+        cropped_img= im.crop_image(img, box, margin=0) 
+        imgs.append({'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language, 'accuracy':image.accuracy_threshold})
     #imgs = _split(img, _nb)
     useMulti = _nb > 1
-    if useMulti:
-        
-        pool=multiprocessing.pool.ThreadPool(_nb)#multiprocessing.Pool(nb)        
-        procs = []
+    if useMulti:        
+        pool=multiprocessing.pool.ThreadPool(_nb)#multiprocessing.Pool(nb)
         res = pool.map(_translate, imgs)
         #for i in range(nb):
             #thread = threading.Thread(target=_translate, args=[image_id, i + 1,ocr.MODELS, imgs[i], image.source_language, image.target_language, image.translation_model, image.accuracy_threshold])
@@ -153,15 +165,12 @@ def translate(image:Image):
     
     pimg.save('trunk/server/api/image/pil.jpg')
     print(str(res))
-    print(str(len(res)))
+    print('Multithreading returned {0} segments'.format(str(len(res))))
     i=0
     for segment in segments:        
         box = segment[1]
-        try:
-            if i % 2 == 0:
-                translated_text = res[i//2][0]               
-            else:
-                translated_text = res[i//2][1]
+        try:            
+            translated_text = res[i] 
             if translated_text is not None:
                 color=None  
                 try:           
@@ -187,65 +196,47 @@ def _translate(o):
     try:
         index=o['index']
         
-        imgs = o['img']
-        log('Threading - {0} - {1}'.format(index[0], str(len(imgs))))
+        img = o['img']
+        log('Threading - {0}'.format(index))
         source_language=o['source']
         target_language=o['target']
         accuracy_threshold=o['accuracy']
         translation_model='google'
         cache = []
-        for img in imgs:
-            ocr_time = 0
-            trans_time = 0
-            img_time = 0
-            start_time = dt.datetime.now()   
-            start = time.time()
-           
-            #segments = models.get_text(img, models.KERASOCR, source_language, debug=False)
-            segment_time = (time.time() - start)
-            cropped_img= img
-            img_time += (time.time() - start)   
-            start = time.time()       
-            lock.acquire()  
-            try:  
-                original_text = ocr.MODELS.get_best_first_segment_text(cropped_img, accuracy_threshold)
+        
+        ocr_time = 0
+        trans_time = 0
+        img_time = 0
+        start_time = dt.datetime.now()   
+        start = time.time()
+        
+        #segments = models.get_text(img, models.KERASOCR, source_language, debug=False)
+        segment_time = (time.time() - start)
+        cropped_img= img
+        img_time += (time.time() - start)   
+        start = time.time()       
+        lock.acquire()  
+        try:  
+            original_text = ocr.MODELS.get_best_first_segment_text(cropped_img, accuracy_threshold)
+        except Exception as e:
+            print('error in get best text: {0} {1}'.format(str(index), str(e)))
+        lock.release()
+        ocr_time += (time.time() - start) 
+        print('index: {0}\nChinese text: {1}'.format(index, original_text))          
+        if original_text is not None:           
+            try:
+                translated_text = trans.translate_text(original_text, target_language=target_language, model=translation_model)
+                print('ok')
+                return translated_text
             except Exception as e:
-                print('error in get best text: {0} {1}'.format(str(index), str(e)))
-            lock.release()
-            ocr_time += (time.time() - start)        
-            if original_text is not None:
-                #start = time.time()
-                #img = im.remove_text_from_box(img, box, margin=0)
-                #img_time += (time.time() - start) 
-                #start = time.time() 
-                try:
-                    translated_text = trans.translate_text(original_text, target_language=target_language, model=translation_model)
-                except Exception as e:
-                    print('Error translatimng: {0}'.format(str(e)))
-                    translated_text = None
-                #trans_time += (time.time() - start) 
-                #start = time.time()            
-                #img = im.add_text_in_box(img, translated_text, box)
-                #img_time += (time.time() - start)
-                cache.append(translated_text)
-            else:
-                cache.append(None)
-            #img_name = 'trunk/server/api/image/{0}_{1}.jpg'.format(image_id, index)
-            #im.save_image(img, img_name)    
-            #time_elapsed = dt.datetime.now() - start_time
-            #log('{0} - Total run time: {1}'.format(index, time_elapsed))
-            #log('Segment run time: {0}'.format(segment_time))
-            #log('OCR run time: {0}'.format(ocr_time))
-            #log('Image processing time: {0}'.format(img_time))
-            #log('Translation run time: {0}'.format(trans_time))
+                print('Error translating: {0}'.format(str(e)))
+                return None           
+        else:
+            return None      
     except Exception as e:
         print(index)
         print(e)
-        pass
-    finally:    
-        print('{0}: {1}'.format(str(index), str(cache)))    
-        return cache
-   
+        pass       
 
 @router.get("/image/translate_draft",tags=["image"])
 def translate_draft(image64: str='', source_language: str='en',target_language: str='en', translation_model: str='google', accuracy_threshold: float=0.72, return_file: bool=True):
