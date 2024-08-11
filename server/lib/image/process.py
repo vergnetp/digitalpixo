@@ -1,5 +1,5 @@
 import cv2
-import base64, re
+import base64, re, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import lib.utils as utils
@@ -14,20 +14,55 @@ def show(img):
     pimg=Image.fromarray(img_rgb)
     pimg.show()
 
-def get_text_color(img):
+def get_text_color(img):  
+    pimg=Image.fromarray(img) 
+    dominance =get_dominant_color(pimg)
+    print('dominance: '+str(dominance))
+    if type(dominance)==type((1,2,3)):           
+        is_light = sum(dominance) > 128*3
+        print('tuple {0} {1}'.format(str(sum(dominance),str(is_light))))
+    else:
+        is_light = dominance > 128
+    target_color = 255
+    #is_light = True #todo
+    if is_light:
+        target_color = 0
     o_img=cv2.cvtColor(img, cv2.COLOR_BGR2RGB)  
     gray_img = cv2.cvtColor(o_img, cv2.COLOR_BGR2GRAY)
     (_, bw_img) = cv2.threshold(gray_img, 127, 255, cv2.THRESH_BINARY)
-    pimg=Image.fromarray(bw_img)   
-    pixels = list(pimg.getdata())    
-    for i in range(len(pixels)):
-        if pixels[i]==0:
-            break 
+    pimg=Image.fromarray(bw_img) 
+    #pimg.show()  
+    pixels = list(pimg.getdata())
+    cache=[]  
+    for _ in range(len(pixels)):
+        i = random.randint(0,len(pixels)-1)
+        if pixels[i]==target_color:
+            cache.append(i) 
+            if len(cache)>3:
+                break
     pimg = Image.fromarray(o_img)
     #pimg.show()
     pixels = list(pimg.getdata())
-    text_colour = pixels[i]    
-    return text_colour
+    text_color = [0,0,0]
+    for i in cache:
+        (r,g,b) = pixels[i]
+        print('-- '+str(pixels[i]))
+        text_color[0]+=r
+        text_color[1]+=g
+        text_color[2]+=b  
+    text_color[0]=int(text_color[0]/len(cache))
+    text_color[1]=int(text_color[1]/len(cache))
+    text_color[2]=int(text_color[2]/len(cache))
+    text_color=tuple(text_color)
+    print(str(text_color))
+    if abs(sum(text_color)-sum(dominance))<300:
+        print('not good')
+        text_color=(255,255,255)
+        if is_light:
+            text_color=(0,0,0)
+        print(str(text_color))
+        pimg.show()
+    return text_color
 
 def cv_to_pil(img):
     img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
@@ -81,12 +116,12 @@ def string_to_cv(st):
         raise ValueError("Failed to decode the image. The input data may be corrupted or not represent an image.")
     return img
 
-def find_dominance(img):    
-    a2D = img.reshape(-1,img.shape[-1])
-    col_range = (256, 256, 256) # generically : a2D.max(0)+1
-    a1D = np.ravel_multi_index(a2D.T, col_range)
-    return np.unravel_index(np.bincount(a1D).argmax(), col_range)
-
+def get_dominant_color(pil_img):
+    img = pil_img.copy()
+    img = img.convert("RGB")
+    img = img.resize((1, 1), resample=0)
+    dominant_color = img.getpixel((0, 0))
+    return dominant_color
 
 def load_font(name, size=1):
     path = utils.lib.utils.path.build_relative_path('fonts','ofl','lato','Lato-Regular.ttf')    
@@ -140,7 +175,7 @@ def remove_text_from_box(img, box, margin=1):
     pts=np.array([[x0-m,y0-m],[x1+m,y1-m],[x2+m,y2+m],[x3-m,y3+m]],dtype="int32") 
     mask = np.zeros(img.shape[:2], dtype="uint8")        
     cv2.fillPoly(mask, [pts],255)                 
-    img = cv2.inpaint(img, mask, 7, cv2.INPAINT_NS)
+    img = cv2.inpaint(img, mask, 4, cv2.INPAINT_NS)
     return img
 
 def crop_image(img, box, margin=0):

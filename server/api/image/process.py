@@ -97,54 +97,45 @@ def translate(image:Image):
     index = []
     print('The model found {0} segments'.format(len(segments)))
     print(segments[:]) 
-
-    #make lines
-    cache=[]
-    while i < (len(segments)):
-        print('Loop {0}'.format(str(i)))      
-        box = segments[i][1]
-        if i+1<len(segments):
-            next_box = segments[i+1][1]
-            x0, y0 = box[0]
-            x1, y1 = box[1] 
-            x2, y2 = box[2]
-            x3, y3 = box[3] 
-            middle=(y0+y1)/2
-            right=x2
-            nx0, ny0 = next_box[0]
-            nx1, ny1 = next_box[1] 
-            nx2, ny2 = next_box[2]
-            nx3, ny3 = next_box[3] 
-            left=x0
-            print('index: {0} middle: {1} next high: {2} next low: {3}'.format(i, middle, ny0, ny1))
-            if middle >ny0 and middle<ny1:# and abs(left-right)<40:
-                print('YESS')
-                cache.append([None,[(min(x0,nx0),min(y0,ny0)),(min(x1,nx1),max(y1,ny1)),(max(x2,nx2),max(y2,ny2)),(max(x3,nx3),min(y3,ny3))]])
-                print(str(len(cache)))
-                print(str(cache[-1]))
-                print('will skip')
-                i+=2
-            else:
-                print('NOOOO')                
-                cache.append([None,box])
-                print(str(len(cache)))
-                print(str(cache[-1]))
-                i+=1
+    def inline(lines, segment):
+        if len(lines) ==0:
+            lines.append(segment)
+            return
+        box1 = lines[-1][1]
+        box2 = segment[1]
+        x0, y0 = box1[0]
+        x1, y1 = box1[1] 
+        x2, y2 = box1[2]
+        x3, y3 = box1[3] 
+        middle=(y0+y1)/2
+        right=x2
+        nx0, ny0 = box2[0]
+        nx1, ny1 = box2[1] 
+        nx2, ny2 = box2[2]
+        nx3, ny3 = box2[3] 
+        left=x0
+        if middle >ny0 and middle<ny1 and abs(left-right)<40:
+            lines.pop()
+            new_segment = [None,[(min(x0,nx0),min(y0,ny0)),(min(x1,nx1),max(y1,ny1)),(max(x2,nx2),max(y2,ny2)),(max(x3,nx3),min(y3,ny3))]]
+            lines.append(new_segment)
         else:
-            print('LASTTTT')
-            cache.append([None,box])
-            print(str(len(cache)))
-            print(str(cache[-1]))
-            i+=1
+            lines.append(segment)               
+   
+    cache=[]
+    for segment in segments:
+        inline(cache, segment)
+   
     segments=cache[:]
 
-    print('There are {0} lines:\n'.format(len(cache)))
+    print('There are {0} lines:\n'.format(len(cache)))    
+    print(str(segments)) 
     
-    #print(str(segments))   
+  
     i=0
     for segment in segments:  
         i+=1      
         box = segment[1]
+        #im.add_rectangle_to_box(img, box)
         cropped_img= im.crop_image(img, box, margin=0) 
         imgs.append({'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language, 'accuracy':image.accuracy_threshold})
     #imgs = _split(img, _nb)
