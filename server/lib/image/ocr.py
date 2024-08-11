@@ -62,21 +62,24 @@ class MODELS():
         and coord is an array of 4 points (topleft,bottomleft,bottomright,topright)
         e.g. [[452.38, 61.95], [579.79, 61.95], [579.79, 93.51], [452.38, 93.51]]
         '''
-        #todo handle lang
+        #todo handle lang        
         if model==MODELS.PADDLEOCR:
-            mod=MODELS.init_paddleocr(lang)
-            res = mod.ocr(img, cls=True)
-            if debug:
-                print(MODELS.PADDLEOCR)
-                print(res)
-            cache=[]
-            if res is not None and res[0] is not None:
-                for i in range(len(res[0])):
-                    coord=[res[0][i][0][0],res[0][i][0][3],res[0][i][0][2],res[0][i][0][1]]
-                    text=res[0][i][1][0]
-                    conf=res[0][i][1][1]
-                    cache.append([text,coord,conf])
-            return cache       
+            try:
+                mod=MODELS.init_paddleocr(lang)
+                res = mod.ocr(img, cls=True)
+                if debug:
+                    print(MODELS.PADDLEOCR)
+                    print(res)
+                cache=[]
+                if res is not None and res[0] is not None:
+                    for i in range(len(res[0])):
+                        coord=[res[0][i][0][0],res[0][i][0][3],res[0][i][0][2],res[0][i][0][1]]
+                        text=res[0][i][1][0]
+                        conf=res[0][i][1][1]
+                        cache.append([text,coord,conf])
+                return cache
+            except Exception as e:
+                print('Error in paddleocr: {0}'.format(str(e)))     
         if model==MODELS.KERASOCR:
             mod=MODELS.init_kerasocr()
             res=mod.recognize([img])
@@ -91,32 +94,36 @@ class MODELS():
                     cache.append([text,[coord[0].tolist(),coord[3].tolist(),coord[2].tolist(),coord[1].tolist()],0.5])
             return cache#confidence missing
         if model==MODELS.PYTESSERACT:
-            mod=MODELS.init_pytesseract()
-            res=mod.image_to_data(img, lang='eng+chi_sim',output_type=mod.Output.DICT,config='--psm 6')
-            if debug:
-                print(MODELS.PYTESSERACT)
-                print(res)
-            cache=[]
-            if res is not None and res['text'] is not None:
-                text = ''
-                coord=[[],[],[],[]]
-                conf=0
-                nbWords = 0
-                for i in range(len(res['text'])):
-                    if res['conf'][i] > 0:
-                        if nbWords == 0:
-                            coord[0] = [res['left'][i],res['top'][i]]
-                            coord[1] = [res['left'][i],res['top'][i]+res['height'][i]]
-                        if i==len(res['text'])-1:
-                            coord[2] = [res['left'][i]+res['width'][i],res['top'][i]+res['height'][i]]
-                            coord[3] = [res['left'][i]+res['width'][i],res['top'][i]]
-                        nbWords += 1
-                        text += res['text'][i]
-                        conf += res['conf'][i]
-                if nbWords>0:                
-                    conf = (conf/nbWords)/100
-                    cache.append([text,coord,conf])
-            return cache  
+            try:
+                mod=MODELS.init_pytesseract()
+                res=mod.image_to_data(img, lang='eng+chi_sim',output_type=mod.Output.DICT,config='--psm 6')
+                if debug:
+                    print(MODELS.PYTESSERACT)
+                    print(res)
+                cache=[]
+                if res is not None and res['text'] is not None:
+                    text = ''
+                    coord=[[],[],[],[]]
+                    conf=0
+                    nbWords = 0
+                    for i in range(len(res['text'])):
+                        if res['conf'][i] > 0:
+                            if nbWords == 0:
+                                coord[0] = [res['left'][i],res['top'][i]]
+                                coord[1] = [res['left'][i],res['top'][i]+res['height'][i]]
+                            if i==len(res['text'])-1:
+                                coord[2] = [res['left'][i]+res['width'][i],res['top'][i]+res['height'][i]]
+                                coord[3] = [res['left'][i]+res['width'][i],res['top'][i]]
+                            nbWords += 1
+                            text += res['text'][i]
+                            conf += res['conf'][i]
+                    if nbWords>0:                
+                        conf = (conf/nbWords)/100
+                        cache.append([text,coord,conf])
+                return cache  
+            except Exception as e:
+                print('Error in tesseract: {0}'.format(str(e)))
+                print(str(img)) 
         if model==MODELS.GOOGLEOCR:
             return []
         return []
@@ -131,12 +138,12 @@ class MODELS():
             return ('',0)
 
     @staticmethod   
-    def get_best_first_segment_text(img, threshold=0.7):
+    def get_best_first_segment_text(img, threshold=0.72):
         """AI is creating summary for get_best_first_segment_text
 
         Args:
             img ([type]): [description]
-            threshold (float, optional): [description]. Defaults to 0.7.
+            threshold (float, optional): [description]. Defaults to 0.72.
 
         Returns:
             [str]: the text or None

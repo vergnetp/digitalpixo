@@ -14,10 +14,30 @@ def show(img):
     pimg=Image.fromarray(img_rgb)
     pimg.show()
 
+def get_text_color(img):
+    o_img=cv2.cvtColor(img, cv2.COLOR_BGR2RGB)  
+    gray_img = cv2.cvtColor(o_img, cv2.COLOR_BGR2GRAY)
+    (_, bw_img) = cv2.threshold(gray_img, 127, 255, cv2.THRESH_BINARY)
+    pimg=Image.fromarray(bw_img)   
+    pixels = list(pimg.getdata())    
+    for i in range(len(pixels)):
+        if pixels[i]==0:
+            break 
+    pimg = Image.fromarray(o_img)
+    #pimg.show()
+    pixels = list(pimg.getdata())
+    text_colour = pixels[i]    
+    return text_colour
+
+def cv_to_pil(img):
+    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    pimg=Image.fromarray(img_rgb)
+    return pimg
+
 def save_image(img, name):
     if len(img) == 0:
         print('{0} is empty!'.format(name))
-    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+    img_rgb = img#cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     cv2.imwrite(name,img_rgb)
 
 def cv_to_string(img):
@@ -73,14 +93,25 @@ def load_font(name, size=1):
     font = ImageFont.truetype(path, size=size)    
     return font
 
-def find_font(word, width, height):
-    font = load_font('whatever', 1)
+def get_main_color(img, nbColors=256):
+    colors = img.getcolors(nbColors) #put a higher value if there are many colors in your image
+    max_occurence, most_present = 0, 0
+    try:
+        for c in colors:
+            if c[0] > max_occurence:
+                (max_occurence, most_present) = c
+        return most_present
+    except TypeError:
+        raise Exception("Too many colors in the image")
+    
+def find_font(word, width, height):    
+    font = ImageFont.load_default(1)
     for size in range(1, 150):
-        font = load_font('whatever', size=size)        
+        font = ImageFont.load_default(size)        
         left, top, right, bottom = font.getbbox(word)  
         w = right - left
         h = bottom - top
-        if w > width or h > height:            
+        if w >= width-1 or h >= height-1:            
             break    
     return font
 
@@ -121,7 +152,7 @@ def crop_image(img, box, margin=0):
     cropped_img = img[int(y0)-m:int(y1)+m,int(x0)-m:int(x2)+m]
     return cropped_img
 
-def add_text_in_box(img, text, box):
+def add_text_in_box(img, text, box, color=None):
     if text is None:
         return img
     x0, y0 = box[0]
@@ -130,11 +161,12 @@ def add_text_in_box(img, text, box):
     cropped_img = crop_image(img, box)     
     pimg=Image.fromarray(img)
     draw=ImageDraw.Draw(pimg)    
-    font = ImageFont.load_default()#ImageFont.truetype('arial.ttf', size=16) #find_font(text,x2-x0,y1-y0)   
-    dom = find_dominance(cropped_img)[0]   
-    color='white'    
-    if dom>128:
-        color = 'black'
+    font = find_font(text,x2-x0,y1-y0) #ImageFont.load_default()#ImageFont.truetype('arial.ttf', size=16) #find_font(text,x2-x0,y1-y0)   
+    if color is None:
+        dom = find_dominance(cropped_img)[0]   
+        color='white'    
+        if dom>128:
+            color = 'black'
     draw.text((int(x1),int(y1+y0)/2), text, fill=color, anchor='lm', font=font)   
     #pimg.show()
     img=cv2.cvtColor(np.array(pimg), cv2.COLOR_RGB2BGR)    
