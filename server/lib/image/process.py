@@ -21,11 +21,9 @@ def get_text_color(img, debug=False):
     if debug:
         print('pimg')
         #pimg.show()
-    dominance =get_background_color(pimg)
-    print('dominance: '+str(dominance))
+    dominance =get_background_color(pimg)    
     if type(dominance)==type((1,2,3)):           
-        is_light = sum(dominance) > 128*3
-        print('tuple {0} {1}'.format(str(sum(dominance)),str(is_light)))
+        is_light = sum(dominance) > 128*3       
     else:
         is_light = dominance > 128
     target_color = 255
@@ -50,16 +48,14 @@ def get_text_color(img, debug=False):
     pixels = list(pimg.getdata())
     text_color = [0,0,0]
     for i in cache:
-        (r,g,b) = pixels[i]
-        print('-- '+str(pixels[i]))
+        (r,g,b) = pixels[i]        
         text_color[0]+=r
         text_color[1]+=g
         text_color[2]+=b  
     text_color[0]=int(text_color[0]/len(cache))
     text_color[1]=int(text_color[1]/len(cache))
     text_color[2]=int(text_color[2]/len(cache))
-    text_color=tuple(text_color)
-    print(str(text_color))
+    text_color=tuple(text_color)    
     if abs(sum(text_color)-sum(dominance))<300:
         print('not good')
         #text_color=(255,255,255)
@@ -100,10 +96,8 @@ def decode_base64(data, altchars=b'+/'):
 def fix_base64_padding(b64_string):
     """Fix padding for Base64 string."""
     b64_string=re.sub("/^data:image\/[a-zA-Z]+;base64,/", "",b64_string)
-    b64_string=b64_string.replace('data:image/jpeg;base64,','')
-    print(len(b64_string))
+    b64_string=b64_string.replace('data:image/jpeg;base64,','')    
     res = b64_string + '=' * (-len(b64_string) % 4)
-    #print(res)
     return res
 
 def string_to_cv(st):
@@ -131,10 +125,8 @@ def get_dominant_color(pil_img):
 
 def get_background_color(pil_img):    
     img = pil_img.convert("RGB")
-    (r1,g1,b1)=img.getpixel((0,0))
-    print('{0},{1},{2}'.format(r1,g1,b1))
-    (r2,g2,b2)=img.getpixel((0,img.size[1]-1))
-    print('{0},{1},{2}'.format(r2,g2,b2))
+    (r1,g1,b1)=img.getpixel((0,0))    
+    (r2,g2,b2)=img.getpixel((0,img.size[1]-1))    
     (r3,g3,b3)=img.getpixel((img.size[0]-1,img.size[1]-1))
     (r4,g4,b4)=img.getpixel((img.size[0]-1,0))
     return (int((r1+r2+r3+r4)/4), int((g1+g2+g3+g4)/4), int((b1+b2+b3+b4)/4))
@@ -188,10 +180,10 @@ def remove_text_from_box(img, box, margin=1):
     x2, y2 = box[2]
     x3, y3 = box[3] 
     m=margin    
-    pts=np.array([[x0-m,y0-m],[x1+m,y1-m],[x2+m,y2+m],[x3-m,y3+m]],dtype="int32") 
+    pts=np.array([[x0+m,y0+m],[x1+m,y1-m],[x2-m,y2-m],[x3-m,y3+m]],dtype="int32") 
     mask = np.zeros(img.shape[:2], dtype="uint8")        
     cv2.fillPoly(mask, [pts],255)                 
-    img = cv2.inpaint(img, mask, 4, cv2.INPAINT_NS)
+    img = cv2.inpaint(img, mask, margin, cv2.INPAINT_NS)
     return img
 
 def crop_image(img, box, margin=0):
@@ -200,7 +192,7 @@ def crop_image(img, box, margin=0):
     x2, y2 = box[2]
     x3, y3 = box[3] 
     m = margin
-    cropped_img = img[int(y0)-m:int(y1)+m,int(x0)-m:int(x2)+m]
+    cropped_img = img[int(y0)+m:int(y1)-m,int(x0)+m:int(x2)-m]
     return cropped_img
 
 def add_text_in_box(img, text, box, color=None):

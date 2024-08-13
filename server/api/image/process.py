@@ -10,7 +10,7 @@ import numpy as np
 import lib.image.process as im
 import lib.image.ocr as ocr
 import lib.translate.text as trans
-from lib.log import log, logError
+from lib.log import log, logError, debug
 
 from fastapi import APIRouter
 from fastapi.websockets import WebSocket
@@ -78,82 +78,82 @@ def _merge(img_id, nb):
     for i in range(nb-1):        
         img = np.concatenate((img, im.read(img_name.format(i+2))), axis=0)
     return img
-lock =threading.Lock()
+
+def _inline(lines, segment):
+    if len(lines) ==0:
+        lines.append(segment)
+        return
+    box1 = lines[-1][1]
+    box2 = segment[1]
+    leftmost=box1
+    rightmost=box2
+    if box1[0][0]>box2[0][0]:
+        leftmost=box2
+        rightmost=box1
+    x0, y0 = leftmost[0]
+    x1, y1 = leftmost[1] 
+    x2, y2 = leftmost[2]
+    x3, y3 = leftmost[3] 
+    middle=(y0+y1)/2
+    right=x2
+    nx0, ny0 = rightmost[0]
+    nx1, ny1 = rightmost[1] 
+    nx2, ny2 = rightmost[2] 
+    nx3, ny3 = rightmost[3] 
+    left=nx0
+    test = middle >ny0 and middle<ny1 and (abs(left-right)<20)
+    debug('middle: {0} top: {1} bottom {2} right {3} left: {4} test: {5}'.format(int(middle), int(ny0),int(ny1),int(right),int(left),test))
+    if test:            
+        lines.pop()
+        new_segment = [None,[(min(x0,nx0),min(y0,ny0)),(min(x1,nx1),max(y1,ny1)),(max(x2,nx2),max(y2,ny2)),(max(x3,nx3),min(y3,ny3))]]
+        lines.append(new_segment)
+    else:
+        lines.append(segment)
+
 @router.post("/image/translate",tags=["image"])
 def translate(image:Image): 
-    start_time = dt.datetime.now()   
+    start_time = time.time()  
+    times = {}
     img = im.string_to_cv(image.image64)
-    #pimg=im.cv_to_pil(img)
-    #pimg.show
-    o_img =img#cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    #pimg=im.cv_to_pil(o_img)
-    #pimg.show()
-    image_id = str(uuid.uuid4())
-    imgs = []
+    o_img = img
+
+    start = time.time()
     models = ocr.MODELS
-    segments = models.get_text(img, models.KERASOCR, image.source_language, debug=False)
-    i=0
+    times['Models initialization'] = time.time() - start
     
-    index = []
-    print('The model found {0} segments'.format(len(segments)))
-    print(segments[:]) 
-    def inline(lines, segment):
-        if len(lines) ==0:
-            lines.append(segment)
-            return
-        box1 = lines[-1][1]
-        box2 = segment[1]
-        leftmost=box1
-        rightmost=box2
-        if box1[0][0]>box2[0][0]:
-            leftmost=box2
-            rightmost=box1
-        x0, y0 = leftmost[0]
-        x1, y1 = leftmost[1] 
-        x2, y2 = leftmost[2]
-        x3, y3 = leftmost[3] 
-        middle=(y0+y1)/2
-        right=x2
-        nx0, ny0 = rightmost[0]
-        nx1, ny1 = rightmost[1] 
-        nx2, ny2 = rightmost[2] 
-        nx3, ny3 = rightmost[3] 
-        left=nx0       
+    start = time.time()
+    segments = models.get_text(img, models.KERASOCR, image.source_language, debug=False) 
+    times['Segmentation'] = time.time() - start   
+    print('The model found {0} segments'.format(len(segments)))    
 
-        test = middle >ny0 and middle<ny1 and (abs(left-right)<20)
-        print('middle: {0} top: {1} bottom {2} right {3} left: {4} test: {5}'.format(int(middle), int(ny0),int(ny1),int(right),int(left),test))
-        if test:            
-            lines.pop()
-            new_segment = [None,[(min(x0,nx0),min(y0,ny0)),(min(x1,nx1),max(y1,ny1)),(max(x2,nx2),max(y2,ny2)),(max(x3,nx3),min(y3,ny3))]]
-            lines.append(new_segment)
-        else:
-            lines.append(segment)               
-   
-    cache=[]
-    pimg=im.cv_to_pil(img)
-    width=pimg.size[0]
-    height=pimg.size[1]
-    print('size: {0}x{1}'.format(pimg.size[0],pimg.size[1] ))
-
+    start = time.time()
+    lines=[]    
     segments=sorted(segments, key=lambda segment: (segment[1][0][1])+(segment[1][1][1])/2)
     for segment in segments:        
-        inline(cache, segment)   
-    segments=cache[:]
-    print('There are {0} lines:\n'.format(len(cache))) 
+        _inline(lines, segment)   
+    times['Finding lines'] = time.time() - start 
+    print('There are {0} lines:\n'.format(len(lines)))
+
+    start = time.time()
+    image_id = str(uuid.uuid4())
+    imgs = [] 
     i=0
-    for segment in segments:  
+    lock = threading.Lock()
+    for segment in lines:  
         i+=1      
         box = segment[1]
         #im.add_rectangle_to_box(img, box)
         cropped_img= im.crop_image(img, box, margin=0) 
-        imgs.append({'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language, 'accuracy':image.accuracy_threshold})
-    #imgs = _split(img, _nb)
-    useMulti = False
+        imgs.append({'lock':lock,'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language, 'accuracy':image.accuracy_threshold})
+    times['Cropping the lines'] = time.time() - start
+
+    start = time.time()
+    useMulti = True
     if useMulti:        
         wait_time=200 #google service and locks
         compute_time=1000 #ocr time
         nb_threads = int(os.cpu_count()*(1+wait_time/compute_time))
-        print('{0} threads created'.format(nb_threads))
+        debug('{0} threads created'.format(nb_threads))
         pool=multiprocessing.pool.ThreadPool(nb_threads)#multiprocessing.Pool(nb)
         res = pool.map(_translate, imgs)
         #for i in range(nb):
@@ -163,45 +163,67 @@ def translate(image:Image):
         #for proc in procs:
             #proc.get()#proc.join()
     else:
-         for img in imgs:
-          res.append(_translate(img))     
-    
-    print(str(res))
+        res=[]
+        for one_img in imgs:
+            res.append(_translate(one_img)) 
     print('Multithreading returned {0} segments'.format(str(len(res))))
+    times['Recognizing and translating text in lines'] = time.time() - start
+
+    start = time.time()
     i=0
-    for segment in segments:  
-        print('index: {0}'.format(i))      
+    for segment in segments:          
+        box = segment[1]
+        try: 
+            img = im.remove_text_from_box(img, box, margin=-3) 
+        except Exception as e:
+            print('Error for i={0} {1}'.format(i, str(e))) 
+        i+=1
+    times['Removing text'] = time.time() - start
+
+    start = time.time()
+    i=0
+    for segment in lines:
         box = segment[1]
         try:            
             translated_text = res[i] 
             if translated_text is not None:
                 color=None  
                 try:           
-                    cropped_img= im.crop_image(o_img, box, margin=1)
+                    cropped_img= im.crop_image(o_img, box, margin=0)
                     #pimg=im.cv_to_pil(cropped_img)
                     #pimg.show()
                     color = im.get_text_color(cropped_img)
                 except Exception as e:
                     print('Error in get_text_colour: '+str(e))
-                    color = im.get_text_color(cropped_img, True)
-                img = im.remove_text_from_box(img, box, margin=0)              
+                    color = im.get_text_color(cropped_img, True)                
                 img = im.add_text_in_box(img, translated_text, box, color)
         except Exception as e:
             print('Error for i={0} {1}'.format(i, str(e))) 
         i+=1
+    times['Adding text'] = time.time() - start
+
     img_name = 'trunk/server/api/image/{0}.jpg'.format(image_id)
-    im.save_image(img, img_name) 
-    time_elapsed = dt.datetime.now() - start_time
-    log('TOTAL: {0}'.format(time_elapsed))
+    im.save_image(img, img_name)
+
+    time_elapsed = time.time() - start_time
+
+    tot = 0
+    for key in times.keys():
+        tot += times[key]
+        debug('{0}: {1} ms'.format(key, int(times[key] * 1000)))
+
+    debug('Unexplain: {0} ms'.format(int((time_elapsed - tot) * 1000)))
+    log('TOTAL: {0} ms'.format(int(time_elapsed * 1000)))
+
     return {'image_id': image_id}
 
 def _translate(o):
     
     try:
         index=o['index']
-        
+        lock=o['lock']
         img = o['img']
-        log('Threading - {0}'.format(index))
+        #log('Threading - {0}'.format(index))
         source_language=o['source']
         target_language=o['target']
         accuracy_threshold=o['accuracy']
@@ -231,7 +253,7 @@ def _translate(o):
             try:
                 translated_text = trans.translate_text(original_text, target_language=target_language, model=translation_model)
                 trans_time += (time.time() - start) 
-                print('ocr time: {0} translation time: {1} lock:{2} total:{3}'.format(int(ocr_time*1000), int(trans_time*1000),int(lock_time*1000), int((time.time()-total_start)*1000)))
+                debug('ocr time: {0} translation time: {1} lock:{2} total:{3}'.format(int(ocr_time*1000), int(trans_time*1000),int(lock_time*1000), int((time.time()-total_start)*1000)))
                 return translated_text
             except Exception as e:
                 print('Error translating: {0}'.format(str(e)))
@@ -279,11 +301,11 @@ def translate_draft(image64: str='', source_language: str='en',target_language: 
         #process_segment(box, img, img_time, ocr_time,trans_time)
     for t in threads:
         t.join()
-    print('multi complete')
+    
     for segment in segments:
-        print('segment')
+        
         box = segment[1]
-        print('box')
+        
         img = im.remove_text_from_box(img, box, margin=3) 
         translated_text = cache.get(hash(box), None) 
         if translated_text is not None:

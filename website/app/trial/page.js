@@ -46,7 +46,8 @@ const Trial=()=>{
         }
       }
       poll(image_id)
-    }    
+    } 
+    useEffect(()=>{setTranslated_image64(null)},[image64])   
     useEffect(()=>{
       const queryParameters = new URLSearchParams(window.location.search)
       const key = queryParameters.get("key")
