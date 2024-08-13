@@ -14,13 +14,18 @@ def show(img):
     pimg=Image.fromarray(img_rgb)
     pimg.show()
 
-def get_text_color(img):  
+def get_text_color(img, debug=False):
+    if debug:
+        print('function called at least '+str(img))  
     pimg=Image.fromarray(img) 
-    dominance =get_dominant_color(pimg)
+    if debug:
+        print('pimg')
+        #pimg.show()
+    dominance =get_background_color(pimg)
     print('dominance: '+str(dominance))
     if type(dominance)==type((1,2,3)):           
         is_light = sum(dominance) > 128*3
-        print('tuple {0} {1}'.format(str(sum(dominance),str(is_light))))
+        print('tuple {0} {1}'.format(str(sum(dominance)),str(is_light)))
     else:
         is_light = dominance > 128
     target_color = 255
@@ -57,11 +62,11 @@ def get_text_color(img):
     print(str(text_color))
     if abs(sum(text_color)-sum(dominance))<300:
         print('not good')
-        text_color=(255,255,255)
-        if is_light:
-            text_color=(0,0,0)
-        print(str(text_color))
-        pimg.show()
+        #text_color=(255,255,255)
+        #if is_light:
+            #text_color=(0,0,0)
+        #print(str(text_color))
+        #pimg.show()
     return text_color
 
 def cv_to_pil(img):
@@ -118,10 +123,21 @@ def string_to_cv(st):
 
 def get_dominant_color(pil_img):
     img = pil_img.copy()
-    img = img.convert("RGB")
-    img = img.resize((1, 1), resample=0)
-    dominant_color = img.getpixel((0, 0))
+    img = img.convert("RGB")    
+    dominant_color = sorted(list(img.getcolors(img.size[0]*img.size[1])))[-1][1]
+    #img = img.resize((1, 1), resample=0)
+    #dominant_color = img.getpixel((0, 0))
     return dominant_color
+
+def get_background_color(pil_img):    
+    img = pil_img.convert("RGB")
+    (r1,g1,b1)=img.getpixel((0,0))
+    print('{0},{1},{2}'.format(r1,g1,b1))
+    (r2,g2,b2)=img.getpixel((0,img.size[1]-1))
+    print('{0},{1},{2}'.format(r2,g2,b2))
+    (r3,g3,b3)=img.getpixel((img.size[0]-1,img.size[1]-1))
+    (r4,g4,b4)=img.getpixel((img.size[0]-1,0))
+    return (int((r1+r2+r3+r4)/4), int((g1+g2+g3+g4)/4), int((b1+b2+b3+b4)/4))
 
 def load_font(name, size=1):
     path = utils.lib.utils.path.build_relative_path('fonts','ofl','lato','Lato-Regular.ttf')    
@@ -198,7 +214,7 @@ def add_text_in_box(img, text, box, color=None):
     draw=ImageDraw.Draw(pimg)    
     font = find_font(text,x2-x0,y1-y0) #ImageFont.load_default()#ImageFont.truetype('arial.ttf', size=16) #find_font(text,x2-x0,y1-y0)   
     if color is None:
-        dom = find_dominance(cropped_img)[0]   
+        dom = get_dominant_color(Image.fromarray(cropped_img))[0]   
         color='white'    
         if dom>128:
             color = 'black'

@@ -103,18 +103,26 @@ def translate(image:Image):
             return
         box1 = lines[-1][1]
         box2 = segment[1]
-        x0, y0 = box1[0]
-        x1, y1 = box1[1] 
-        x2, y2 = box1[2]
-        x3, y3 = box1[3] 
+        leftmost=box1
+        rightmost=box2
+        if box1[0][0]>box2[0][0]:
+            leftmost=box2
+            rightmost=box1
+        x0, y0 = leftmost[0]
+        x1, y1 = leftmost[1] 
+        x2, y2 = leftmost[2]
+        x3, y3 = leftmost[3] 
         middle=(y0+y1)/2
         right=x2
-        nx0, ny0 = box2[0]
-        nx1, ny1 = box2[1] 
-        nx2, ny2 = box2[2]
-        nx3, ny3 = box2[3] 
-        left=x0
-        if middle >ny0 and middle<ny1 and abs(left-right)<40:
+        nx0, ny0 = rightmost[0]
+        nx1, ny1 = rightmost[1] 
+        nx2, ny2 = rightmost[2] 
+        nx3, ny3 = rightmost[3] 
+        left=nx0       
+
+        test = middle >ny0 and middle<ny1 and (abs(left-right)<20)
+        print('middle: {0} top: {1} bottom {2} right {3} left: {4} test: {5}'.format(int(middle), int(ny0),int(ny1),int(right),int(left),test))
+        if test:            
             lines.pop()
             new_segment = [None,[(min(x0,nx0),min(y0,ny0)),(min(x1,nx1),max(y1,ny1)),(max(x2,nx2),max(y2,ny2)),(max(x3,nx3),min(y3,ny3))]]
             lines.append(new_segment)
@@ -122,15 +130,16 @@ def translate(image:Image):
             lines.append(segment)               
    
     cache=[]
-    for segment in segments:
-        inline(cache, segment)
-   
-    segments=cache[:]
+    pimg=im.cv_to_pil(img)
+    width=pimg.size[0]
+    height=pimg.size[1]
+    print('size: {0}x{1}'.format(pimg.size[0],pimg.size[1] ))
 
-    print('There are {0} lines:\n'.format(len(cache)))    
-    print(str(segments)) 
-    
-  
+    segments=sorted(segments, key=lambda segment: (segment[1][0][1])+(segment[1][1][1])/2)
+    for segment in segments:        
+        inline(cache, segment)   
+    segments=cache[:]
+    print('There are {0} lines:\n'.format(len(cache))) 
     i=0
     for segment in segments:  
         i+=1      
@@ -139,9 +148,13 @@ def translate(image:Image):
         cropped_img= im.crop_image(img, box, margin=0) 
         imgs.append({'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language, 'accuracy':image.accuracy_threshold})
     #imgs = _split(img, _nb)
-    useMulti = _nb > 1
+    useMulti = False
     if useMulti:        
-        pool=multiprocessing.pool.ThreadPool(_nb)#multiprocessing.Pool(nb)
+        wait_time=200 #google service and locks
+        compute_time=1000 #ocr time
+        nb_threads = int(os.cpu_count()*(1+wait_time/compute_time))
+        print('{0} threads created'.format(nb_threads))
+        pool=multiprocessing.pool.ThreadPool(nb_threads)#multiprocessing.Pool(nb)
         res = pool.map(_translate, imgs)
         #for i in range(nb):
             #thread = threading.Thread(target=_translate, args=[image_id, i + 1,ocr.MODELS, imgs[i], image.source_language, image.target_language, image.translation_model, image.accuracy_threshold])
@@ -150,15 +163,14 @@ def translate(image:Image):
         #for proc in procs:
             #proc.get()#proc.join()
     else:
-         _translate(image_id, 1,ocr.MODELS, imgs[0], image.source_language, image.target_language, image.translation_model, image.accuracy_threshold)
+         for img in imgs:
+          res.append(_translate(img))     
     
-    pimg=im.cv_to_pil(img)
-    
-    pimg.save('trunk/server/api/image/pil.jpg')
     print(str(res))
     print('Multithreading returned {0} segments'.format(str(len(res))))
     i=0
-    for segment in segments:        
+    for segment in segments:  
+        print('index: {0}'.format(i))      
         box = segment[1]
         try:            
             translated_text = res[i] 
@@ -170,7 +182,8 @@ def translate(image:Image):
                     #pimg.show()
                     color = im.get_text_color(cropped_img)
                 except Exception as e:
-                    print(str(e))
+                    print('Error in get_text_colour: '+str(e))
+                    color = im.get_text_color(cropped_img, True)
                 img = im.remove_text_from_box(img, box, margin=0)              
                 img = im.add_text_in_box(img, translated_text, box, color)
         except Exception as e:
@@ -193,31 +206,32 @@ def _translate(o):
         target_language=o['target']
         accuracy_threshold=o['accuracy']
         translation_model='google'
-        cache = []
-        
+               
         ocr_time = 0
         trans_time = 0
-        img_time = 0
-        start_time = dt.datetime.now()   
-        start = time.time()
-        
-        #segments = models.get_text(img, models.KERASOCR, source_language, debug=False)
-        segment_time = (time.time() - start)
-        cropped_img= img
-        img_time += (time.time() - start)   
-        start = time.time()       
+        lock_time=0
+
+        total_start=time.time()            
         lock.acquire()  
+        lock_time+=time.time()-total_start
         try:  
-            original_text = ocr.MODELS.get_best_first_segment_text(cropped_img, accuracy_threshold)
+            start = time.time() 
+            original_text = ocr.MODELS.get_best_first_segment_text(img, accuracy_threshold)
+            ocr_time += (time.time() - start) 
         except Exception as e:
             print('error in get best text: {0} {1}'.format(str(index), str(e)))
+            ocr_time += (time.time() - start) 
+        start=time.time()
         lock.release()
-        ocr_time += (time.time() - start) 
-        print('index: {0}\nChinese text: {1}'.format(index, original_text))          
+        lock_time+=time.time()-start
+       
+        
+        start = time.time()  
         if original_text is not None:           
             try:
                 translated_text = trans.translate_text(original_text, target_language=target_language, model=translation_model)
-                print('ok')
+                trans_time += (time.time() - start) 
+                print('ocr time: {0} translation time: {1} lock:{2} total:{3}'.format(int(ocr_time*1000), int(trans_time*1000),int(lock_time*1000), int((time.time()-total_start)*1000)))
                 return translated_text
             except Exception as e:
                 print('Error translating: {0}'.format(str(e)))
