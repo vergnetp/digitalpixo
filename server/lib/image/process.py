@@ -15,47 +15,59 @@ def show(img):
     pimg.show()
 
 def get_text_color(img, debug=False):
-    if debug:
-        print('function called at least '+str(img))  
-    pimg=Image.fromarray(img) 
-    if debug:
-        print('pimg')
-        #pimg.show()
-    dominance =get_background_color(pimg)    
-    if type(dominance)==type((1,2,3)):           
-        is_light = sum(dominance) > 128*3       
+    o_img=cv_to_pil(img).convert('RGB')
+    
+    g_img = o_img.convert("L")  
+   
+    THRESHOLD_VALUE = 100
+    pimg=g_img.point(lambda x: 255 if x > THRESHOLD_VALUE else 0, mode='1')
+   
+    if len(pimg.getcolors()) == 1:
+        THRESHOLD_VALUE = 200
+        pimg=g_img.point(lambda x: 255 if x > THRESHOLD_VALUE else 0, mode='1')
+       
+    dominance =get_background_color(pimg)
+    
+    if type(dominance)==type((1,2,3)):          
+        is_light = sum(dominance) > 128*3      
     else:
-        is_light = dominance > 128
+        is_light = dominance > 128    
+    if debug:
+        print('is_light: {0}'.format(str(is_light)))
     target_color = 255
-    #is_light = True #todo
     if is_light:
         target_color = 0
-    o_img=cv2.cvtColor(img, cv2.COLOR_BGR2RGB)  
-    gray_img = cv2.cvtColor(o_img, cv2.COLOR_BGR2GRAY)
-    (_, bw_img) = cv2.threshold(gray_img, 127, 255, cv2.THRESH_BINARY)
-    pimg=Image.fromarray(bw_img) 
-    #pimg.show()  
-    pixels = list(pimg.getdata())
+    print('target_color: {0}'.format(target_color))
+    pixels = list(pimg.getdata())    
     cache=[]  
-    for _ in range(len(pixels)):
-        i = random.randint(0,len(pixels)-1)
-        if pixels[i]==target_color:
-            cache.append(i) 
-            if len(cache)>3:
-                break
-    pimg = Image.fromarray(o_img)
-    #pimg.show()
-    pixels = list(pimg.getdata())
-    text_color = [0,0,0]
-    for i in cache:
-        (r,g,b) = pixels[i]        
-        text_color[0]+=r
-        text_color[1]+=g
-        text_color[2]+=b  
+    for i in range(len(pixels)-2):
+        #i = random.randint(0,len(pixels)-1)
+        if pixels[i]==target_color and pixels[i+1]==target_color and pixels[i+2]==target_color:
+            cache.append(i+1)
+            if len(cache)>6000:
+                break    
+    pixels = list(o_img.getdata())
+    
+    text_color=[0,0,0]
+    for i in range(len(pixels)):
+        if i not in cache:
+            pixels[i]=(255,0,0)
+        else:
+            (r,g,b) = pixels[i]
+            #print('real colors: ({0},{1},{2})'.format(r,g,b))      
+            text_color[0]+=r
+            text_color[1]+=g
+            text_color[2]+=b
     text_color[0]=int(text_color[0]/len(cache))
     text_color[1]=int(text_color[1]/len(cache))
     text_color[2]=int(text_color[2]/len(cache))
-    text_color=tuple(text_color)    
+    text_color=tuple(text_color)
+    (r,g,b)=text_color  
+    
+    #imNew=Image.new(o_img.mode ,o_img.size)
+    #imNew.putdata(pixels)    
+    #imNew.show()
+       
     if abs(sum(text_color)-sum(dominance))<300:
         print('not good')
         #text_color=(255,255,255)
@@ -73,8 +85,8 @@ def cv_to_pil(img):
 def save_image(img, name):
     if len(img) == 0:
         print('{0} is empty!'.format(name))
-    img_rgb = img#cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    cv2.imwrite(name,img_rgb)
+    img_rgb = img#cv2.cvtColor(img, cv2.COLOR_BGR2RGB)    
+    cv2.imwrite(name,img_rgb,[cv2.IMWRITE_JPEG_QUALITY, 100])
 
 def cv_to_string(img):
     st = base64.b64encode(cv2.imencode('.jpg', img)[1]).decode()

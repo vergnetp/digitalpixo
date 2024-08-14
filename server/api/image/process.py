@@ -1,11 +1,12 @@
 from typing import Union
+import PIL.Image
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import uuid
 import datetime as dt
 import time, threading, os, multiprocessing
 from concurrent.futures import ThreadPoolExecutor
-import cv2
+import cv2, PIL
 import numpy as np
 import lib.image.process as im
 import lib.image.ocr as ocr
@@ -41,7 +42,7 @@ _nb = 9
 def get_translation(image_id: str, return_file: bool=False):
     def _delete(img_name):
         os.remove(img_name)
-    img_name = 'trunk/server/api/image/{0}.jpg'.format(image_id)
+    img_name = 'trunk/server/api/image/{0}.png'.format(image_id)
     thread = threading.Thread(target=_delete, args=[img_name])
     if os.path.exists(img_name):
         if return_file:
@@ -50,7 +51,7 @@ def get_translation(image_id: str, return_file: bool=False):
         else:
             global _nb
             img=im.read(img_name)
-            thread.start()
+            thread.start() 
             st = im.cv_to_string(img)
             return st
     else:
@@ -115,17 +116,22 @@ def translate(image:Image):
     start_time = time.time()  
     times = {}
     img = im.string_to_cv(image.image64)
+    
     o_img = img
+    #im.show(img)
 
+    # INIT
     start = time.time()
     models = ocr.MODELS
     times['Models initialization'] = time.time() - start
     
+    # SEGMENTATION
     start = time.time()
     segments = models.get_text(img, models.KERASOCR, image.source_language, debug=False) 
     times['Segmentation'] = time.time() - start   
     print('The model found {0} segments'.format(len(segments)))    
 
+    # LINES
     start = time.time()
     lines=[]    
     segments=sorted(segments, key=lambda segment: (segment[1][0][1])+(segment[1][1][1])/2)
@@ -134,6 +140,7 @@ def translate(image:Image):
     times['Finding lines'] = time.time() - start 
     print('There are {0} lines:\n'.format(len(lines)))
 
+    # PREPPING
     start = time.time()
     image_id = str(uuid.uuid4())
     imgs = [] 
@@ -147,6 +154,7 @@ def translate(image:Image):
         imgs.append({'lock':lock,'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language, 'accuracy':image.accuracy_threshold})
     times['Cropping the lines'] = time.time() - start
 
+    # RECO
     start = time.time()
     useMulti = True
     if useMulti:        
@@ -169,6 +177,7 @@ def translate(image:Image):
     print('Multithreading returned {0} segments'.format(str(len(res))))
     times['Recognizing and translating text in lines'] = time.time() - start
 
+    # REMOVING TEXT
     start = time.time()
     i=0
     for segment in segments:          
@@ -180,6 +189,7 @@ def translate(image:Image):
         i+=1
     times['Removing text'] = time.time() - start
 
+    # ADDING TEXT
     start = time.time()
     i=0
     for segment in lines:
@@ -202,7 +212,10 @@ def translate(image:Image):
         i+=1
     times['Adding text'] = time.time() - start
 
-    img_name = 'trunk/server/api/image/{0}.jpg'.format(image_id)
+    #im.show(img)
+
+    # SAVING
+    img_name = 'trunk/server/api/image/{0}.png'.format(image_id)
     im.save_image(img, img_name)
 
     time_elapsed = time.time() - start_time
