@@ -90,7 +90,8 @@ class MODELS():
             if res is not None and res[0] is not None:
                 for segment in res[0]:
                     text = segment[0]
-                    coord = segment[1]                
+                    coord = segment[1]    
+                    print(text)            
                     cache.append([text,[coord[0].tolist(),coord[3].tolist(),coord[2].tolist(),coord[1].tolist()],0.5])
             return cache#confidence missing
         if model==MODELS.PYTESSERACT:
@@ -138,7 +139,7 @@ class MODELS():
             return ('',0)
 
     @staticmethod   
-    def get_best_first_segment_text(img, threshold=0.72):
+    def get_best_first_segment_text(img, threshold=0.72, lang='ch'):
         """AI is creating summary for get_best_first_segment_text
 
         Args:
@@ -152,7 +153,7 @@ class MODELS():
         best = None
         best_conf = 0
         for model in models:
-            text, conf = MODELS.get_first_segment(MODELS.get_text(img, model))
+            text, conf = MODELS.get_first_segment(MODELS.get_text(img, model, lang=lang))
             if conf > best_conf:
                 best = text
                 best_conf = conf

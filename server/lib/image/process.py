@@ -227,12 +227,12 @@ def add_text_in_box(img, text, box, color=None):
     img=cv2.cvtColor(np.array(pimg), cv2.COLOR_RGB2BGR)    
     return img
 
-def add_rectangle_to_box(img, box):
+def add_rectangle_to_box(img, box, rgb=(0,255,0)):
     x0, y0 = box[0]
     x1, y1 = box[1] 
     x2, y2 = box[2]
     x3, y3 = box[3] 
-    cv2.rectangle(img, (int(x1),int(y1)), (int(x3),int(y3)), (0,255,0),1)
+    cv2.rectangle(img, (int(x1),int(y1)), (int(x3),int(y3)), rgb,1)
 
 def test():
     img = read(r'C:\Users\vergn\Desktop\DigitalPixo\trunk\server\api\image\Olga.jpg') 

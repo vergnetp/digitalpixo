@@ -82,9 +82,9 @@ def _merge(img_id, nb):
 
 def _inline(lines, segment):
     if len(lines) ==0:
-        lines.append(segment)
+        lines.append([segment])
         return
-    box1 = lines[-1][1]
+    box1 = lines[-1][-1][1]
     box2 = segment[1]
     leftmost=box1
     rightmost=box2
@@ -102,18 +102,21 @@ def _inline(lines, segment):
     nx2, ny2 = rightmost[2] 
     nx3, ny3 = rightmost[3] 
     left=nx0
-    test = middle >ny0 and middle<ny1 and (abs(left-right)<20)
+    nmiddle = (ny0+ny1)/2
+    test = middle >ny0 and middle<ny1 and nmiddle >y0 and nmiddle<y1 #and (abs(left-right)<30)
     debug('middle: {0} top: {1} bottom {2} right {3} left: {4} test: {5}'.format(int(middle), int(ny0),int(ny1),int(right),int(left),test))
     if test:            
-        lines.pop()
-        new_segment = [None,[(min(x0,nx0),min(y0,ny0)),(min(x1,nx1),max(y1,ny1)),(max(x2,nx2),max(y2,ny2)),(max(x3,nx3),min(y3,ny3))]]
-        lines.append(new_segment)
+        #lines.pop()
+        #new_segment = [None,[(min(x0,nx0),min(y0,ny0)),(min(x1,nx1),max(y1,ny1)),(max(x2,nx2),max(y2,ny2)),(max(x3,nx3),min(y3,ny3))]]
+        
+        lines[-1].append(segment)
     else:
-        lines.append(segment)
+        lines.append([segment])
 
 @router.post("/image/translate",tags=["image"])
 def translate(image:Image): 
-    start_time = time.time()  
+    start_time = time.time()
+    image_id = str(uuid.uuid4())  
     times = {}
     img = im.string_to_cv(image.image64)
     
@@ -134,15 +137,41 @@ def translate(image:Image):
     # LINES
     start = time.time()
     lines=[]    
-    segments=sorted(segments, key=lambda segment: (segment[1][0][1])+(segment[1][1][1])/2)
+    segments=sorted(segments, key=lambda segment: (segment[1][0][1])+(segment[1][1][1])/2)   
+
     for segment in segments:        
         _inline(lines, segment)   
+    
+    cache=[]
+    for line in lines:
+        cache.append(sorted(line, key=lambda segment:segment[1][0][0]))
+    lines=[]
+    for line in cache:        
+        for i in range(len(line)-1): 
+            if i==0:
+                lines.append(line[0])      
+            leftmost = lines[-1][1]
+            rightmost = line[i+1][1]
+            if abs(rightmost[0][0]-leftmost[2][0])<30:
+                x0, y0 = leftmost[0]
+                x1, y1 = leftmost[1] 
+                x2, y2 = leftmost[2]
+                x3, y3 = leftmost[3]                
+                nx0, ny0 = rightmost[0]
+                nx1, ny1 = rightmost[1] 
+                nx2, ny2 = rightmost[2] 
+                nx3, ny3 = rightmost[3] 
+                new_segment = [lines[-1][0]+' '+line[i+1][0],[(min(x0,nx0),min(y0,ny0)),(min(x1,nx1),max(y1,ny1)),(max(x2,nx2),max(y2,ny2)),(max(x3,nx3),min(y3,ny3))]]
+                lines.pop()
+                lines.append(new_segment)
+            else:
+                lines.append(line[i])
+                lines.append(line[i+1])
     times['Finding lines'] = time.time() - start 
-    print('There are {0} lines:\n'.format(len(lines)))
-
+    print('There are {0} lines:\n{1}'.format(len(lines),str(lines)))
+   
     # PREPPING
-    start = time.time()
-    image_id = str(uuid.uuid4())
+    start = time.time()    
     imgs = [] 
     i=0
     lock = threading.Lock()
@@ -182,7 +211,7 @@ def translate(image:Image):
     i=0
     for segment in segments:          
         box = segment[1]
-        try: 
+        try:
             img = im.remove_text_from_box(img, box, margin=-3) 
         except Exception as e:
             print('Error for i={0} {1}'.format(i, str(e))) 
@@ -207,6 +236,7 @@ def translate(image:Image):
                     print('Error in get_text_colour: '+str(e))
                     color = im.get_text_color(cropped_img, True)                
                 img = im.add_text_in_box(img, translated_text, box, color)
+                #im.add_rectangle_to_box(img, box)
         except Exception as e:
             print('Error for i={0} {1}'.format(i, str(e))) 
         i+=1
@@ -251,7 +281,8 @@ def _translate(o):
         lock_time+=time.time()-total_start
         try:  
             start = time.time() 
-            original_text = ocr.MODELS.get_best_first_segment_text(img, accuracy_threshold)
+            original_text = ocr.MODELS.get_best_first_segment_text(img, accuracy_threshold, 'en')
+            debug('Thread {0} recognized: {1}'.format(index, original_text))
             ocr_time += (time.time() - start) 
         except Exception as e:
             print('error in get best text: {0} {1}'.format(str(index), str(e)))
