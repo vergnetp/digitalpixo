@@ -44,7 +44,7 @@ def get_text_color(img, debug=False):
         #i = random.randint(0,len(pixels)-1)
         if pixels[i]==target_color and pixels[i+1]==target_color and pixels[i+2]==target_color:
             cache.append(i+1)
-            if len(cache)>6000:
+            if len(cache)>20:
                 break    
     pixels = list(o_img.getdata())
     

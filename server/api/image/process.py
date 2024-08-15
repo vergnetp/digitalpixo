@@ -132,7 +132,7 @@ def translate(image:ImageTranslate):
     
     start_time = time.time()
     api_key=image.api_key
-    delete_only=True#image.delete_only
+    delete_only=image.delete_only
     image_name=image.image_name
     image_length=len(image.image64)
     segments_file='trunk/server/api/image/segments_{0}_{1}.json'.format(image_name,image_length) # tiny risk of name collision
@@ -225,7 +225,7 @@ def translate(image:ImageTranslate):
         i+=1      
         box = segment[1]
         #im.add_rectangle_to_box(img, box)
-        cropped_img= im.crop_image(img, box, margin=0) 
+        cropped_img= im.crop_image(o_img, box, margin=0) 
         imgs.append({'lock':lock,'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language, 'accuracy':image.accuracy_threshold})
     times['Cropping the lines'] = time.time() - start    
 
@@ -249,6 +249,7 @@ def translate(image:ImageTranslate):
         res=[]
         for one_img in imgs:
             res.append(_translate(one_img))
+    debug(str(res))
     times['Recognizing and translating text in lines'] = time.time() - start
 
     # ADDING TEXT
@@ -298,7 +299,7 @@ def _translate(o):
         lock_time+=time.time()-total_start
         try:  
             start = time.time() 
-            original_text = ocr.MODELS.get_best_first_segment_text(img, accuracy_threshold, 'en')            
+            original_text = ocr.MODELS.get_best_first_segment_text(img, accuracy_threshold)            
             ocr_time += (time.time() - start) 
         except Exception as e:
             print('error in get best text: {0} {1}'.format(str(index), str(e)))
@@ -319,6 +320,7 @@ def _translate(o):
                 print('Error translating: {0}'.format(str(e)))
                 return None           
         else:
+            debug('Thread {4} | {5} | ocr time: {0} translation time: {1} lock:{2} total:{3}'.format(int(ocr_time*1000), int(trans_time*1000),int(lock_time*1000), int((time.time()-total_start)*1000), index, original_text))
             return None      
     except Exception as e:
         print(index)

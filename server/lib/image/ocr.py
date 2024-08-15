@@ -62,9 +62,11 @@ class MODELS():
         and coord is an array of 4 points (topleft,bottomleft,bottomright,topright)
         e.g. [[452.38, 61.95], [579.79, 61.95], [579.79, 93.51], [452.38, 93.51]]
         '''
-        #todo handle lang        
+        #todo handle lang   (paddleocr -> need re-init, tesseract need injection below)     
         if model==MODELS.PADDLEOCR:
             try:
+                #import lib.image.process as process
+                #process.show(img)
                 mod=MODELS.init_paddleocr(lang)
                 res = mod.ocr(img, cls=True)
                 if debug:
@@ -90,8 +92,7 @@ class MODELS():
             if res is not None and res[0] is not None:
                 for segment in res[0]:
                     text = segment[0]
-                    coord = segment[1]    
-                    print(text)            
+                    coord = segment[1]                     
                     cache.append([text,[coord[0].tolist(),coord[3].tolist(),coord[2].tolist(),coord[1].tolist()],0.5])
             return cache#confidence missing
         if model==MODELS.PYTESSERACT:
@@ -153,7 +154,7 @@ class MODELS():
         best = None
         best_conf = 0
         for model in models:
-            text, conf = MODELS.get_first_segment(MODELS.get_text(img, model, lang=lang))
+            text, conf = MODELS.get_first_segment(MODELS.get_text(img, model, lang=lang))            
             if conf > best_conf:
                 best = text
                 best_conf = conf

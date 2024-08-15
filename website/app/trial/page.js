@@ -110,7 +110,7 @@ const Trial=()=>{
   </div>
   <div className="col-sm-3 pe-1">
     <span  type="submit" onClick={e=>{if(!loading)launch(api)}} className="btn-getstarted mb-3">Launch
-    {loading&&<span className="ms-2 spinner-border spinner-border-sm "  role="status" aria-hidden="true"></span>}
+    {loading&&<span className="ms-1 spinner-border spinner-border-sm "  role="status" aria-hidden="true"></span>}
     </span>    
   </div>  
   </div>
