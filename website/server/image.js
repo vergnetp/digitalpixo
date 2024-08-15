@@ -1,17 +1,16 @@
 import helper from '../server'
 
-export const translate=async(image64, source_language='en', target_language='en', accuracy_threshold=0.72)=>{
-    let data={
-        image64:image64,
-        source_language:source_language,
-        target_language:target_language,
-        accuracy_threshold:accuracy_threshold
-    }
+export const translate=async(api_key,image_name, image64, source_language=null, target_language=null, accuracy=null,delete_only=null)=>{
+    let data={api_key:api_key,image_name:image_name, image64:image64}
+    if (source_language){data['source_language']=source_language}
+    if (target_language){data['target_language']=target_language}
+    if (accuracy){data['accuracy_threshold']=accuracy}
+    if (delete_only){data['delete_only']=delete_only}
     const res= helper('image/translate', data)
     return res
 }
 export const get_translation=async(image_id)=>{
-    let data={image_id:image_id}
+    let data={ image_id:image_id}    
     const res= helper('image/get_translation', data, 'POST', false)
     return res
 }

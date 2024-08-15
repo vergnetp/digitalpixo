@@ -37,7 +37,7 @@ def get_text_color(img, debug=False):
     target_color = 255
     if is_light:
         target_color = 0
-    print('target_color: {0}'.format(target_color))
+    
     pixels = list(pimg.getdata())    
     cache=[]  
     for i in range(len(pixels)-2):
@@ -89,7 +89,7 @@ def save_image(img, name):
     cv2.imwrite(name,img_rgb,[cv2.IMWRITE_JPEG_QUALITY, 100])
 
 def cv_to_string(img):
-    st = base64.b64encode(cv2.imencode('.jpg', img)[1]).decode()
+    st = base64.b64encode(cv2.imencode('.png', img)[1]).decode()
     return st
 
 def decode_base64(data, altchars=b'+/'):

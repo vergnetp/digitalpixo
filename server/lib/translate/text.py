@@ -20,7 +20,7 @@ def translate_text(text, target_language='en', logLevel=2, model='google'):
             jsn = res.json()
             try:
                 output = str(jsn['data']['translations'][0]['translatedText'])
-                log('--- Calling Google Translate, output: {0}'.format(output), logLevel)
+                #log('--- Calling Google Translate, output: {0}'.format(output), logLevel)
                 return output
             except Exception as e:
                 raise Exception("--- Error in Google Translate, the worked but the result is in the expected format. More details: {0}".format(str(e)))
