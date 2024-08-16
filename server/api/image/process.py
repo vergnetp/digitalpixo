@@ -120,7 +120,7 @@ def _inline(lines, segment):
 @router.post("/image/translate",tags=["image"])
 def translate(image:ImageTranslate):
     def exit(img,image_id, img_name, times):
-        im.save_image(img, img_name)
+        im.save_pil(img, img_name)
         time_elapsed = time.time() - start_time
         tot = 0
         for key in times.keys():
@@ -140,9 +140,9 @@ def translate(image:ImageTranslate):
     img_name = 'trunk/server/api/image/{0}.png'.format(image_id) 
     times = {}
     img = im.string_to_cv(image.image64)
-
-    o_img = img
-
+    o_img = im.string_to_cv(image.image64)
+    po_img = im.cv_to_pil(img) 
+    
     # INIT
     start = time.time()
     models = ocr.MODELS
@@ -255,6 +255,7 @@ def translate(image:ImageTranslate):
     # ADDING TEXT
     start = time.time()
     i=0
+    po_img=im.cv_to_pil(img)
     for segment in lines:
         box = segment[1]
         try:            
@@ -268,8 +269,8 @@ def translate(image:ImageTranslate):
                     color = im.get_text_color(cropped_img)
                 except Exception as e:
                     print('Error in get_text_colour: '+str(e))
-                    color = im.get_text_color(cropped_img, True)                
-                img = im.add_text_in_box(img, translated_text, box, color)
+                    color = im.get_text_color(cropped_img, True)                               
+                po_img = im.add_text_in_box(po_img, translated_text, box, color)
                 #im.add_rectangle_to_box(img, box)
         except Exception as e:
             print('Error for i={0} {1}'.format(i, str(e))) 
@@ -277,7 +278,7 @@ def translate(image:ImageTranslate):
     times['Adding text'] = time.time() - start
 
     # SAVING
-    return exit(img, image_id, img_name, times)
+    return exit(po_img, image_id, img_name, times)
 
 def _translate(o):    
     try:

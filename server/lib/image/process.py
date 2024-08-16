@@ -82,6 +82,9 @@ def cv_to_pil(img):
     pimg=Image.fromarray(img_rgb)
     return pimg
 
+def save_pil(pil, name):
+    pil.save(name)
+
 def save_image(img, name):
     if len(img) == 0:
         print('{0} is empty!'.format(name))
@@ -207,25 +210,18 @@ def crop_image(img, box, margin=0):
     cropped_img = img[int(y0)+m:int(y1)-m,int(x0)+m:int(x2)-m]
     return cropped_img
 
-def add_text_in_box(img, text, box, color=None):
+def add_text_in_box(pimg, text, box, color=None):
     if text is None:
-        return img
+        return pimg
     x0, y0 = box[0]
     x1, y1 = box[1] 
     x2, y2 = box[2]    
-    cropped_img = crop_image(img, box)     
-    pimg=Image.fromarray(img)
     draw=ImageDraw.Draw(pimg)    
     font = find_font(text,x2-x0,y1-y0) #ImageFont.load_default()#ImageFont.truetype('arial.ttf', size=16) #find_font(text,x2-x0,y1-y0)   
-    if color is None:
-        dom = get_dominant_color(Image.fromarray(cropped_img))[0]   
-        color='white'    
-        if dom>128:
-            color = 'black'
-    draw.text((int(x1),int(y1+y0)/2), text, fill=color, anchor='lm', font=font)   
-    #pimg.show()
-    img=cv2.cvtColor(np.array(pimg), cv2.COLOR_RGB2BGR)    
-    return img
+    if color is None:        
+        color='white'
+    draw.text((int(x1),int(y1+y0)/2), text, fill=color, anchor='lm', font=font) 
+    return pimg
 
 def add_rectangle_to_box(img, box, rgb=(0,255,0)):
     x0, y0 = box[0]

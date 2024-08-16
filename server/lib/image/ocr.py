@@ -54,19 +54,6 @@ class MODELS():
         return MODELS.__cache[MODELS.PADDLEOCR]
 
     @staticmethod
-    def get_language_details(lang='English'):
-        json_file = utils.build_path(utils.get_repo(), 'config', 'languages.json')
-        with open(json_file,'r') as f:
-            txt = f.read()
-            print(txt)
-            js=json.loads(txt)
-            print(js)
-            data=js['data']
-            for l in data:
-                if l['language'] == lang:
-                    return l
-
-    @staticmethod
     def get_text(img, model=PADDLEOCR,lang='English',debug=False):
         '''
         return a list of prediction for each segment in the picture:
@@ -75,7 +62,7 @@ class MODELS():
         and coord is an array of 4 points (topleft,bottomleft,bottomright,topright)
         e.g. [[452.38, 61.95], [579.79, 61.95], [579.79, 93.51], [452.38, 93.51]]
         '''
-        details = MODELS.get_language_details(lang) 
+        details = utils.get_language_details(lang) #{"language":"English","paddleocr":"en","tesseract":"eng","google":"en","deepl":"EN-US"}#utils.get_language_details(lang) 
         if model==MODELS.PADDLEOCR:
             try:
                 #import lib.image.process as process

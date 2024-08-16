@@ -5,7 +5,7 @@ import { useFunction } from '../../server'
 import {FileUploader} from '../../lib/drag/FileUploader'
 import {SmartSelect} from '../../smart'
 import * as utils from '../../utils'
-import js from '../../../config/ocr_languages.json'
+import js from '../../../config/languages.json'
 
 const Trial=()=>{
     const [api,setApi]=useState(null)
@@ -35,7 +35,7 @@ const Trial=()=>{
 
     const launch=async()=>{
       setLoading(true)
-      let res=await server.translate(api,fileName,image64,sourceLanguage,targetLanguage,accuracy,deleteOnly)
+      let res=await server.translate(api,fileName,image64,sourceLanguage,targetLanguage,translationModel,accuracy,deleteOnly)
       const image_id = res.image_id
       const poll=async id=>{
         console.log('polling '+id)

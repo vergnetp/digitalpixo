@@ -2,17 +2,22 @@ import json
 import requests
 import lib.secrets as secrets
 from lib.log import log
+import lib.utils as utils
 
 GoogleTranslateKey = secrets.get_google_translate_key()
 DeepLKey=secrets.get_deepL_key()
 
-def translate_text(text, target_language='en', logLevel=2, model='google'):
+def translate_text(text, target_language='English', logLevel=2, model='google'):
+    details = utils.get_language_details(target_language)    
     if model=='google':
-        #log('--- Calling Google Translate, asking to translate: {0}'.format(text), logLevel)
+        log('--- Calling Google Translate, asking to translate: {0}'.format(text), logLevel)
+        abr = details.get('google', None)
+        if abr is None:
+            raise Exception("--- Error in Google Translate, the target language is not supported ({0})".format(str(target_language)))
         url = f"https://translation.googleapis.com/language/translate/v2"
         params = {
             'q': text,
-            'target': target_language,
+            'target': abr,
             'key': GoogleTranslateKey
         }
         res = requests.get(url, params=params)
@@ -20,7 +25,7 @@ def translate_text(text, target_language='en', logLevel=2, model='google'):
             jsn = res.json()
             try:
                 output = str(jsn['data']['translations'][0]['translatedText'])
-                #log('--- Calling Google Translate, output: {0}'.format(output), logLevel)
+                log('--- Calling Google Translate, output: {0}'.format(output), logLevel)
                 return output
             except Exception as e:
                 raise Exception("--- Error in Google Translate, the worked but the result is in the expected format. More details: {0}".format(str(e)))
@@ -28,6 +33,9 @@ def translate_text(text, target_language='en', logLevel=2, model='google'):
             raise Exception("--- Error in Google Translate, the call did NOT work. More details: {0}".format(res.text))
     else:
         log('--- Calling DeepL, asking to translate: {0}'.format(text), logLevel)
+        abr = details.get('deepl', None)
+        if abr is None:
+            raise Exception("--- Error in DeepL, the target language is not supported ({0})".format(str(target_language)))
         url = f"https://api-free.deepl.com/v2/translate"
         headers = {
         'Content-Type': 'application/json',
@@ -37,8 +45,7 @@ def translate_text(text, target_language='en', logLevel=2, model='google'):
         "text": [
             text
         ],
-        "target_lang": target_language,
-        "context":"跨境批发大容量户外旅行休闲背包商务通勤双肩包轻便笔记本电脑包"       
+        "target_lang": abr            
         }       
         res = requests.get(url, data=json.dumps(body), headers=headers)
         if res.status_code == 200:
