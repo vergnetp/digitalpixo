@@ -62,8 +62,8 @@ class ImageTranslate(BaseModel):
     api_key: str
     image_name: str
     image64: str
-    source_language:str='en'
-    target_language:str='en'
+    source_language:str='English'
+    target_language:str='English'
     translation_model:str='google'
     accuracy_threshold: float=0.72
     delete_only: bool=False
@@ -226,7 +226,7 @@ def translate(image:ImageTranslate):
         box = segment[1]
         #im.add_rectangle_to_box(img, box)
         cropped_img= im.crop_image(o_img, box, margin=0) 
-        imgs.append({'lock':lock,'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language, 'accuracy':image.accuracy_threshold})
+        imgs.append({'lock':lock,'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language,'translation_model':image.translation_model, 'accuracy':image.accuracy_threshold})
     times['Cropping the lines'] = time.time() - start    
 
     # RECO
@@ -288,7 +288,7 @@ def _translate(o):
         source_language=o['source']
         target_language=o['target']
         accuracy_threshold=o['accuracy']
-        translation_model='google'
+        translation_model=o['translation_model']
                
         ocr_time = 0
         trans_time = 0

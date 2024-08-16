@@ -62,8 +62,8 @@ const Trial=()=>{
     },[])
     return(
     <>
-       <section />
-    <section className="section pb-0">  
+       <section className="pb-0"/>
+    <section className="section pb-0 ">  
 <div className="container section-title pb-0 mb-0" data-aos="fade-up">
     <h2>Demo</h2>  
     </div>
@@ -71,7 +71,7 @@ const Trial=()=>{
 
 
 
-    <div className="my-0 row g-3 small">
+    <div className="mt-0 mb-3 row g-3 small">
     <div className="col-sm-3"></div>
 <div className="col-sm-6">
 
@@ -146,7 +146,7 @@ const Trial=()=>{
 </div>
 <div className="col-sm-3"></div>
     </div>
-   <p></p>
+   
    
     </>
 )}
