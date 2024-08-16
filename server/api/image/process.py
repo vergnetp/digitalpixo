@@ -52,7 +52,7 @@ def get_translation(image_id: str, return_file: bool=False):
         else:
             global _nb
             img=im.read(img_name)
-            #thread.start() # todo uncomment
+            thread.start()
             st = im.cv_to_string(img)
             return st
     else:

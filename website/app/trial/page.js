@@ -3,6 +3,8 @@ import { useState , useEffect} from 'react'
 import * as server from '../../server'
 import { useFunction } from '../../server'
 import {FileUploader} from '../../lib/drag/FileUploader'
+import {SmartSelect} from '../../smart'
+
 const Trial=()=>{
     const [api,setApi]=useState(null)
     const [loading,setLoading]=useState(false)
@@ -10,6 +12,11 @@ const Trial=()=>{
     const [fileName,setFileName]=useState(null)
     const [image64,setImage64]=useState(null)
     const [translated_image64,setTranslated_image64]=useState(null)
+    const [sourceLanguage,setSourceLanguage]=useState(null)
+    const [targetLanguage, setTargetLanguage]=useState(null)
+    const [translationModel,setTranslationModel]=useState(null)
+    const [accuracy,setAccuracy]=useState(0.72)
+    const [deleteOnly,setDeleteOnly]=useState(false)
     //const {data, error,loading, launch}=useFunction(async()=>server.translate(image64))
        
       const convertToBase64 = (file) => {        
@@ -26,7 +33,7 @@ const Trial=()=>{
 
     const launch=async(api_key)=>{
       setLoading(true)
-      let res=await server.translate(api_key,fileName,image64)
+      let res=await server.translate(api_key,fileName,image64,sourceLanguage,targetLanguage,accuracy,deleteOnly)
       const image_id = res.image_id
       const poll=async id=>{
         console.log('polling '+id)
@@ -71,7 +78,7 @@ const Trial=()=>{
 
   <div className="my-0 row g-3">
   <div className="mx-2 form-check">
-    <input type="checkbox" className="form-check-input" id="exampleCheck1" />
+    <input type="checkbox" className="form-check-input" checked={deleteOnly} onChange={e=>{setDeleteOnly(!deleteOnly)}} />
     <label className="form-check-label" htmlFor="exampleCheck1">
       Delete Text Only
     </label>
@@ -81,22 +88,29 @@ const Trial=()=>{
   <div className="my-0 row g-3">
     <label className="col-sm-3 col-form-label" >Source Language:</label>
     <div className="col-sm-3">
-    <input type="text" defaultValue={api} onBlur={e=>setApi(e.target.value)} className="form-control" placeholder="..."/>
-  </div>
+    <select className="form-select" onChange={e=>setSourceLanguage(e.target.value)} >
+  <option selected={sourceLanguage=='en'} value='en'>English</option>
+  <option selected={sourceLanguage=='ch'} value='ch'>Chinese</option>
+</select>
+     </div>
   <label className="col-sm-3 col-form-label" >Target Language:</label>
     <div className="col-sm-3">
-    <input type="text" defaultValue={api} onBlur={e=>setApi(e.target.value)} className="form-control" placeholder="..."/>
-  </div>
+    <select className="form-select" onChange={e=>setTargetLanguage(e.target.value)} >
+  <option selected={targetLanguage=='en'} value='en'>English</option>
+  <option selected={targetLanguage=='ch'} value='ch'>Chinese</option>
+</select>  </div>
   </div>
 
   <div className="my-0 row g-3">
     <label className="col-sm-3 col-form-label" >Translation Model:</label>
     <div className="col-sm-3">
-    <input type="text" defaultValue={api} onBlur={e=>setApi(e.target.value)} className="form-control" placeholder="..."/>
-  </div>
+    <select className="form-select" onChange={e=>setTranslationModel(e.target.value)} >
+  <option selected={translationModel=='google'} value='google'>Google</option>
+  <option selected={translationModel=='deepl'} value='deepl'>DeepL</option>
+</select>   </div>
   <label className="col-sm-3 col-form-label" >Accuracy:</label>
     <div className="col-sm-3">
-    <input type="text" defaultValue={api} onBlur={e=>setApi(e.target.value)} className="form-control" placeholder="..."/>
+    <input type="range" className="form-range" min="0" max="1" step="0.01" defaultValue={accuracy} onBlur={e=>setAccuracy(e.target.value)} />
   </div>
   </div>
 
