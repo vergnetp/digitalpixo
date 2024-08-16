@@ -4,6 +4,8 @@ import * as server from '../../server'
 import { useFunction } from '../../server'
 import {FileUploader} from '../../lib/drag/FileUploader'
 import {SmartSelect} from '../../smart'
+import * as utils from '../../utils'
+import js from '../../../config/ocr_languages.json'
 
 const Trial=()=>{
     const [api,setApi]=useState(null)
@@ -12,9 +14,9 @@ const Trial=()=>{
     const [fileName,setFileName]=useState(null)
     const [image64,setImage64]=useState(null)
     const [translated_image64,setTranslated_image64]=useState(null)
-    const [sourceLanguage,setSourceLanguage]=useState(null)
-    const [targetLanguage, setTargetLanguage]=useState(null)
-    const [translationModel,setTranslationModel]=useState(null)
+    const [sourceLanguage,setSourceLanguage]=useState('English')
+    const [targetLanguage, setTargetLanguage]=useState('English')
+    const [translationModel,setTranslationModel]=useState('google')
     const [accuracy,setAccuracy]=useState(0.72)
     const [deleteOnly,setDeleteOnly]=useState(false)
     //const {data, error,loading, launch}=useFunction(async()=>server.translate(image64))
@@ -31,9 +33,9 @@ const Trial=()=>{
         };
     };
 
-    const launch=async(api_key)=>{
+    const launch=async()=>{
       setLoading(true)
-      let res=await server.translate(api_key,fileName,image64,sourceLanguage,targetLanguage,accuracy,deleteOnly)
+      let res=await server.translate(api,fileName,image64,sourceLanguage,targetLanguage,accuracy,deleteOnly)
       const image_id = res.image_id
       const poll=async id=>{
         console.log('polling '+id)
@@ -47,7 +49,7 @@ const Trial=()=>{
           setTranslated_image64(ret)
         }
         else{
-          setTimeout(poll, 10000, id)
+          setTimeout(poll, 2000, id)
         }
       }
       poll(image_id)
@@ -89,15 +91,13 @@ const Trial=()=>{
     <label className="col-sm-3 col-form-label" >Source Language:</label>
     <div className="col-sm-3">
     <select className="form-select" onChange={e=>setSourceLanguage(e.target.value)} >
-  <option selected={sourceLanguage=='en'} value='en'>English</option>
-  <option selected={sourceLanguage=='ch'} value='ch'>Chinese</option>
+      {js.data.map(l=> <option selected={sourceLanguage==l.language} value={l.language}>{l.language}</option>)} 
 </select>
      </div>
   <label className="col-sm-3 col-form-label" >Target Language:</label>
     <div className="col-sm-3">
     <select className="form-select" onChange={e=>setTargetLanguage(e.target.value)} >
-  <option selected={targetLanguage=='en'} value='en'>English</option>
-  <option selected={targetLanguage=='ch'} value='ch'>Chinese</option>
+    {js.data.map(l=> {if((translationModel=='google' &&l.google)||(translationModel=='deepl' &&l.deepl)){return <option selected={targetLanguage==l.language} value={l.language}>{l.language}</option>}})} 
 </select>  </div>
   </div>
 
@@ -108,9 +108,9 @@ const Trial=()=>{
   <option selected={translationModel=='google'} value='google'>Google</option>
   <option selected={translationModel=='deepl'} value='deepl'>DeepL</option>
 </select>   </div>
-  <label className="col-sm-3 col-form-label" >Accuracy:</label>
+  <label className="col-sm-3 col-form-label" >Accuracy ({utils.formatAmount(accuracy*100,0)}%):</label>
     <div className="col-sm-3">
-    <input type="range" className="form-range" min="0" max="1" step="0.01" defaultValue={accuracy} onBlur={e=>setAccuracy(e.target.value)} />
+    <input type="range" className="form-range" min="0" max="1" step="0.01" defaultValue={accuracy} onChange={e=>setAccuracy(e.target.value)} />
   </div>
   </div>
 
@@ -123,7 +123,7 @@ const Trial=()=>{
     <input type="text" defaultValue={api} onBlur={e=>setApi(e.target.value)} className="form-control" placeholder="..."/>
   </div>
   <div className="col-sm-3 pe-1">
-    <span  type="submit" onClick={e=>{if(!loading)launch(api)}} className="btn-getstarted mb-3">Launch
+    <span  type="submit" onClick={e=>{if(!loading)launch()}} className="btn-getstarted mb-3">Launch
     {loading&&<span className="ms-1 spinner-border spinner-border-sm "  role="status" aria-hidden="true"></span>}
     </span>    
   </div>  

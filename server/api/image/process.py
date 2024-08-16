@@ -299,7 +299,7 @@ def _translate(o):
         lock_time+=time.time()-total_start
         try:  
             start = time.time() 
-            original_text = ocr.MODELS.get_best_first_segment_text(img, accuracy_threshold)            
+            original_text = ocr.MODELS.get_best_first_segment_text(img, accuracy_threshold, source_language)            
             ocr_time += (time.time() - start) 
         except Exception as e:
             print('error in get best text: {0} {1}'.format(str(index), str(e)))

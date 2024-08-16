@@ -49,9 +49,13 @@ class MODELS():
 
     @staticmethod
     def init_paddleocr(lang='ch'):
-        if MODELS.__cache[MODELS.PADDLEOCR] is None:            
-            MODELS.__cache[MODELS.PADDLEOCR]=PaddleOCR(use_angle_cls=True, lang=lang,show_log = False)
+        #if MODELS.__cache[MODELS.PADDLEOCR] is None:            
+        MODELS.__cache[MODELS.PADDLEOCR]=PaddleOCR(use_angle_cls=True, lang=lang,show_log = False) # this is quick, and like that no need to re-init with change in lang
         return MODELS.__cache[MODELS.PADDLEOCR]
+
+    @staticmethod
+    def get_tesseract_lang(lang='ch'):
+        return 'chi_sim' #todo
 
     @staticmethod
     def get_text(img, model=PADDLEOCR,lang='ch',debug=False):
@@ -98,7 +102,7 @@ class MODELS():
         if model==MODELS.PYTESSERACT:
             try:
                 mod=MODELS.init_pytesseract()
-                res=mod.image_to_data(img, lang='eng+chi_sim',output_type=mod.Output.DICT,config='--psm 6')
+                res=mod.image_to_data(img, lang=('eng+'+lang),output_type=mod.Output.DICT,config='--psm 6')
                 if debug:
                     print(MODELS.PYTESSERACT)
                     print(res)
