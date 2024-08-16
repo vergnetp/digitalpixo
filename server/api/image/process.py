@@ -1,6 +1,6 @@
 from typing import Union
-import PIL.Image
 from fastapi.responses import FileResponse
+from fastapi import Request, HTTPException
 from pydantic import BaseModel
 import uuid
 import json
@@ -13,6 +13,8 @@ import lib.image.process as im
 import lib.image.ocr as ocr
 import lib.translate.text as trans
 from lib.log import log, logError, debug
+from lib.errors import NoCreditError
+import app.logic.api_key
 
 from fastapi import APIRouter
 from fastapi.websockets import WebSocket
@@ -130,156 +132,161 @@ def translate(image:ImageTranslate):
         log('TOTAL: {0} ms'.format(int(time_elapsed * 1000)))
         return {'image_id': image_id}
     
-    start_time = time.time()
-    api_key=image.api_key
-    delete_only=image.delete_only
-    image_name=image.image_name
-    image_length=len(image.image64)
-    segments_file='trunk/server/api/image/segments_{0}_{1}.json'.format(image_name,image_length) # tiny risk of name collision
-    image_id = str(uuid.uuid4()) 
-    img_name = 'trunk/server/api/image/{0}.png'.format(image_id) 
-    times = {}
-    img = im.string_to_cv(image.image64)
-    o_img = im.string_to_cv(image.image64)
-    po_img = im.cv_to_pil(img) 
+    try:
+        start_time = time.time()
+        remaining_uses = app.logic.api_key.use_key(image.api_key)
+        delete_only=image.delete_only
+        image_name=image.image_name
+        image_length=len(image.image64)
+        segments_file='trunk/server/api/image/segments_{0}_{1}.json'.format(image_name,image_length) # tiny risk of name collision
+        image_id = str(uuid.uuid4()) 
+        img_name = 'trunk/server/api/image/{0}.png'.format(image_id) 
+        times = {}
+        img = im.string_to_cv(image.image64)
+        o_img = im.string_to_cv(image.image64)
+        po_img = im.cv_to_pil(img) 
+        
+        # INIT
+        start = time.time()
+        models = ocr.MODELS
+        times['Models initialization'] = time.time() - start
+        
+        # SEGMENTATION
+        start = time.time()
+        if os.path.exists(segments_file):
+            with open(segments_file,'r') as f:
+                txt = f.read()
+                segments = json.loads(txt)
+        else:
+            segments = models.get_text(img, models.KERASOCR, image.source_language, debug=False)
+            with open(segments_file,'w') as f:
+                f.write(json.dumps(segments)) 
+        times['Segmentation'] = time.time() - start   
+        debug('The model found {0} segments'.format(len(segments)))    
+
+        # LINES
+        start = time.time()
+        lines=[]    
+        segments=sorted(segments, key=lambda segment: (segment[1][0][1])+(segment[1][1][1])/2)
+        for segment in segments:        
+            _inline(lines, segment)
+        cache=[]
+        for line in lines:
+            cache.append(sorted(line, key=lambda segment:segment[1][0][0]))
+        
+        lines=[]
+        for line in cache:        
+            lines.append(line[0])   
+            for i in range(len(line)-1):
+                leftseg = lines[-1]
+                rightseg = line[i+1]
+                leftmost=leftseg[1]
+                rightmost=rightseg[1]
+                if abs(rightmost[0][0]-leftmost[2][0])<30:
+                    x0, y0 = leftmost[0]
+                    x1, y1 = leftmost[1] 
+                    x2, y2 = leftmost[2]
+                    x3, y3 = leftmost[3]                
+                    nx0, ny0 = rightmost[0]
+                    nx1, ny1 = rightmost[1] 
+                    nx2, ny2 = rightmost[2] 
+                    nx3, ny3 = rightmost[3] 
+                    new_segment = [lines[-1][0]+' '+line[i+1][0],[(min(x0,nx0),min(y0,ny0)),(min(x1,nx1),max(y1,ny1)),(max(x2,nx2),max(y2,ny2)),(max(x3,nx3),min(y3,ny3))]]
+                    lines.pop()
+                    lines.append(new_segment)
+                else:
+                    lines.pop()
+                    lines.append(leftseg)
+                    lines.append(rightseg)
+        times['Finding lines'] = time.time() - start
+        debug('There are {0} lines'.format(len(lines)))
     
-    # INIT
-    start = time.time()
-    models = ocr.MODELS
-    times['Models initialization'] = time.time() - start
+        # REMOVING TEXT
+        start = time.time()
+        dim = img.shape[0]*img.shape[1]
+        margin = min(3,int(0.00001*dim))
+        print('Dim {0} Margin: {1}'.format(dim, margin))
+        i=0
+        for segment in lines:          
+            box = segment[1]
+            try:
+                img = im.remove_text_from_box(img, box, margin=-margin) 
+            except Exception as e:
+                print('Error for i={0} {1}'.format(i, str(e))) 
+            i+=1
+        times['Removing text'] = time.time() - start
+
+        if delete_only:
+            return exit(img, image_id, img_name, times)  
+
+        # PREPPING
+        start = time.time()    
+        imgs = [] 
+        i=0
+        lock = threading.Lock()
+        for segment in lines:  
+            i+=1      
+            box = segment[1]
+            #im.add_rectangle_to_box(img, box)
+            cropped_img= im.crop_image(o_img, box, margin=0) 
+            imgs.append({'lock':lock,'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language,'translation_model':image.translation_model, 'accuracy':image.accuracy_threshold})
+        times['Cropping the lines'] = time.time() - start    
+
+        # RECO
+        start = time.time()
+        useMulti = True
+        if useMulti:        
+            wait_time=200 #google service and locks
+            compute_time=1000 #ocr time
+            nb_threads = int(os.cpu_count()*(1+wait_time/compute_time))
+            debug('{0} threads created'.format(nb_threads))
+            pool=multiprocessing.pool.ThreadPool(nb_threads)#multiprocessing.Pool(nb)
+            res = pool.map(_translate, imgs)
+            #for i in range(nb):
+                #thread = threading.Thread(target=_translate, args=[image_id, i + 1,ocr.MODELS, imgs[i], image.source_language, image.target_language, image.translation_model, image.accuracy_threshold])
+                #procs.append(thread)
+                #thread.start()
+            #for proc in procs:
+                #proc.get()#proc.join()
+        else:
+            res=[]
+            for one_img in imgs:
+                res.append(_translate(one_img))
+        debug(str(res))
+        times['Recognizing and translating text in lines'] = time.time() - start
+
+        # ADDING TEXT
+        start = time.time()
+        i=0
+        po_img=im.cv_to_pil(img)
+        for segment in lines:
+            box = segment[1]
+            try:            
+                translated_text = res[i] 
+                if translated_text is not None:
+                    color=None  
+                    try:           
+                        cropped_img= im.crop_image(o_img, box, margin=0)
+                        #pimg=im.cv_to_pil(cropped_img)
+                        #pimg.show()
+                        color = im.get_text_color(cropped_img)
+                    except Exception as e:
+                        print('Error in get_text_colour: '+str(e))
+                        color = im.get_text_color(cropped_img, True)                               
+                    po_img = im.add_text_in_box(po_img, translated_text, box, color)
+                    #im.add_rectangle_to_box(img, box)
+            except Exception as e:
+                print('Error for i={0} {1}'.format(i, str(e))) 
+            i+=1
+        times['Adding text'] = time.time() - start
+
+        # SAVING
+        return exit(po_img, image_id, img_name, times)
+    except NoCreditError as err: 
+        raise HTTPException(status_code=500, detail=err.description)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
     
-    # SEGMENTATION
-    start = time.time()
-    if os.path.exists(segments_file):
-        with open(segments_file,'r') as f:
-            txt = f.read()
-            segments = json.loads(txt)
-    else:
-        segments = models.get_text(img, models.KERASOCR, image.source_language, debug=False)
-        with open(segments_file,'w') as f:
-            f.write(json.dumps(segments)) 
-    times['Segmentation'] = time.time() - start   
-    debug('The model found {0} segments'.format(len(segments)))    
-
-    # LINES
-    start = time.time()
-    lines=[]    
-    segments=sorted(segments, key=lambda segment: (segment[1][0][1])+(segment[1][1][1])/2)
-    for segment in segments:        
-        _inline(lines, segment)
-    cache=[]
-    for line in lines:
-        cache.append(sorted(line, key=lambda segment:segment[1][0][0]))
-    
-    lines=[]
-    for line in cache:        
-        lines.append(line[0])   
-        for i in range(len(line)-1):
-            leftseg = lines[-1]
-            rightseg = line[i+1]
-            leftmost=leftseg[1]
-            rightmost=rightseg[1]
-            if abs(rightmost[0][0]-leftmost[2][0])<30:
-                x0, y0 = leftmost[0]
-                x1, y1 = leftmost[1] 
-                x2, y2 = leftmost[2]
-                x3, y3 = leftmost[3]                
-                nx0, ny0 = rightmost[0]
-                nx1, ny1 = rightmost[1] 
-                nx2, ny2 = rightmost[2] 
-                nx3, ny3 = rightmost[3] 
-                new_segment = [lines[-1][0]+' '+line[i+1][0],[(min(x0,nx0),min(y0,ny0)),(min(x1,nx1),max(y1,ny1)),(max(x2,nx2),max(y2,ny2)),(max(x3,nx3),min(y3,ny3))]]
-                lines.pop()
-                lines.append(new_segment)
-            else:
-                lines.pop()
-                lines.append(leftseg)
-                lines.append(rightseg)
-    times['Finding lines'] = time.time() - start
-    debug('There are {0} lines'.format(len(lines)))
-   
-    # REMOVING TEXT
-    start = time.time()
-    dim = img.shape[0]*img.shape[1]
-    margin = min(3,int(0.00001*dim))
-    print('Dim {0} Margin: {1}'.format(dim, margin))
-    i=0
-    for segment in lines:          
-        box = segment[1]
-        try:
-            img = im.remove_text_from_box(img, box, margin=-margin) 
-        except Exception as e:
-            print('Error for i={0} {1}'.format(i, str(e))) 
-        i+=1
-    times['Removing text'] = time.time() - start
-
-    if delete_only:
-        return exit(img, image_id, img_name, times)  
-
-    # PREPPING
-    start = time.time()    
-    imgs = [] 
-    i=0
-    lock = threading.Lock()
-    for segment in lines:  
-        i+=1      
-        box = segment[1]
-        #im.add_rectangle_to_box(img, box)
-        cropped_img= im.crop_image(o_img, box, margin=0) 
-        imgs.append({'lock':lock,'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language,'translation_model':image.translation_model, 'accuracy':image.accuracy_threshold})
-    times['Cropping the lines'] = time.time() - start    
-
-    # RECO
-    start = time.time()
-    useMulti = True
-    if useMulti:        
-        wait_time=200 #google service and locks
-        compute_time=1000 #ocr time
-        nb_threads = int(os.cpu_count()*(1+wait_time/compute_time))
-        debug('{0} threads created'.format(nb_threads))
-        pool=multiprocessing.pool.ThreadPool(nb_threads)#multiprocessing.Pool(nb)
-        res = pool.map(_translate, imgs)
-        #for i in range(nb):
-            #thread = threading.Thread(target=_translate, args=[image_id, i + 1,ocr.MODELS, imgs[i], image.source_language, image.target_language, image.translation_model, image.accuracy_threshold])
-            #procs.append(thread)
-            #thread.start()
-        #for proc in procs:
-            #proc.get()#proc.join()
-    else:
-        res=[]
-        for one_img in imgs:
-            res.append(_translate(one_img))
-    debug(str(res))
-    times['Recognizing and translating text in lines'] = time.time() - start
-
-    # ADDING TEXT
-    start = time.time()
-    i=0
-    po_img=im.cv_to_pil(img)
-    for segment in lines:
-        box = segment[1]
-        try:            
-            translated_text = res[i] 
-            if translated_text is not None:
-                color=None  
-                try:           
-                    cropped_img= im.crop_image(o_img, box, margin=0)
-                    #pimg=im.cv_to_pil(cropped_img)
-                    #pimg.show()
-                    color = im.get_text_color(cropped_img)
-                except Exception as e:
-                    print('Error in get_text_colour: '+str(e))
-                    color = im.get_text_color(cropped_img, True)                               
-                po_img = im.add_text_in_box(po_img, translated_text, box, color)
-                #im.add_rectangle_to_box(img, box)
-        except Exception as e:
-            print('Error for i={0} {1}'.format(i, str(e))) 
-        i+=1
-    times['Adding text'] = time.time() - start
-
-    # SAVING
-    return exit(po_img, image_id, img_name, times)
-
 def _translate(o):    
     try:
         index=o['index']

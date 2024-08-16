@@ -76,14 +76,34 @@ catch(e){
     throw 'Error: Network error'
 }
 
-    if (!res.ok){        
+    if (!res.ok){   
+        console.log('fetch result is not ok',res.status)
+        
+        
         let js=null
         try{
-            js=await res.json()                      
+            js=await res.json()  
+            console.log(js)                    
         }
         catch(e){}
-        if(js)throw 'Error: '+js.detail||'Internal Error'
+
+        if(js){
+            if (res.status ==422){
+                console.log(js.detail.length)
+                var err=''
+            for (const detail of js.detail){
+                             
+                err+=detail.loc[1]+' '+detail.msg+' | '
+            }
+            console.log(err)
+            throw 'Error: '+err
+            } 
+            else{   
+            throw 'Error: '+JSON.stringify(js.detail)||'Internal Error'
+            }
+        }
         throw 'Error: ' + res.statusText||'Internal Error'
+    
     }   
     let js=null
     try{

@@ -34,6 +34,7 @@ const Trial=()=>{
     };
 
     const launch=async()=>{
+      try{
       setLoading(true)
       let res=await server.translate(api,fileName,image64,sourceLanguage,targetLanguage,translationModel,accuracy,deleteOnly)
       const image_id = res.image_id
@@ -53,6 +54,11 @@ const Trial=()=>{
         }
       }
       poll(image_id)
+    }
+    catch(e){
+      setLoading(false)
+      setError(JSON.stringify(e))
+    }
     } 
     useEffect(()=>{setTranslated_image64(null)},[image64])   
     useEffect(()=>{
@@ -127,9 +133,10 @@ const Trial=()=>{
     {loading&&<span className="ms-1 spinner-border spinner-border-sm "  role="status" aria-hidden="true"></span>}
     </span>    
   </div>  
+  
   </div>
 
-
+  {error&&<div className="alert alert-danger mt-2">{error}</div>}
    
         <div className="my-2 row g-3">
           <div className="col-sm-6 ">            
@@ -139,7 +146,7 @@ const Trial=()=>{
       <img className='ms-0 img-responsive' style={{'width': '100%', 'height': '100%'}} src={translated_image64?'data:image/png;base64,'+translated_image64:null} />
       </div>
 {/* {data&&<div className="alert alert-success mt-3">Remaining uses: {data.remaining_uses}</div>} */}
-{error&&<div className="alert alert-danger mt-2">{error}</div>}
+
 </div>
 
 
