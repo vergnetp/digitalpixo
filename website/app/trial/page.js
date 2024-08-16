@@ -96,13 +96,13 @@ const Trial=()=>{
   <div className="my-0 row g-3">
     <label className="col-sm-3 col-form-label" >Source Language:</label>
     <div className="col-sm-3">
-    <select className="form-select" onChange={e=>setSourceLanguage(e.target.value)} >
+    <select className="form-select form-select-sm" onChange={e=>setSourceLanguage(e.target.value)} >
       {js.data.map(l=> <option selected={sourceLanguage==l.language} value={l.language}>{l.language}</option>)} 
 </select>
      </div>
   <label className="col-sm-3 col-form-label" >Target Language:</label>
     <div className="col-sm-3">
-    <select className="form-select" onChange={e=>setTargetLanguage(e.target.value)} >
+    <select className="form-select form-select-sm" onChange={e=>setTargetLanguage(e.target.value)} >
     {js.data.map(l=> {if((translationModel=='google' &&l.google)||(translationModel=='deepl' &&l.deepl)){return <option selected={targetLanguage==l.language} value={l.language}>{l.language}</option>}})} 
 </select>  </div>
   </div>
@@ -110,7 +110,7 @@ const Trial=()=>{
   <div className="my-0 row g-3">
     <label className="col-sm-3 col-form-label" >Translation Model:</label>
     <div className="col-sm-3">
-    <select className="form-select" onChange={e=>setTranslationModel(e.target.value)} >
+    <select className="form-select form-select-sm" onChange={e=>setTranslationModel(e.target.value)} >
   <option selected={translationModel=='google'} value='google'>Google</option>
   <option selected={translationModel=='deepl'} value='deepl'>DeepL</option>
 </select>   </div>
@@ -126,7 +126,7 @@ const Trial=()=>{
   <div className="my-0 row g-3">
     <label className="col-sm-3 col-form-label" >Your Api Key:</label>
     <div className="col-sm-6">
-    <input type="text" defaultValue={api} onBlur={e=>setApi(e.target.value)} className="form-control" placeholder="..."/>
+    <input type="text" defaultValue={api} onBlur={e=>setApi(e.target.value)} className="form-control form-control-sm" placeholder="..."/>
   </div>
   <div className="col-sm-3 pe-1">
     <span  type="submit" onClick={e=>{if(!loading)launch()}} className="btn-getstarted mb-3">Launch
