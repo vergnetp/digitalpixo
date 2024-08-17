@@ -1,7 +1,8 @@
 import helper from '../server'
 
-export const translate=async(api_key,image_name, image64, source_language=null, target_language=null,translation_model=null, accuracy=null,delete_only=null)=>{
-    let data={api_key:api_key,image_name:image_name, image64:image64}
+export const translate=async(api_key,image,image_name='unkown',  source_language=null, target_language=null,translation_model=null, accuracy=null,delete_only=null)=>{
+    let data={api_key:api_key, image:image}
+    if(image_name){data['image_name']=image_name}
     if (source_language){data['source_language']=source_language}
     if (target_language){data['target_language']=target_language}
     if (translation_model){data['translation_model']=translation_model}

@@ -32,7 +32,7 @@ const Register=()=>{
   </div>
     
 
-{error&&<div className="alert alert-danger mt-2">{error}</div>}
+{error&&<div className="alert alert-danger mt-2" dangerouslySetInnerHTML={{ __html: error}}/>}
 
 
 </div>

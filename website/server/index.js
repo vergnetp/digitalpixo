@@ -73,7 +73,7 @@ const helper=async (api, data=null, method='POST', useJson=true)=>{
     }
 }
 catch(e){  
-    throw 'Error: Network error'
+    throw 'Network Error'
 }
 
     if (!res.ok){   
@@ -90,19 +90,20 @@ catch(e){
         if(js){
             if (res.status ==422){
                 console.log(js.detail.length)
-                var err=''
+                var err='<ul style=margin-bottom:0px>'
             for (const detail of js.detail){
                              
-                err+=detail.loc[1]+' '+detail.msg+' | '
+                err+='<li>'+detail.loc[1]+' '+detail.msg+'</li>'
             }
+            err+='</ul>'
             console.log(err)
-            throw 'Error: '+err
+            throw err
             } 
             else{   
-            throw 'Error: '+JSON.stringify(js.detail)||'Internal Error'
+            throw js.detail+''||'Internal Error'
             }
         }
-        throw 'Error: ' + res.statusText||'Internal Error'
+        throw res.statusText||'Internal Error'
     
     }   
     let js=null

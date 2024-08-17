@@ -61,9 +61,9 @@ def get_translation(image_id: str, return_file: bool=False):
         return False
 
 class ImageTranslate(BaseModel):
-    api_key: str
-    image_name: str
-    image64: str
+    api_key: str    
+    image: str
+    image_name: str='unknown'
     source_language:str='English'
     target_language:str='English'
     translation_model:str='google'
@@ -137,13 +137,13 @@ def translate(image:ImageTranslate):
         remaining_uses = app.logic.api_key.use_key(image.api_key)
         delete_only=image.delete_only
         image_name=image.image_name
-        image_length=len(image.image64)
+        image_length=len(image.image)
         segments_file='trunk/server/api/image/segments_{0}_{1}.json'.format(image_name,image_length) # tiny risk of name collision
         image_id = str(uuid.uuid4()) 
         img_name = 'trunk/server/api/image/{0}.png'.format(image_id) 
         times = {}
-        img = im.string_to_cv(image.image64)
-        o_img = im.string_to_cv(image.image64)
+        img = im.string_to_cv(image.image)
+        o_img = im.string_to_cv(image.image)
         po_img = im.cv_to_pil(img) 
         
         # INIT
@@ -202,14 +202,22 @@ def translate(image:ImageTranslate):
         debug('There are {0} lines'.format(len(lines)))
     
         # REMOVING TEXT
-        start = time.time()
-        dim = img.shape[0]*img.shape[1]
-        margin = min(3,int(0.00001*dim))
-        print('Dim {0} Margin: {1}'.format(dim, margin))
+        start = time.time()        
         i=0
         for segment in lines:          
             box = segment[1]
             try:
+                dim = int((box[1][1]-box[0][1])*(box[2][0]-box[0][0]))
+                if dim<20000:
+                    margin=-2
+                elif dim <40000:
+                    margin =-1
+                elif dim<80000:
+                    margin =0
+                elif dim <120000:
+                    margin=1
+                margin=1
+                print('Dim {0} Margin: {1}'.format(dim, margin))
                 img = im.remove_text_from_box(img, box, margin=-margin) 
             except Exception as e:
                 print('Error for i={0} {1}'.format(i, str(e))) 
@@ -285,6 +293,7 @@ def translate(image:ImageTranslate):
     except NoCreditError as err: 
         raise HTTPException(status_code=500, detail=err.description)
     except Exception as e:
+        print(e)
         raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
     
 def _translate(o):    
@@ -334,63 +343,3 @@ def _translate(o):
         print(index)
         print(e)
         pass       
-
-@router.get("/image/translate_draft",tags=["image"])
-def translate_draft(image64: str='', source_language: str='en',target_language: str='en', translation_model: str='google', accuracy_threshold: float=0.72, return_file: bool=True):
-    def hash(box):
-        x0, y0 = box[0]
-        x1, y1 = box[1] 
-        x2, y2 = box[2]
-        x3, y3 = box[3]
-        return "{0}|{1}|{2}|{3}|{4}|{5}|{6}|{7}".format(x0,y0,x1,y1,x2,y2,x3,y3)
-    ocr_time = 0
-    trans_time = 0
-    img_time = 0
-    start_time = dt.datetime.now()
-    if image64=='':        
-        img=im.read('trunk/server/api/image/test.jpg') 
-    else:
-        img = im.string_to_cv(image64)
-    start = time.time()
-    log('Tensorflow should be initialized. Will now start the heavy work with KERASOCR')
-    segments = ocr.MODELS.get_text(img, ocr.MODELS.KERASOCR, source_language, debug=False)
-    segment_time = (time.time() - start)    
-    threads = []    
-    def process_segment(box, img):
-        global cache
-        cropped_img= im.crop_image(img, box, margin=3)                 
-        original_text = ocr.MODELS.get_best_first_segment_text(cropped_img, accuracy_threshold)           
-        if original_text is not None:
-            translated_text = trans.translate_text(original_text, target_language=target_language, model=translation_model)
-            cache[hash(box)] = translated_text
-    for segment in segments:
-        box = segment[1]               
-        t = threading.Thread(target=process_segment, args=[box, img])
-        threads.append(t)
-        t.start()
-        #process_segment(box, img, img_time, ocr_time,trans_time)
-    for t in threads:
-        t.join()
-    
-    for segment in segments:
-        
-        box = segment[1]
-        
-        img = im.remove_text_from_box(img, box, margin=3) 
-        translated_text = cache.get(hash(box), None) 
-        if translated_text is not None:
-            img = im.add_text_in_box(img, translated_text, box)        
-    img_name = 'trunk/server/api/image/{0}.jpg'.format(uuid.uuid4())
-    im.save_image(img, img_name)    
-    time_elapsed = dt.datetime.now() - start_time
-    log('Total run time: {0}'.format(time_elapsed))
-    log('Segment run time: {0}'.format(segment_time))
-    log('OCR run time: {0}'.format(ocr_time))
-    log('Image processing time: {0}'.format(img_time))
-    log('Translation run time: {0}'.format(trans_time))
-    if return_file:
-        return FileResponse(img_name)
-    else:
-        st = im.cv_to_string(img)
-        return st
-

@@ -3,7 +3,7 @@ import { useState , useEffect} from 'react'
 import * as server from '../../server'
 import { useFunction } from '../../server'
 import {FileUploader} from '../../lib/drag/FileUploader'
-import {SmartSelect} from '../../smart'
+import { SmartError} from '../../smart'
 import * as utils from '../../utils'
 import js from '../../../config/languages.json'
 
@@ -36,7 +36,7 @@ const Trial=()=>{
     const launch=async()=>{
       try{
       setLoading(true)
-      let res=await server.translate(api,fileName,image64,sourceLanguage,targetLanguage,translationModel,accuracy,deleteOnly)
+      let res=await server.translate(api,image64,fileName,sourceLanguage,targetLanguage,translationModel,accuracy,deleteOnly)
       const image_id = res.image_id
       const poll=async id=>{
         console.log('polling '+id)
@@ -133,11 +133,10 @@ const Trial=()=>{
     {loading&&<span className="ms-1 spinner-border spinner-border-sm "  role="status" aria-hidden="true"></span>}
     </span>    
   </div>  
-  
-  </div>
-
-  {error&&<div className="alert alert-danger mt-2">{error}</div>}
    
+  </div>
+  <SmartError error={error}/>
+  
         <div className="my-2 row g-3">
           <div className="col-sm-6 ">            
       <img className='me-0 img-responsive' src={image64} style={{'width': '100%', 'height': '100%'}}/>

@@ -57,7 +57,7 @@ export const Services=props=>(
             </div>
             <h4>
               <a href="" className="stretched-link">
-                Video
+                Video (Upcoming)
               </a>
             </h4>
             <p>
@@ -76,7 +76,7 @@ export const Services=props=>(
             </div>
             <h4>
               <a href="" className="stretched-link">
-                Audio
+                Audio (Upcoming)
               </a>
             </h4>
             <p>
