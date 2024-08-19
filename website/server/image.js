@@ -1,5 +1,11 @@
 import helper from '../server'
 
+export const upload=async(file)=>{
+    let data = {uploaded_file:file, api_key:'hello'}
+    console.log('todel', data)
+    const res= helper('upload', data,'POST',false,true)
+    return res
+}
 export const translate=async(api_key,image,image_name='unkown',  source_language=null, target_language=null,translation_model=null, accuracy=null,delete_only=null)=>{
     let data={api_key:api_key, image:image}
     if(image_name){data['image_name']=image_name}

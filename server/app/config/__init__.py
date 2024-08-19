@@ -142,7 +142,7 @@ def get_config():
     stripe.config.initialize(stripe.config.Stripe_Config(config.stripe_mode))
     if not _shown:
         logger.debug("Config: {0}".format(config.__dict__))
-        _shown = True
+        _shown = True    
     return config
 
 def get_admin_token():

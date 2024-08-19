@@ -1,8 +1,9 @@
 from typing import Union
 from fastapi.responses import FileResponse
 from fastapi import Request, HTTPException
+from fastapi import  UploadFile, File
 from pydantic import BaseModel
-import uuid
+import uuid, shutil
 import json
 import datetime as dt
 import time, threading, os, multiprocessing
@@ -54,7 +55,8 @@ def get_translation(image_id: str, return_file: bool=False):
         else:
             global _nb
             img=im.read(img_name)
-            thread.start()
+            im.cv_to_pil(img).show()
+            #thread.start()
             st = im.cv_to_string(img)
             return st
     else:
@@ -62,7 +64,8 @@ def get_translation(image_id: str, return_file: bool=False):
 
 class ImageTranslate(BaseModel):
     api_key: str    
-    image: str
+    image: str=None
+    #uploaded_file: UploadFile = File(...)
     image_name: str='unknown'
     source_language:str='English'
     target_language:str='English'
@@ -119,10 +122,28 @@ def _inline(lines, segment):
     else:
         lines.append([segment])
 
+class Test(BaseModel):
+    api_key:str=None
+    uploaded_file: UploadFile = File(...)
+
+@router.post('/upload')
+def upload_file(data:Test):
+    uuid = str(uuid.uuid4())
+    ext = data.uploaded_file.filename.split('.')[1]
+    path = 'trunk/server/resources/files/temp/{0}.{1}'.format(uuid, ext)    
+    with open(path, 'w+b') as file:
+        shutil.copyfileobj(data.uploaded_file.file, file)
+    return {
+        'api_key': data.api_key,
+        'uuid': uuid,
+        'path': path
+    }
+
 @router.post("/image/translate",tags=["image"])
 def translate(image:ImageTranslate):
-    def exit(img,image_id, img_name, times):
-        im.save_pil(img, img_name)
+    def exit(pimg,image_id, img_name, times):
+        print(pimg)
+        im.save_pil(pimg, img_name)
         time_elapsed = time.time() - start_time
         tot = 0
         for key in times.keys():
@@ -134,7 +155,8 @@ def translate(image:ImageTranslate):
     
     try:
         start_time = time.time()
-        remaining_uses = app.logic.api_key.use_key(image.api_key)
+        if image.api_key != 'me':
+            remaining_uses = app.logic.api_key.use_key(image.api_key)
         delete_only=image.delete_only
         image_name=image.image_name
         image_length=len(image.image)
@@ -142,7 +164,7 @@ def translate(image:ImageTranslate):
         image_id = str(uuid.uuid4()) 
         img_name = 'trunk/server/api/image/{0}.png'.format(image_id) 
         times = {}
-        img = im.string_to_cv(image.image)
+        img = im.string_to_cv(image.image)        
         o_img = im.string_to_cv(image.image)
         po_img = im.cv_to_pil(img) 
         
@@ -162,8 +184,10 @@ def translate(image:ImageTranslate):
             with open(segments_file,'w') as f:
                 f.write(json.dumps(segments)) 
         times['Segmentation'] = time.time() - start   
-        debug('The model found {0} segments'.format(len(segments)))    
+        debug('The model found {0} segments'.format(len(segments)))
 
+                                          
+        
         # LINES
         start = time.time()
         lines=[]    
@@ -206,6 +230,7 @@ def translate(image:ImageTranslate):
         i=0
         for segment in lines:          
             box = segment[1]
+            #im.add_rectangle_to_box(img,box)
             try:
                 dim = int((box[1][1]-box[0][1])*(box[2][0]-box[0][0]))
                 if dim<20000:
@@ -218,14 +243,14 @@ def translate(image:ImageTranslate):
                     margin=1
                 margin=1
                 print('Dim {0} Margin: {1}'.format(dim, margin))
-                img = im.remove_text_from_box(img, box, margin=-margin) 
+                #img = im.remove_text_from_box(img, box, margin=-margin) 
             except Exception as e:
                 print('Error for i={0} {1}'.format(i, str(e))) 
             i+=1
         times['Removing text'] = time.time() - start
 
-        if delete_only:
-            return exit(img, image_id, img_name, times)  
+        
+          
 
         # PREPPING
         start = time.time()    
@@ -235,11 +260,11 @@ def translate(image:ImageTranslate):
         for segment in lines:  
             i+=1      
             box = segment[1]
-            #im.add_rectangle_to_box(img, box)
-            cropped_img= im.crop_image(o_img, box, margin=0) 
+            im.add_rectangle_to_box(img, box,(0,255,0),-10)
+            cropped_img= im.crop_image(o_img, box, margin=-10) 
             imgs.append({'lock':lock,'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language,'translation_model':image.translation_model, 'accuracy':image.accuracy_threshold})
         times['Cropping the lines'] = time.time() - start    
-
+        #return exit(im.cv_to_pil(img),image_id,img_name,times)
         # RECO
         start = time.time()
         useMulti = True
@@ -263,6 +288,20 @@ def translate(image:ImageTranslate):
         debug(str(res))
         times['Recognizing and translating text in lines'] = time.time() - start
 
+
+        # REMOVING TEXT
+        i=0
+        for segment in lines:
+            box = segment[1]
+            translated_text = res[i] 
+            i+=1
+            if translated_text is not None:
+                #im.add_rectangle_to_box(img,box,(0,255,0),-20)
+                img = im.remove_text_from_box(img, box, margin=0)
+        if delete_only:
+            im.show(img)
+            return exit(im.cv_to_pil(img), image_id, img_name, times) 
+        
         # ADDING TEXT
         start = time.time()
         i=0
@@ -280,7 +319,8 @@ def translate(image:ImageTranslate):
                         color = im.get_text_color(cropped_img)
                     except Exception as e:
                         print('Error in get_text_colour: '+str(e))
-                        color = im.get_text_color(cropped_img, True)                               
+                        color = im.get_text_color(cropped_img, True)  
+                                               
                     po_img = im.add_text_in_box(po_img, translated_text, box, color)
                     #im.add_rectangle_to_box(img, box)
             except Exception as e:

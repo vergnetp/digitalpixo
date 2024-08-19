@@ -5,14 +5,6 @@ from PIL import Image, ImageDraw, ImageFont
 import lib.utils as utils
 import lib.log as logger
 
-def read(img_path):
-    img = cv2.imread(img_path)
-    return img
-
-def show(img):
-    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    pimg=Image.fromarray(img_rgb)
-    pimg.show()
 
 def get_text_color(img, debug=False):
     o_img=cv_to_pil(img).convert('RGB')
@@ -77,21 +69,33 @@ def get_text_color(img, debug=False):
         #pimg.show()
     return text_color
 
+def read(img_path):
+    img = cv2.imread(img_path)
+    return img
+
+def show(img):
+    pimg=cv_to_pil(img)
+    pimg.show()
+
 def cv_to_pil(img):
     img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     pimg=Image.fromarray(img_rgb)
     return pimg
 
-def save_pil(pil, name):
-    pil.save(name)
+def save_pil(pimg, name):
+    pimg.save(name)
+    
+def pil_to_cv(pimg):
+    img = np.array(pimg.convert('RGB'))[:, :, ::-1].copy()
+    return img
 
 def save_image(img, name):
     if len(img) == 0:
         print('{0} is empty!'.format(name))
-    img_rgb = img#cv2.cvtColor(img, cv2.COLOR_BGR2RGB)    
+    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)    
     cv2.imwrite(name,img_rgb,[cv2.IMWRITE_JPEG_QUALITY, 100])
 
-def cv_to_string(img):
+def cv_to_string(img):    
     st = base64.b64encode(cv2.imencode('.png', img)[1]).decode()
     return st
 
@@ -224,12 +228,13 @@ def add_text_in_box(pimg, text, box, color=None):
     draw.text((int(x1),int(y1+y0)/2), text, fill=color, anchor='lm', font=font) 
     return pimg
 
-def add_rectangle_to_box(img, box, rgb=(0,255,0)):
+def add_rectangle_to_box(img, box, rgb=(0,255,0),margin=0):
     x0, y0 = box[0]
     x1, y1 = box[1] 
     x2, y2 = box[2]
     x3, y3 = box[3] 
-    cv2.rectangle(img, (int(x1),int(y1)), (int(x3),int(y3)), rgb,1)
+    m=margin
+    cv2.rectangle(img, (int(x0+m),int(y0+m)), (int(x2-m),int(y2-m)), rgb,2)
 
 def test():
     img = read(r'C:\Users\vergn\Desktop\DigitalPixo\trunk\server\api\image\Olga.jpg') 

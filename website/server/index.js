@@ -49,8 +49,11 @@ const buildURI = (baseUrl, params) => {
     return `${baseUrl}?${queryString}`;
   };
 
-const helper=async (api, data=null, method='POST', useJson=true)=>{    
-        let domain = get_server_domain()        
+const helper=async (api, data=null, method='POST', useJson=true,useForm=false)=>{ 
+    console.log('hi') 
+    
+        let domain = get_server_domain()
+        console.log(domain)        
         let res=null
         try{
         if (useJson){
@@ -59,8 +62,18 @@ const helper=async (api, data=null, method='POST', useJson=true)=>{
         body: data && JSON.stringify(data),       
             headers: {'Content-Type': 'application/json'},         
       });      
-    }
+    }    
     else{
+        if(useForm){
+            console.log('useForm')
+            res = await fetch(domain + api, {
+                method: method,
+                form: data/*todo*/,       
+                    headers: {'Content-Type': ' multipart/form-data;boundary="boundary"'},         
+              });
+            console.log('useForm end', res)
+        }
+        else{
         let uri=null
         try{
          uri=buildURI(domain+api, data)
@@ -70,6 +83,7 @@ const helper=async (api, data=null, method='POST', useJson=true)=>{
             console.log('uri error', e)
         }
         res = await fetch(uri,{method:method}) 
+    }
     }
 }
 catch(e){  

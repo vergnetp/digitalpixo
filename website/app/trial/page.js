@@ -13,6 +13,7 @@ const Trial=()=>{
     const [error,setError]=useState(null)
     const [fileName,setFileName]=useState(null)
     const [image64,setImage64]=useState(null)
+    const [file,setFile]=useState(null)
     const [translated_image64,setTranslated_image64]=useState(null)
     const [sourceLanguage,setSourceLanguage]=useState('English')
     const [targetLanguage, setTargetLanguage]=useState('English')
@@ -36,6 +37,9 @@ const Trial=()=>{
     const launch=async()=>{
       try{
       setLoading(true)
+      setError(null)
+      //let ret=await server.upload(file)
+      //console.log(ret)
       let res=await server.translate(api,image64,fileName,sourceLanguage,targetLanguage,translationModel,accuracy,deleteOnly)
       const image_id = res.image_id
       const poll=async id=>{
@@ -81,7 +85,7 @@ const Trial=()=>{
     <div className="col-sm-3"></div>
 <div className="col-sm-6">
 
-<FileUploader onDrop={ files=>{ convertToBase64(files[0])}}  />
+<FileUploader onDrop={ files=>{ setFile(files[0]);convertToBase64(files[0])}}  />
 
 
   <div className="my-0 row g-3">

@@ -4,8 +4,11 @@ import tensorflow as tf
 tf.get_logger().setLevel('ERROR')
 import keras_ocr 
 import pytesseract
+from google.cloud import vision
+import cv2
 from paddleocr import PaddleOCR
 import lib.utils as utils
+import lib.secrets as secrets
 import lib.log as logger
 
  
@@ -132,8 +135,24 @@ class MODELS():
             except Exception as e:
                 print('Error in tesseract: {0}'.format(str(e)))
                 print(str(img)) 
-        if model==MODELS.GOOGLEOCR:
-            return []
+        if model==MODELS.GOOGLEOCR:            
+            os.environ['GOOGLE_APPLICATION_CREDENTIALS'] = secrets.get_google_credentials_path()            
+            client = vision.ImageAnnotatorClient()
+            is_success, im_buf_arr = cv2.imencode(".jpg", img)
+            content = im_buf_arr.tobytes()
+            image = vision.Image(content=content)
+            response = client.text_detection(image=image)
+            texts = response.text_annotations   
+            [['predicted text',coord,conf]] 
+            cache = []         
+            for text in texts:
+                text = text.description
+                conf = 0.9
+                coord=[[],[],[],[]]
+                verts = text.bounding_poly.vertices
+                coord = [[verts[0].x, verts[0].y], [verts[3].x, verts[3].y], [verts[2].x, verts[2].y], [verts[1].x, verts[1].y]]
+                cache.append([text,coord,conf,text.locale])
+            return cache
         return []
 
     @staticmethod

@@ -1,4 +1,8 @@
 #todo: retrieve that from env variables or some kind of safe
+import lib.utils as utils
+
+def get_google_credentials_path():
+    return utils.build_path(utils.get_file_parent_folder(__file__), 'google.json')
 
 def get_google_translate_key():
     # Google Translate (to translate text): https://cloud.google.com/translate/docs/reference/rest

@@ -6,7 +6,11 @@ import app.config as config
 from lib.errors import Error, TrackError
 from app.logic.errors import log_error
 
-store = config.get_store()  
+_store = None
+def get_store():
+    global _store
+    if _store is None:
+        _store = config.get_store()  
  
 def _stripe_order_to_dic(checkout):
     order={
@@ -55,7 +59,7 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
         try: 
             logger.debug('START')
             logger.log('Creating an order of {0} "{1}"'.format(quantity, price_nickname))
-            global store
+            store = get_store()
             logger.debug('Store created')        
             if config.test_error():
                 raise Exception('TEST: Cannot log')
@@ -125,7 +129,7 @@ def finalize_order(order_id, process_order=None):
                     log_error(err)
 
     try:
-        global store
+        store = get_store()
         if config.test_error():
             raise Exception('TEST: Cannot log') 
         try: 
@@ -179,7 +183,7 @@ def create_trial(price_nickname, customer_id=None, customer_email=None, process_
             'customer_email': customer_email,
             'total_amount': 0         
         }
-        global store
+        store = get_store()
         price = store.get_price_by_nickname(price_nickname)
         product_id = price.get('product')
         order['product_id'] = product_id
