@@ -55,8 +55,8 @@ def get_translation(image_id: str, return_file: bool=False):
         else:
             global _nb
             img=im.read(img_name)
-            im.cv_to_pil(img).show()
-            #thread.start()
+            #im.cv_to_pil(img).show()
+            thread.start()
             st = im.cv_to_string(img)
             return st
     else:
@@ -175,17 +175,27 @@ def translate(image:ImageTranslate):
         
         # SEGMENTATION
         start = time.time()
-        if os.path.exists(segments_file):
+        if os.path.exists(segments_file) and False:
             with open(segments_file,'r') as f:
                 txt = f.read()
                 segments = json.loads(txt)
         else:
-            segments = models.get_text(img, models.KERASOCR, image.source_language, debug=False)
-            with open(segments_file,'w') as f:
+            model = models.GOOGLEOCR
+            segments = models.get_text(img, model, image.source_language, debug=False)
+            if model == models.GOOGLEOCR:
+                segments=segments[1::]
+            with open(segments_file,'w') as f:                
                 f.write(json.dumps(segments)) 
-        times['Segmentation'] = time.time() - start   
+        times['Segmentation'] = time.time() - start  
+        
         debug('The model found {0} segments'.format(len(segments)))
 
+        if False:
+            for segment in segments:
+                box = segment[1]
+                print(segment)
+                im.add_rectangle_to_box(img, box)
+            return exit(im.cv_to_pil(img),image_id,img_name,times)
                                           
         
         # LINES
@@ -225,6 +235,13 @@ def translate(image:ImageTranslate):
         times['Finding lines'] = time.time() - start
         debug('There are {0} lines'.format(len(lines)))
     
+        if False:
+            for segment in lines:
+                box = segment[1]
+                print(segment)
+                im.add_rectangle_to_box(img, box)
+            return exit(im.cv_to_pil(img),image_id,img_name,times)
+    
         # REMOVING TEXT
         start = time.time()        
         i=0
@@ -259,9 +276,8 @@ def translate(image:ImageTranslate):
         lock = threading.Lock()
         for segment in lines:  
             i+=1      
-            box = segment[1]
-            im.add_rectangle_to_box(img, box,(0,255,0),-10)
-            cropped_img= im.crop_image(o_img, box, margin=-10) 
+            box = segment[1]            
+            cropped_img= im.crop_image(o_img, box, margin=-2) 
             imgs.append({'lock':lock,'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language,'translation_model':image.translation_model, 'accuracy':image.accuracy_threshold})
         times['Cropping the lines'] = time.time() - start    
         #return exit(im.cv_to_pil(img),image_id,img_name,times)
@@ -283,8 +299,10 @@ def translate(image:ImageTranslate):
                 #proc.get()#proc.join()
         else:
             res=[]
-            for one_img in imgs:
-                res.append(_translate(one_img))
+            #for one_img in imgs:
+            #    res.append(_translate(one_img))
+            for segment in segments:
+                res.append(trans.translate_text(segment[0], target_language=image.target_language, model=image.translation_model))
         debug(str(res))
         times['Recognizing and translating text in lines'] = time.time() - start
 
@@ -293,13 +311,19 @@ def translate(image:ImageTranslate):
         i=0
         for segment in lines:
             box = segment[1]
+            if i<len(lines)-1:
+                box2= lines[i+1][1]
+                margin=-min(6,max(0,int((box2[0][1]-box[1][1])/2)-1))
+            else:
+                margin=-1               
+            print('Margin: {0}'.format(margin))
             translated_text = res[i] 
             i+=1
             if translated_text is not None:
-                #im.add_rectangle_to_box(img,box,(0,255,0),-20)
-                img = im.remove_text_from_box(img, box, margin=0)
+                #im.add_rectangle_to_box(img,box,(0,255,0),0)
+                img = im.remove_text_from_box(img, box, margin_x=-4, margin_y=margin)
         if delete_only:
-            im.show(img)
+            #im.show(img)
             return exit(im.cv_to_pil(img), image_id, img_name, times) 
         
         # ADDING TEXT
@@ -365,9 +389,9 @@ def _translate(o):
         lock.release()
         lock_time+=time.time()-start
        
-        
+        print(original_text)
         start = time.time()  
-        if original_text is not None:           
+        if original_text is not None and original_text !='':           
             try:
                 translated_text = trans.translate_text(original_text, target_language=target_language, model=translation_model)
                 trans_time += (time.time() - start) 
@@ -377,7 +401,8 @@ def _translate(o):
                 print('Error translating: {0}'.format(str(e)))
                 return None           
         else:
-            debug('Thread {4} | {5} | ocr time: {0} translation time: {1} lock:{2} total:{3}'.format(int(ocr_time*1000), int(trans_time*1000),int(lock_time*1000), int((time.time()-total_start)*1000), index, original_text))
+            debug('NOK - Thread {4} | {5} | ocr time: {0} translation time: {1} lock:{2} total:{3}'.format(int(ocr_time*1000), int(trans_time*1000),int(lock_time*1000), int((time.time()-total_start)*1000), index, original_text))
+            #im.cv_to_pil(img).show()
             return None      
     except Exception as e:
         print(index)

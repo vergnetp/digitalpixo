@@ -18,6 +18,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
         params = {
             'q': text,
             'target': abr,
+            'format':'text',
             'key': GoogleTranslateKey
         }
         res = requests.get(url, params=params)

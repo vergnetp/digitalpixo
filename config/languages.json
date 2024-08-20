@@ -36,7 +36,7 @@
         {"language":"Esperanto","paddleocr":"","tesseract":"epo","google":"eo","deepl":""},
         {"language":"Estonian","paddleocr":"et","tesseract":"est","google":"et","deepl":"ET"},
         {"language":"Finnish","paddleocr":"","tesseract":"fin","google":"fi","deepl":"FI"},
-        {"language":"french","paddleocr":"fr","tesseract":"fra","google":"fr","deepl":"FR"},
+        {"language":"French","paddleocr":"fr","tesseract":"fra","google":"fr","deepl":"FR"},
         {"language":"Galician","paddleocr":"","tesseract":"glg","google":"gl","deepl":""},
         {"language":"Georgian","paddleocr":"","tesseract":"kat","google":"ka","deepl":""},
         {"language":"Georgian-Old","paddleocr":"","tesseract":"kat_old","google":"","deepl":""},

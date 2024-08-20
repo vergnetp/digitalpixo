@@ -9,7 +9,7 @@ export const CallAction=props=>(
         <div className="col-xl-9 text-center text-xl-start">
           <h3>Try it for free</h3>
           <p>
-            You can try the video and text document translation services for free. What are you waiting for?
+            You can try the image and text document translation services for free. What are you waiting for?
           </p>
         </div>
         <div className="col-xl-3 cta-btn-container text-center">

@@ -194,16 +194,18 @@ def pre_process(img):
     cv2.adaptiveThreshold(cv2.medianBlur(img, 3), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 2)
     return img
 
-def remove_text_from_box(img, box, margin=1):
+def remove_text_from_box(img, box, margin_x=0, margin_y=0):
     x0, y0 = box[0]
     x1, y1 = box[1] 
     x2, y2 = box[2]
     x3, y3 = box[3] 
-    m=margin    
-    pts=np.array([[x0+m,y0+m],[x1+m,y1-m],[x2-m,y2-m],[x3-m,y3+m]],dtype="int32") 
+    mx=margin_x   
+    #pts=np.array([[x0+m,y0+m],[x1+m,y1-m],[x2-m,y2-m],[x3-m,y3+m]],dtype="int32") 
+    my =margin_y
+    pts=np.array([[x0+mx,y0+my],[x1+mx,y1-my],[x2-mx,y2-my],[x3-mx,y3+my]],dtype="int32") 
     mask = np.zeros(img.shape[:2], dtype="uint8")        
     cv2.fillPoly(mask, [pts],255)                 
-    img = cv2.inpaint(img, mask, margin, cv2.INPAINT_NS)
+    img = cv2.inpaint(img, mask, 3, cv2.INPAINT_NS)
     return img
 
 def crop_image(img, box, margin=0):

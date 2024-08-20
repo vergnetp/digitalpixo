@@ -64,7 +64,7 @@ class MODELS():
         where conf is a double e.g. 0.999, the confidence estiame of the text prediction 
         and coord is an array of 4 points (topleft,bottomleft,bottomright,topright)
         e.g. [[452.38, 61.95], [579.79, 61.95], [579.79, 93.51], [452.38, 93.51]]
-        '''
+        '''        
         details = utils.get_language_details(lang) #{"language":"English","paddleocr":"en","tesseract":"eng","google":"en","deepl":"EN-US"}#utils.get_language_details(lang) 
         if model==MODELS.PADDLEOCR:
             try:
@@ -135,23 +135,22 @@ class MODELS():
             except Exception as e:
                 print('Error in tesseract: {0}'.format(str(e)))
                 print(str(img)) 
-        if model==MODELS.GOOGLEOCR:            
+        if model==MODELS.GOOGLEOCR:               
             os.environ['GOOGLE_APPLICATION_CREDENTIALS'] = secrets.get_google_credentials_path()            
             client = vision.ImageAnnotatorClient()
             is_success, im_buf_arr = cv2.imencode(".jpg", img)
             content = im_buf_arr.tobytes()
             image = vision.Image(content=content)
             response = client.text_detection(image=image)
-            texts = response.text_annotations   
-            [['predicted text',coord,conf]] 
+            segments = response.text_annotations 
+            lang = segments[0].locale           
             cache = []         
-            for text in texts:
-                text = text.description
-                conf = 0.9
-                coord=[[],[],[],[]]
-                verts = text.bounding_poly.vertices
+            for segment in segments:
+                text = segment.description
+                conf = 0.9                
+                verts = segment.bounding_poly.vertices
                 coord = [[verts[0].x, verts[0].y], [verts[3].x, verts[3].y], [verts[2].x, verts[2].y], [verts[1].x, verts[1].y]]
-                cache.append([text,coord,conf,text.locale])
+                cache.append([text,coord,conf,segment.locale])
             return cache
         return []
 
@@ -175,7 +174,7 @@ class MODELS():
         Returns:
             [str]: the text or None
         """    
-        models = [MODELS.PYTESSERACT,MODELS.PADDLEOCR]    
+        models = [MODELS.GOOGLEOCR]    
         best = None
         best_conf = 0
         for model in models:

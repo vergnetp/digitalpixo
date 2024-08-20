@@ -54,7 +54,7 @@ const Trial=()=>{
           setTranslated_image64(ret)
         }
         else{
-          setTimeout(poll, 2000, id)
+          setTimeout(poll, 1000, id)
         }
       }
       poll(image_id)
@@ -98,32 +98,33 @@ const Trial=()=>{
   </div>
 
   <div className="my-0 row g-3">
-    <label className="col-sm-3 col-form-label" >Source Language:</label>
+  <label className="col-sm-3 col-form-label" >Translation Model:</label>
     <div className="col-sm-3">
-    <select className="form-select form-select-sm" onChange={e=>setSourceLanguage(e.target.value)} >
-      {js.data.map(l=> <option selected={sourceLanguage==l.language} value={l.language}>{l.language}</option>)} 
-</select>
-     </div>
+    <select className="form-select form-select-sm" onChange={e=>setTranslationModel(e.target.value)} >
+  <option selected={translationModel=='google'} value='google'>Google</option>
+  <option selected={translationModel=='deepl'} value='deepl'>DeepL</option>
+</select>   </div>
   <label className="col-sm-3 col-form-label" >Target Language:</label>
     <div className="col-sm-3">
     <select className="form-select form-select-sm" onChange={e=>setTargetLanguage(e.target.value)} >
     {js.data.map(l=> {if((translationModel=='google' &&l.google)||(translationModel=='deepl' &&l.deepl)){return <option selected={targetLanguage==l.language} value={l.language}>{l.language}</option>}})} 
 </select>  </div>
   </div>
-
+{false&&(
   <div className="my-0 row g-3">
-    <label className="col-sm-3 col-form-label" >Translation Model:</label>
+  <label className="col-sm-3 col-form-label" >Source Language:</label>
     <div className="col-sm-3">
-    <select className="form-select form-select-sm" onChange={e=>setTranslationModel(e.target.value)} >
-  <option selected={translationModel=='google'} value='google'>Google</option>
-  <option selected={translationModel=='deepl'} value='deepl'>DeepL</option>
-</select>   </div>
+    <select className="form-select form-select-sm" onChange={e=>setSourceLanguage(e.target.value)} >
+      {js.data.map(l=> <option selected={sourceLanguage==l.language} value={l.language}>{l.language}</option>)} 
+</select>
+     </div>
+ 
   <label className="col-sm-3 col-form-label" >Accuracy ({utils.formatAmount(accuracy*100,0)}%):</label>
     <div className="col-sm-3">
     <input type="range" className="form-range" min="0" max="1" step="0.01" defaultValue={accuracy} onChange={e=>setAccuracy(e.target.value)} />
   </div>
   </div>
-
+)}
 
   
 
