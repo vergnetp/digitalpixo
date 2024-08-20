@@ -15,15 +15,23 @@ RUN \
   else echo "Lockfile not found." && exit 1; \
   fi
 
+FROM base AS config
+WORKDIR /code
+COPY ./config /code/trunk/config
+
 # Rebuild the source code only when needed
 FROM base AS builder
-WORKDIR /code/trunk/website
+WORKDIR /code/trunk/webiste
+COPY --from=config /code/trunk/config /code/trunk/config
 COPY --from=deps /code/trunk/website/node_modules ./node_modules
 COPY --from=deps /code/trunk/website/package.json /code/trunk/website/package-lock.json ./
 COPY /website/app ./app
+COPY /website/lib ./lib
 COPY /website/public ./public
 COPY /website/server ./server
+COPY /website/smart ./smart
 COPY /website/styles ./styles
+COPY /website/utils ./utils
 COPY /website/next.config.js ./next.config.js
 
 # Next.js collects completely anonymous telemetry data about general usage.
@@ -45,9 +53,7 @@ RUN \
   else echo "Cannot build." && exit 1; \
   fi
 
-FROM base AS config
-WORKDIR /code
-COPY ./config /code/trunk/config
+
 
 # Production image, copy all the files and run next
 FROM base AS runner
