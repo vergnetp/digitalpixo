@@ -3,14 +3,14 @@ import Link from 'next/link'
 export const Menu=props=>(
     <header id="header" className="header d-flex align-items-center fixed-top">
     <div className="container-fluid container-xl position-relative d-flex align-items-center">
-      <a href="#hero" className="logo d-flex align-items-center me-auto">
+      <a href="/" className="logo d-flex align-items-center me-auto">
         <img src="logo-black.png" alt="" />
         <h1 className="sitename">DigitalPixo</h1>
       </a>
       <nav id="navmenu" className="navmenu">
         <ul>
           <li>
-            <Link href="/#hero" className="active">
+            <Link href="/" className="active">
               Home
             </Link>
           </li>         
@@ -75,8 +75,8 @@ export const Menu=props=>(
         </ul>
         <i className="mobile-nav-toggle d-xl-none bi bi-list" />
       </nav>
-      <a className="btn-getstarted" href="/register">
-        Get Started
+      <a className="btn-getstarted ms-1" href="/register">
+        Try
       </a>
     </div>
   </header>

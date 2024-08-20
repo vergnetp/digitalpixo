@@ -80,7 +80,7 @@ export const Services=props=>(
               </a>
             </h4>
             <p>
-              Translate your audio documents
+            Translate your audio documents and choose the voice
             </p>
           </div>
         </div>

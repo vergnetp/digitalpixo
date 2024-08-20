@@ -18,8 +18,8 @@ const Register=()=>{
     <div className="col-sm-3"></div>
 <div className="col-sm-6">
 <div className="row">
-    <label className="col-sm-2 col-form-label" >Email:</label>
-    <div className="col-sm-7">
+    <label className="col-sm-2 col-form-label mb-2" >Email:</label>
+    <div className="col-sm-7 mb-2">
     <input type="text"  onBlur={e=>setEmail(e.target.value)} className="form-control" placeholder="..."/>
   </div>
   <div className="col-sm-3 pe-2">
