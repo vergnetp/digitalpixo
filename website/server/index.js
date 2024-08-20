@@ -158,7 +158,7 @@ export const createSession=async(quantity, product_name)=>{
 
 export const getSession=async(order_id)=>{
     let data={order_id:order_id}
-    const res= helper('payment/finalize_order', data)
+    const res= helper('payment/finalize_order', data,'GET')
     return res
 }
 

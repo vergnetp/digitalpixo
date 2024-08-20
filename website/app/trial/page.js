@@ -81,7 +81,7 @@ const Trial=()=>{
 
 
 
-    <div className="mt-0 mb-3 row g-3 small">
+    <div className="mt-0 mb-3 row g-3 p-3 small">
     <div className="col-sm-3"></div>
 <div className="col-sm-6">
 
