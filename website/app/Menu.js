@@ -75,7 +75,7 @@ export const Menu=props=>(
         </ul>
         <i className="mobile-nav-toggle d-xl-none bi bi-list" />
       </nav>
-      <a className="btn-getstarted ms-1" href="/register">
+      <a className="btn-getstarted " href="/register">
         Try
       </a>
     </div>

@@ -62,10 +62,10 @@ export const Footer=props=>{
           <h4>Useful Links</h4>
           <ul>
             <li>
-              <i className="bi bi-chevron-right" /> <a href="#">Home</a>
+              <i className="bi bi-chevron-right" /> <a href="/">Home</a>
             </li>          
             <li>
-              <i className="bi bi-chevron-right" /> <a href="#services">Services</a>
+              <i className="bi bi-chevron-right" /> <a href="/#services">Services</a>
             </li>
             <li>
               <i className="bi bi-chevron-right" />{" "}
