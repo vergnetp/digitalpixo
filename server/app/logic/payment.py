@@ -10,7 +10,8 @@ _store = None
 def get_store():
     global _store
     if _store is None:
-        _store = config.get_store()  
+        _store = config.get_store() 
+    return _store 
  
 def _stripe_order_to_dic(checkout):
     order={
