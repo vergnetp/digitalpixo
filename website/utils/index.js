@@ -1,0 +1,58 @@
+export * from './numbers'
+import { useEffect } from 'react'
+
+/**
+ * Usage: const Client=()=>{const me=useRef(null);utils.useOnClickOutside(me,()=>alert(4))  return (div|ref={me}|div)}
+ * See https://stackoverflow.com/questions/32553158/detect-click-outside-react-component?page=2&tab=scoredesc#tab-top (ruucm answer)
+ * @param {any} ref the div your are targeting
+ * @param {Function} handler the function to handle the click outside target - default to ()=>{}
+ */
+export function useOnClickOutside(ref, handler=()=>{}) {
+  useEffect(() => {
+    const listener = (event) => {
+       
+      const targetEl = ref.current
+      if (targetEl&&event.clientX) {
+      
+        const clickedX = event.clientX
+        const clickedY = event.clientY
+        const rect = targetEl.getBoundingClientRect()
+        const targetElTop = rect.top
+        const targetElBottom = rect.top + rect.height
+        const targetElLeft = rect.left
+        const targetElRight = rect.left + rect.width
+        console.log('coordinates',rect,clickedX,clickedY)
+        if (
+          // check X Coordinate
+          targetElLeft < clickedX &&
+          clickedX < targetElRight &&
+          // check Y Coordinate
+          targetElTop < clickedY &&
+          clickedY < targetElBottom
+        ) {        
+          return
+        }       
+        // trigger event when the clickedX,Y is outside of the targetEl
+        handler(event)
+      }
+    }
+
+    document.addEventListener('mousedown', listener)
+    document.addEventListener('touchstart', listener)
+
+    return () => {
+      document.removeEventListener('mousedown', listener)
+      document.removeEventListener('touchstart', listener)
+    }
+  }, [ref, handler])
+}
+
+/**
+ * Deep Clone an object
+ * @param {object} data any object
+ * @returns a new object with the same data as the original
+ */
+export function clone(data) {
+    return structuredClone(data);
+    //return JSON.parse(JSON.stringify(data))
+  }
