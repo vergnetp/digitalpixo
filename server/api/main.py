@@ -26,7 +26,7 @@ origins = [
     "http://localhost:1000",
     "http://localhost:3000",
     "https://uat.digitalpixo.com",
-    "http://digitalpixo.com",
+    "https://digitalpixo.com",
 ]
 
 app.add_middleware(
