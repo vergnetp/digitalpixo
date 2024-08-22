@@ -1,6 +1,10 @@
 'use client'
 import Link from 'next/link'
-import { CopyBlock, dracula, tomorrowNightBlue,shadesOfPurple } from 'react-code-blocks';
+import { Light as SyntaxHighlighter } from 'react-syntax-highlighter';
+import js from 'react-syntax-highlighter/dist/esm/languages/hljs/javascript';
+import docco from 'react-syntax-highlighter/dist/esm/styles/hljs/docco';
+
+SyntaxHighlighter.registerLanguage('javascript', js);
 
 const Parameter=({name, type, isRequired=false, children})=>(
     <li className="list-group-item"><div><span><strong>{name}</strong></span><span className='ms-3 text-muted'>{type}</span>{isRequired&&<span className='ms-3 text-secondary'><strong>Required</strong></span>}</div>{children}</li>
@@ -18,8 +22,8 @@ const ApiParams=({end_point,method='POST',descriptions})=>(
     
 )
 
-const ApiDoc=({end_point,method='POST',descriptions})=>{
-    let body=descriptions.map(des=>`            "${des.name}": "${des.type}"`)
+const ApiDoc=({end_point,method='POST',responses=[],descriptions})=>{    
+    let body=descriptions.map(des=>{let quote=typeof des.example === 'string'?'"':'';return `            "${des.name}": ${quote}${des.example===false?des.example:(des.example||des.type)}${quote}`})
     body=body.join(',\n')
     var code=`fetch("https://api.digitalpixo.com/${end_point}", {
         headers: {
@@ -30,19 +34,25 @@ const ApiDoc=({end_point,method='POST',descriptions})=>{
 ${body}
         })
     })`
+   
     return(
     <div className="row g-3">
     <div className="my-3 col-sm-6">
     <ApiParams end_point={end_point} descriptions={descriptions}/>  
       </div>
-      <div className="my-3 col-sm-6">
-      <CopyBlock 
-          text={code}
-          language={'javascript'}
-          theme={shadesOfPurple}
-          showLineNumbers={true}
-          wrapLines
-        />
+      <div className="my-3 col-sm-1"></div>
+      <div className="my-3 col-sm-5">
+      <SyntaxHighlighter language="javascript" style={docco} wrapLongLines={true}>
+      {code}
+    </SyntaxHighlighter>
+    {responses.map(response=>
+    <SyntaxHighlighter language="javascript" style={docco} wrapLongLines={true}>        
+{
+`Response:
+${JSON.stringify(response)}`
+}     
+    </SyntaxHighlighter>
+    )}
       </div>
     </div> 
 )
@@ -70,12 +80,12 @@ Please be aware that the uploaded document is automatically removed from the ser
 
 
   
-<ApiDoc end_point='image/translate' descriptions={[
-    {name:'api_key',type:'string',isRequired:true,description:'Your api key'},
-    {name:'image',type:'string',isRequired:true,description:`The base 64 string representation of the image`},
-    {name:'target_language',type:'string',isRequired:false,description:`The language to translate to. Defaults to "English"`},
-    {name:'translation_model',type:'string',isRequired:false,description:`Which translation platform to use. Either "google" or "deepl". Defaults to "google".`},
-    {name:'delete_only',type:'bool',isRequired:false,description:`Wether to delete the text only or also translate it. Defaults to false.`},
+<ApiDoc end_point='image/translate' responses={[{image_id:'saa44-dfs5'}]} descriptions={[
+    {name:'api_key',type:'string',isRequired:true,description:'Your api key',example:'hi4h2u-jk4nji'},
+    {name:'image',type:'string',isRequired:true,description:`The base 64 string representation of the image`,example:'data:image/jpeg;base64,iVBORw0KGgoA...SUVORK5CYII='},
+    {name:'target_language',type:'string',isRequired:false,description:`The language to translate to. Defaults to "English"`,example:'German'},
+    {name:'translation_model',type:'string',isRequired:false,description:`Which translation platform to use. Either "google" or "deepl". Defaults to "google".`,example:'deepl'},
+    {name:'delete_only',type:'bool',isRequired:false,description:`Wether to delete the text only or also translate it. Defaults to false.`,example:true},
     ]}/>  
   
 
@@ -83,22 +93,11 @@ Please be aware that the uploaded document is automatically removed from the ser
 
 
 
-    <h5 className="my-3">Step 2: check the document status and wait for translation to complete</h5>
+
+    <h5 className="my-3"> Step 2: Check the status and process the result</h5> 
     <div className="my-3">
-Retrieve the current status of a document translation process.
-</div>
-<div className="my-3">
 Please note that the seconds_remaining parameter is just an estimate and can be unreliable. We recommend polling the document status, either in regular intervals or with exponential back-off. Translation time depends on the document size and server load, but should be in the order of seconds for small documents and 1-2 minutes for larger documents once translation has started.
 </div>
-<ApiDoc end_point='image/translate' descriptions={[
-    {name:'api_key',type:'string',isRequired:true,description:'Your api key'},
-    {name:'image',type:'string',isRequired:true,description:`The base 64 string representation of the image`},
-    {name:'target_language',type:'string',isRequired:true,description:`The language to translate to.`},
-    {name:'translation_model',type:'string',isRequired:false,description:`Which translation platform to use. Either "google" or "deepl". Defaults to "google".`},
-    ]}/>  
-
-
-    <h5 className="my-3"> Step 3: download the translated document</h5> 
     <div className="my-3">
 Once the status of the document translation process is done, the result can be downloaded.
 </div>
@@ -107,9 +106,9 @@ For privacy reasons the translated document is automatically removed from the se
 </div>
 
 
-<ApiDoc end_point='image/get_translation' descriptions={[
-    {name:'image_id',type:'string',isRequired:true,description:'The image id returned from Step 1'},
-    {name:'return_file',type:'bool',isRequired:false,description:`Wether to return the file or the content (string 64 representation of an image). Default to false.`}
+<ApiDoc end_point='image/get_translation' responses={[{status:'in progress'},{status:'done',result:'data:image/jpeg;base64,iV...SUVORK5CYII=',age:2547899},{status:'in progress'}]} descriptions={[
+    {name:'image_id',type:'string',isRequired:true,description:'The image id returned from Step 1',example:'saa44-dfs5'},
+    {name:'return_file',type:'bool',isRequired:false,description:`Wether to return the file or the content (string 64 representation of an image). Default to false.`,example:false}
     ]}/>  
   
 

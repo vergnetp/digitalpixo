@@ -115,7 +115,9 @@ def decode_base64(data, altchars=b'+/'):
 def fix_base64_padding(b64_string):
     """Fix padding for Base64 string."""
     b64_string=re.sub("/^data:image\/[a-zA-Z]+;base64,/", "",b64_string)
-    b64_string=b64_string.replace('data:image/jpeg;base64,','')    
+    b64_string=b64_string.replace('data:image/jpeg;base64,','') 
+    b64_string=b64_string.replace('data:image/jpg;base64,','') 
+    b64_string=b64_string.replace('data:image/png;base64,','')    
     res = b64_string + '=' * (-len(b64_string) % 4)
     return res
 
