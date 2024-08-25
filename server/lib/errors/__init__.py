@@ -101,3 +101,17 @@ class NoCreditError(Error):
         lineno = sys._getframe().f_back.f_lineno
         funcname = code.co_name       
         self.location = '{0} {1} line {2}'.format(filename, funcname, lineno) 
+
+class NoApiKeyError(Error):
+    """
+    Means the Api Key does not exist and the service cannot be provided
+
+    It inherit from Error
+    """    
+    def __init__(self, description=None, action=None):
+        super().__init__(error=None, description=description, action=action)                
+        code = sys._getframe().f_back.f_code
+        filename = code.co_filename
+        lineno = sys._getframe().f_back.f_lineno
+        funcname = code.co_name       
+        self.location = '{0} {1} line {2}'.format(filename, funcname, lineno) 

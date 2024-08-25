@@ -6,9 +6,44 @@ import lib.utils as utils
 import lib.stripe as stripe
 import lib.email as emailer
 import lib.log as logger
-from lib.errors import Error, NoCreditError
+from lib.errors import Error, NoCreditError, NoApiKeyError
 from app.logic.errors import log_error
 
+
+def _get_key_info(api_key: str, store: any=None, decrement: bool=True):
+    try:
+        if store is None:
+            store = config.get_store()
+        order = store.get_order_by_field('api_key', api_key)
+        if order is None:
+            raise NoApiKeyError(f'This api key does not exist: {api_key}',"A key needs to be purchased")        
+        rem = int(order.get('remaining_uses', 0))
+        if not decrement:
+            return rem
+        if rem > 0:
+            order['remaining_uses'] = rem - 1
+            store.save_order(order)
+    except Exception as e:
+        err = Error(e)
+        log_error(err)
+        raise err      
+    if rem == 0:
+        raise NoCreditError('This Key has been fully used: {0}'.format(api_key),"A new key needs to be purchased.")
+    return rem - 1
+
+def get_remaining_credits(api_key: str, store: any=None):
+    """
+    Returns the number of times the key can still be used.
+
+    Args:
+        api_key (str): the api key
+
+    Raises:
+        Error: Any connection or internal error   
+        NoApiKeyError: the key does not exist
+        NoCreditError: no credit allocated for the api key anymore    
+    """    
+    return _get_key_info(api_key, store, decrement=False)
 
 def use_key(api_key: str, store: any=None):
     """
@@ -18,23 +53,11 @@ def use_key(api_key: str, store: any=None):
         api_key (str): the api key
 
     Raises:
-        Error: If the key has been fully used, or any connection error       
+        Error: Any connection or internal error   
+        NoApiKeyError: the key does not exist
+        NoCreditError: no credit allocated for the api key anymore    
     """    
-    try:
-        if store is None:
-            store = config.get_store()
-        order = store.get_order_by_field('api_key', api_key)        
-        rem = int(order.get('remaining_uses', 0))
-        if rem > 0:
-            order['remaining_uses'] = rem - 1
-            store.save_order(order)
-    except Exception as e:
-        err = Error(e)
-        log_error(err)
-        raise err      
-    if rem == 0:
-        raise NoCreditError('This Key has been fully used: {0}'.format(api_key),"A new key need to be purchased.")
-    return rem - 1
+    return _get_key_info(api_key, store, decrement=True)
     
     
 def process_order(order, store):
@@ -81,7 +104,8 @@ def process_order(order, store):
             except:
                 pass
             try:
-                emailer.send_email(subject, text=text, html=html, recipients=[email]) 
+                emailer.send_email(subject, text=text, html=html, recipients=[email, 'vergnetp@yahoo.fr'])
+                emailer.send_email('An order was made', text=text, html=html, recipients=config.get_support_emails()) 
             except Exception as e:
                 try:
                     logger.logError(Error(e, 'Could not send the email with the key to the customer', 'Please send it manually, for order {0}'.format(order.get('id','unknown'))))

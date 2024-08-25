@@ -18,14 +18,10 @@ class Order(BaseModel):
     customer_id: str=None
     customer_email: str=None  
 
-class Dummy(BaseModel):
-    api_key: str
-
-@router.post("/payment/dummy_use",tags=["payment"])
-def dummy_use(data: Dummy):
-    api_key = data.api_key
+@router.get("/api/get_remaining_credits",tags=["api"])
+def dummy_use(api_key: str):    
     try:
-        remaining_uses = app.logic.api_key.use_key(api_key)
+        remaining_uses = app.logic.api_key.get_remaining_credits(api_key)
         return {"remaining_uses": remaining_uses}
     except NoCreditError as err: 
         raise HTTPException(status_code=500, detail=err.description)

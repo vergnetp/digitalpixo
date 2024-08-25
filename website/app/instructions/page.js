@@ -72,6 +72,19 @@ const Instructions=()=>(
     The list of <Link href='#Languages'>available translation languages</Link> depends on the translation model you chose.
     </div>
 
+
+    <h4 className="my-3" id="Credits">Remaining Translations</h4> 
+    <div className="my-3">
+    You can check how much translations are left with your api key.
+</div>
+
+
+  
+<ApiDoc end_point='api/get_remaining_credits' responses={[{response:{remaining_uses: 98}}]} descriptions={[
+    {name:'api_key',type:'string',isRequired:true,description:'Your api key.',example:'hi4h2u-jk4nji'}   
+]}/>  
+
+
     <h4 className="my-3" id="OneCall">One Call Only</h4> 
     <div className="my-3">
     This send the document to the server and wait until the translated document is returned. 

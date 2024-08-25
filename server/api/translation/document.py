@@ -35,7 +35,7 @@ def translate(file:UploadFile = File(),api_key:str=Form(),target_language:str=Fo
     output_path = 'trunk/server/resources/files/temp/{0}.{1}'.format(my_id, ext)    
     with open(input_path, 'w+b') as f:
         shutil.copyfileobj(file.file, f)
-    if True:
+    if False:
         project_id = 'robinchess-3bfb1'
         abr = details.get('google', None)
         os.environ['GOOGLE_APPLICATION_CREDENTIALS'] = secrets.get_google_credentials_path()
