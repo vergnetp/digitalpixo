@@ -8,7 +8,8 @@ import lib.utils as utils
 
 from fastapi import FastAPI
 
-import api.image.process as process
+import api.translation.image as image
+import api.translation.document as document
 import api.payment.order as order
 import api.email.contact as emailer
 import api.admin.general as admin
@@ -37,7 +38,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(process.router)
+app.include_router(image.router)
+app.include_router(document.router)
 app.include_router(order.router)
 app.include_router(emailer.router)
 app.include_router(admin.router)

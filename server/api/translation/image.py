@@ -1,3 +1,4 @@
+import multiprocessing.pool
 from typing import Union
 from fastapi.responses import FileResponse
 from fastapi import Request, HTTPException
@@ -7,6 +8,7 @@ import uuid, shutil
 import json
 import datetime as dt
 import time, threading, os, multiprocessing
+import multiprocessing.pool
 from concurrent.futures import ThreadPoolExecutor
 import cv2, PIL
 import numpy as np

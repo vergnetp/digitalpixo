@@ -7,6 +7,7 @@ import uuid, shutil
 import json
 import datetime as dt
 import time, threading, os, multiprocessing
+import multiprocessing.pool
 from concurrent.futures import ThreadPoolExecutor
 import cv2, PIL
 import numpy as np
