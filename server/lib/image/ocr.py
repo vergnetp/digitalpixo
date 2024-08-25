@@ -1,12 +1,7 @@
 import os, json
-os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
-import tensorflow as tf
-tf.get_logger().setLevel('ERROR')
-import keras_ocr 
-import pytesseract
 from google.cloud import vision
 import cv2
-from paddleocr import PaddleOCR
+
 import lib.utils as utils
 import lib.secrets as secrets
 import lib.log as logger
@@ -32,6 +27,7 @@ class MODELS():
     @staticmethod
     def init_kerasocr():        
         if MODELS.__cache[MODELS.KERASOCR] is None:
+            import keras_ocr 
             print('Need to init ocr models (kerasocr)')
             os.environ[MODELS.KERASOCR] = "tensorflow"            
             pipeline = keras_ocr.pipeline.Pipeline()            
@@ -41,6 +37,7 @@ class MODELS():
     @staticmethod
     def init_pytesseract():
         if MODELS.__cache[MODELS.PYTESSERACT] is None: 
+            import pytesseract
             tesseract_exe = '/usr/bin/tesseract'
             if not os.path.exists(tesseract_exe):
                 tesseract_path = utils.build_path(utils.get_repo(), 'server', 'resources', 'libs', 'Tesseract-OCR')  
@@ -51,8 +48,9 @@ class MODELS():
         return MODELS.__cache[MODELS.PYTESSERACT]
 
     @staticmethod
-    def init_paddleocr(lang='en'):
-        #if MODELS.__cache[MODELS.PADDLEOCR] is None:            
+    def init_paddleocr(lang='en'):        
+        #if MODELS.__cache[MODELS.PADDLEOCR] is None:  
+        from paddleocr import PaddleOCR          
         MODELS.__cache[MODELS.PADDLEOCR]=PaddleOCR(use_angle_cls=True, lang=lang,show_log = False) # this is quick, and like that no need to re-init with change in lang
         return MODELS.__cache[MODELS.PADDLEOCR]
 
@@ -143,6 +141,8 @@ class MODELS():
             image = vision.Image(content=content)
             response = client.text_detection(image=image)
             segments = response.text_annotations 
+            if len(segments)==0:
+                return []
             lang = segments[0].locale           
             cache = []         
             for segment in segments:

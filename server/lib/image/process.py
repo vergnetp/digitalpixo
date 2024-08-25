@@ -97,6 +97,7 @@ def save_image(img, name):
 
 def cv_to_string(img):    
     st = base64.b64encode(cv2.imencode('.png', img)[1]).decode()
+    st = 'data:image/png;base64,{0}'.format(st) + '=' * (-len(st) % 4)
     return st
 
 def decode_base64(data, altchars=b'+/'):
@@ -151,6 +152,39 @@ def get_background_color(pil_img):
     (r3,g3,b3)=img.getpixel((img.size[0]-1,img.size[1]-1))
     (r4,g4,b4)=img.getpixel((img.size[0]-1,0))
     return (int((r1+r2+r3+r4)/4), int((g1+g2+g3+g4)/4), int((b1+b2+b3+b4)/4))
+
+def split(img, nb=2):
+    """
+    Split an image in nb horizontal parts.
+    NB. Use the merge function to reverse.
+
+    Args:
+        img (array of pixels): An array of pixels
+        nb (int): The number of parts. Defaults to 2
+
+    Returns:
+        List(array of pixels): A list of images
+    """    
+    height = img.shape[0]
+    half = height // nb
+    res = []
+    for i in range(nb):
+        res.append(img[(i)*half:(i+1)*half,:])
+    return res
+
+def merge(splits=[]):
+    """
+    Add horizontal parts of an image back together (probably created with the split function)
+
+    Args:
+        splits (list, optional): List of images. Defaults to [].
+
+    Returns:
+        array of pixels: An image (array of pixels)
+    """    
+    for split in splits:      
+        img = np.concatenate(img, split, axis=0)
+    return img
 
 def load_font(name, size=1):
     path = utils.lib.utils.path.build_relative_path('fonts','ofl','lato','Lato-Regular.ttf')    

@@ -46,12 +46,13 @@ const Trial=()=>{
         console.log('polling '+id)
         let ret=null
         try{
-          ret=await server.get_translation(id)         
+          ret=await server.get_translation(id)
+          console.log(ret)         
         }
         catch(e){console.log('err',e)}
-        if(ret){
+        if(ret.status=='done'){
           setLoading(false)          
-          setTranslated_image64(ret)
+          setTranslated_image64(ret.result)
         }
         else{
           setTimeout(poll, 1000, id)
@@ -147,7 +148,7 @@ const Trial=()=>{
       <img className='me-0 img-responsive' src={image64} style={{'width': '100%', 'height': '100%'}}/>
       </div>
       <div className="col-sm-6 ">
-      <img className='ms-0 img-responsive' style={{'width': '100%', 'height': '100%'}} src={translated_image64?'data:image/png;base64,'+translated_image64:null} />
+      <img className='ms-0 img-responsive' style={{'width': '100%', 'height': '100%'}} src={translated_image64?translated_image64:null} />
       </div>
 {/* {data&&<div className="alert alert-success mt-3">Remaining uses: {data.remaining_uses}</div>} */}
 

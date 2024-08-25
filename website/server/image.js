@@ -14,7 +14,7 @@ export const translate=async(api_key,image,image_name='unkown',  source_language
     if (translation_model){data['translation_model']=translation_model}
     if (accuracy){data['accuracy_threshold']=accuracy}
     if (delete_only){data['delete_only']=delete_only}
-    const res= helper('image/translate', data)
+    const res= helper('image/request_translation', data)
     return res
 }
 export const get_translation=async(image_id)=>{

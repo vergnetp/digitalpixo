@@ -1,7 +1,7 @@
 from typing import Union
 from fastapi.responses import FileResponse
 from fastapi import Request, HTTPException
-from fastapi import  UploadFile, File
+from fastapi import  UploadFile, File, Form
 from pydantic import BaseModel
 import uuid, shutil
 import json
@@ -32,35 +32,29 @@ async def websocket(websocket: WebSocket):
         data = await websocket.receive_text()
         await websocket.send_text(f"Message text was: {data}")
 
-@router.get("/image/grayscale",tags=["image"])
-def grayscale(image64: str=''):      
-    img = im.read('trunk/server/api/image/Olga.jpg')   
-    if image64!='':
-        img = im.string_to_cv(image64) 
-    res_img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    st = im.cv_to_string(res_img)
-    return st
 
 _nb = 9
 @router.post("/image/get_translation",tags=["image"])
 def get_translation(image_id: str, return_file: bool=False):
     def _delete(img_name):
         os.remove(img_name)
-    img_name = 'trunk/server/api/image/{0}.png'.format(image_id)
+    temp_folder = 'trunk/server/resources/files/temp'
+    img_name = '{0}/{1}.png'.format(temp_folder, image_id)
     thread = threading.Thread(target=_delete, args=[img_name])
     if os.path.exists(img_name):
         if return_file:
+            res =  FileResponse(img_name)
             thread.start()
-            return FileResponse(img_name)
+            return res
         else:
             global _nb
             img=im.read(img_name)
             #im.cv_to_pil(img).show()
             thread.start()
             st = im.cv_to_string(img)
-            return st
+            return {'status':'done','result':st}
     else:
-        return False
+        return {'status':'in progress'}
 
 class ImageTranslate(BaseModel):
     api_key: str    
@@ -72,22 +66,7 @@ class ImageTranslate(BaseModel):
     translation_model:str='google'
     accuracy_threshold: float=0.72
     delete_only: bool=False
-
-def _split(img, nb):
-    height = img.shape[0]
-    half = height // nb
-    res = []
-    for i in range(nb):
-        res.append(img[(i)*half:(i+1)*half,:])
-    return res
-
-def _merge(img_id, nb):
-    img_name = 'trunk/server/api/image/{0}'.format(img_id)
-    img_name += '_{0}.jpg'
-    img = im.read(img_name.format(1))
-    for i in range(nb-1):        
-        img = np.concatenate((img, im.read(img_name.format(i+2))), axis=0)
-    return img
+    return_file: bool=False
 
 def _inline(lines, segment):
     if len(lines) ==0:
@@ -126,21 +105,80 @@ class Test(BaseModel):
     api_key:str=None
     uploaded_file: UploadFile = File(...)
 
-@router.post('/upload')
-def upload_file(data:Test):
-    uuid = str(uuid.uuid4())
-    ext = data.uploaded_file.filename.split('.')[1]
-    path = 'trunk/server/resources/files/temp/{0}.{1}'.format(uuid, ext)    
-    with open(path, 'w+b') as file:
-        shutil.copyfileobj(data.uploaded_file.file, file)
-    return {
-        'api_key': data.api_key,
-        'uuid': uuid,
-        'path': path
-    }
+@router.post('/document/get_translation')
+def document_get_translation(document_id:str):
+    def _delete(img_name):
+        os.remove(img_name)
+    temp_folder = 'trunk/server/resources/files/temp'
+    img_name = '{0}/{1}.png'.format(temp_folder, document_id)
+    thread = threading.Thread(target=_delete, args=[img_name])
+    if os.path.exists(img_name):        
+        return FileResponse(img_name)       
+    else:
+        return {'status':'in progress'}
+
+@router.post('/document/request_translation')
+def document_request_translation(file:UploadFile = File(),api_key:str=Form(),target_language:str=Form(),translation_model:str=Form()):
+    my_id = 'test'# _prepare_translate(api_key)
+    ext = file.filename.split('.')[1]
+    path = 'trunk/server/resources/files/temp/{0}.{1}'.format(my_id, ext)    
+    with open(path, 'w+b') as f:
+        shutil.copyfileobj(file.file, f)
+    f=open(path,'rb')
+    import requests
+    import lib.secrets as secrets
+    form={'target_lang':(None,'DE'),'file':(file.filename,file.file,'text/plain')}
+    #print(json.dumps(form))
+    try:
+        import deepl
+        translator=deepl.Translator(secrets.get_deepL_key())
+        translator.translate_document_from_filepath(
+        path,
+        'trunk/server/resources/files/temp/pff.pdf',
+        target_lang="FR",
+        formality="less"
+    )
+        ret=translator.translate_document_upload(f,target_lang='FR',filename='res.pdf')
+        #ret = requests.post('https://api.deepl.com/v2/document',data=form,headers={'Authorization':'DeepL-Auth-Key {0}'.format(secrets.get_deepL_key())})
+        print(ret)
+        return ret.json()
+    except Exception as e:
+        print('error')
+        return {'err':str(e)}
+
+def _prepare_translate(api_key):
+    if api_key != 'me':
+        remaining_uses = app.logic.api_key.use_key(api_key)
+    image_id = str(uuid.uuid4())
+    return image_id
+
+@router.post("/image/request_translation",tags=["image"])
+def request_translation(image:ImageTranslate):
+    try:
+        image_id = _prepare_translate(image.api_key)
+        thread=threading.Thread(target=_full_translate,args=[image_id, image])
+        thread.start()
+        return {'image_id': image_id}
+    except NoCreditError as err: 
+        raise HTTPException(status_code=500, detail=err.description)
+    except Exception as e:
+        print(e)
+        raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
 
 @router.post("/image/translate",tags=["image"])
 def translate(image:ImageTranslate):
+    try:
+        image_id = _prepare_translate(image.api_key)
+        res = _full_translate(image_id, image)
+        translation = get_translation(image_id,image.return_file)
+        return translation
+    except NoCreditError as err: 
+        raise HTTPException(status_code=500, detail=err.description)
+    except Exception as e:
+        print(e)
+        raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
+
+def _full_translate(image_id:str,image:ImageTranslate):
     def exit(pimg,image_id, img_name, times):
         print(pimg)
         im.save_pil(pimg, img_name)
@@ -154,15 +192,16 @@ def translate(image:ImageTranslate):
         return {'image_id': image_id}
     
     try:
-        start_time = time.time()
-        if image.api_key != 'me':
-            remaining_uses = app.logic.api_key.use_key(image.api_key)
+        start_time = time.time()       
         delete_only=image.delete_only
         image_name=image.image_name
         image_length=len(image.image)
-        segments_file='trunk/server/api/image/segments_{0}_{1}.json'.format(image_name,image_length) # tiny risk of name collision
-        image_id = str(uuid.uuid4()) 
-        img_name = 'trunk/server/api/image/{0}.png'.format(image_id) 
+        segments_folder = 'trunk/server/resources/files/segments'
+        if not os.path.exists(segments_folder):
+            os.mkdir(segments_folder)
+        temp_folder = 'trunk/server/resources/files/temp'        
+        segments_file='{0}/_{1}_{2}.json'.format(segments_folder, image_name,image_length) # tiny risk of name collision
+        img_name = '{0}/{1}.png'.format(temp_folder, image_id) 
         times = {}
         img = im.string_to_cv(image.image)        
         o_img = im.string_to_cv(image.image)
@@ -181,9 +220,12 @@ def translate(image:ImageTranslate):
                 segments = json.loads(txt)
         else:
             model = models.GOOGLEOCR
+            print('1')
             segments = models.get_text(img, model, image.source_language, debug=False)
-            if model == models.GOOGLEOCR:
+            print('2')
+            if model == models.GOOGLEOCR and len(segments)>0:
                 segments=segments[1::]
+                print('3')
             with open(segments_file,'w') as f:                
                 f.write(json.dumps(segments)) 
         times['Segmentation'] = time.time() - start  
