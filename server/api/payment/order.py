@@ -6,7 +6,7 @@ import lib.log as logger
 import app.logic.payment
 import app.logic.api_key
 import app.admin
-from lib.errors import NoCreditError
+from lib.errors import NoCreditError, NoApiKeyError
 
 from fastapi import APIRouter
 
@@ -18,11 +18,15 @@ class Order(BaseModel):
     customer_id: str=None
     customer_email: str=None  
 
+
 @router.get("/api/get_remaining_credits",tags=["api"])
 def dummy_use(api_key: str):    
     try:
-        remaining_uses = app.logic.api_key.get_remaining_credits(api_key)
-        return {"remaining_uses": remaining_uses}
+        remaining_credits = app.logic.api_key.get_remaining_credits(api_key)
+        return {"remaining_credits": remaining_credits}
+    except NoApiKeyError as err: 
+        print(err.description)
+        raise HTTPException(status_code=500, detail=err.description)
     except NoCreditError as err: 
         raise HTTPException(status_code=500, detail=err.description)
     except Exception as e:

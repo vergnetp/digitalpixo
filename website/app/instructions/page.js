@@ -35,11 +35,15 @@ const ApiDoc=({end_point,method='POST',responses=[],descriptions})=>{
 ${body}
         })
     })`
-   
+    if (method==='GET'){
+        let params = descriptions.map(des=>`${des.name}=${des.example||des.type}`)
+        params = params.join('&')
+        code=`fetch("https://api.digitalpixo.com/${end_point}?${params}")`
+    }
     return(
     <div className="row g-3">
     <div className="my-3 col-sm-6">
-    <ApiParams end_point={end_point} descriptions={descriptions}/>  
+    <ApiParams end_point={end_point} descriptions={descriptions} method={method}/>  
       </div>
       <div className="my-3 col-sm-1"></div>
       <div className="my-3 col-sm-5">
@@ -80,8 +84,8 @@ const Instructions=()=>(
 
 
   
-<ApiDoc end_point='api/get_remaining_credits' responses={[{response:{remaining_uses: 98}}]} descriptions={[
-    {name:'api_key',type:'string',isRequired:true,description:'Your api key.',example:'hi4h2u-jk4nji'}   
+<ApiDoc end_point='api/get_remaining_credits' method='GET' responses={[{response:{remaining_credits: 98}}]} descriptions={[
+    {name:'api_key',type:'string',isRequired:true,description:'Your api key.',example:'hi4h2u-jk4nji'}
 ]}/>  
 
 

@@ -15,8 +15,13 @@ def _get_key_info(api_key: str, store: any=None, decrement: bool=True):
         if store is None:
             store = config.get_store()
         order = store.get_order_by_field('api_key', api_key)
-        if order is None:
-            raise NoApiKeyError(f'This api key does not exist: {api_key}',"A key needs to be purchased")        
+    except Exception as e:
+        err = Error(e)
+        log_error(err)
+        raise err  
+    if order is None:
+        raise NoApiKeyError(f'This api key does not exist: {api_key}',"A key needs to be purchased")
+    try:
         rem = int(order.get('remaining_uses', 0))
         if not decrement:
             return rem
