@@ -16,7 +16,7 @@ import lib.image.process as im
 import lib.image.ocr as ocr
 import lib.translate.text as trans
 from lib.log import log, logError, debug
-from lib.errors import NoCreditError
+from lib.errors import ApiKeyError
 import app.logic.api_key
 
 from fastapi import APIRouter
@@ -116,7 +116,7 @@ def request_translation(image:ImageTranslate):
         thread=threading.Thread(target=_full_translate,args=[image_id, image])
         thread.start()
         return {'image_id': image_id}
-    except NoCreditError as err: 
+    except ApiKeyError as err: 
         raise HTTPException(status_code=500, detail=err.description)
     except Exception as e:
         print(e)
@@ -129,7 +129,7 @@ def translate(image:ImageTranslate):
         res = _full_translate(image_id, image)
         translation = get_translation(image_id,image.return_file)
         return translation
-    except NoCreditError as err: 
+    except ApiKeyError as err: 
         raise HTTPException(status_code=500, detail=err.description)
     except Exception as e:
         print(e)
@@ -353,7 +353,7 @@ def _full_translate(image_id:str,image:ImageTranslate):
 
         # SAVING
         return exit(po_img, image_id, img_name, times)
-    except NoCreditError as err: 
+    except ApiKeyError as err: 
         raise HTTPException(status_code=500, detail=err.description)
     except Exception as e:
         print(e)

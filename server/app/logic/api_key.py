@@ -6,7 +6,7 @@ import lib.utils as utils
 import lib.stripe as stripe
 import lib.email as emailer
 import lib.log as logger
-from lib.errors import Error, NoCreditError, NoApiKeyError
+from lib.errors import Error, ApiKeyError
 from app.logic.errors import log_error
 
 
@@ -20,7 +20,7 @@ def _get_key_info(api_key: str, store: any=None, decrement: bool=True):
         log_error(err)
         raise err  
     if order is None:
-        raise NoApiKeyError(f'This api key does not exist: {api_key}',"A key needs to be purchased")
+        raise ApiKeyError(f'This api key does not exist: {api_key}',"A key needs to be purchased")
     try:
         rem = int(order.get('remaining_uses', 0))
         if not decrement:
@@ -33,7 +33,7 @@ def _get_key_info(api_key: str, store: any=None, decrement: bool=True):
         log_error(err)
         raise err      
     if rem == 0:
-        raise NoCreditError('This Key has been fully used: {0}'.format(api_key),"A new key needs to be purchased.")
+        raise ApiKeyError('This Key has been fully used: {0}'.format(api_key),"A new key needs to be purchased.")
     return rem - 1
 
 def get_remaining_credits(api_key: str, store: any=None):
