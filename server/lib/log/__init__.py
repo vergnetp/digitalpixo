@@ -42,7 +42,7 @@ def get_log_path(date=None):
     if date is None:
         now = datetime.now()        
         date = now.strftime("%Y_%m_%d") 
-    log_file = utils.build_path(utils.get_repo(), 'server', 'resources', 'files', 'logs', '{0}.log'.format(date))
+    log_file = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'logs', '{0}.log'.format(date))
     return log_file
 
 def logError(msg, level=0):

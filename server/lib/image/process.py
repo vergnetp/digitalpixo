@@ -203,7 +203,7 @@ def get_main_color(img, nbColors=256):
         raise Exception("Too many colors in the image")
     
 def find_font(word, width, height): 
-    file_name = utils.build_path(utils.get_repo(),'server','resources','files','fonts','DejaVuSans.ttf')   
+    file_name = utils.build_path(utils.get_root(),'server','resources','files','fonts','DejaVuSans.ttf')   
     font = ImageFont.truetype(file_name, 1)   #ImageFont.load_default(1)
     for size in range(1, 150):
         font = ImageFont.truetype(file_name,size)        

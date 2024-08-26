@@ -40,7 +40,7 @@ class MODELS():
             import pytesseract
             tesseract_exe = '/usr/bin/tesseract'
             if not os.path.exists(tesseract_exe):
-                tesseract_path = utils.build_path(utils.get_repo(), 'server', 'resources', 'libs', 'Tesseract-OCR')  
+                tesseract_path = utils.build_path(utils.get_root(), 'server', 'resources', 'libs', 'Tesseract-OCR')  
                 tesseract_exe = utils.build_path(tesseract_path, 'tesseract')           
                 os.environ["PATH"] += os.pathsep + tesseract_path    
             pytesseract.pytesseract.tesseract_cmd = tesseract_exe

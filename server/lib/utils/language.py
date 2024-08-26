@@ -2,7 +2,7 @@ import lib.utils.path as path
 import json
 
 def get_language_details(lang='English'):
-    json_file = path.build_path(path.get_repo(), 'config', 'languages.json')
+    json_file = path.build_path(path.get_config_folder(), 'languages.json')
     with open(json_file,'r') as f:
         txt = f.read()        
         js=json.loads(txt)       
