@@ -8,6 +8,7 @@ import lib.log as logger
 from lib.errors import Error, ApiKeyError
 import lib.secrets as secrets
 import lib.utils as utils
+import lib.translate as translation
 import api.translation.common as common
 from pydantic import BaseModel
 
@@ -59,17 +60,16 @@ def _save_file(file: UploadFile, document_id: str):
 
 def _translate(input_path: str, ext: str, doc_id: str=None, target_language: str='English', translation_model: str='deepl'):    
     # prepare some variables
-    if GOOGLE_IS_BROKEN:
-        translation_model = 'deepl'
     temp_folder = utils.get_temp_folder()
     output_path = utils.build_path(temp_folder, f'{doc_id}.{ext}') 
     language_code = common.get_language_code(target_language, translation_model)
-
+    return translation.translate(input_path, output_path, target_language, translation_model)
     # use the model to translate and save the output file
     if translation_model == 'deepl':
         _deepl_translate(input_path, output_path, language_code)
-    else:
+    if translation_model == 'google':
         _google_translate(input_path, output_path, language_code)
+ 
 
 @router.post('/document/translate', tags=['document'])
 def translate(file:UploadFile = File(), api_key:str=Form(), target_language:str=Form(), translation_model:str=Form()):

@@ -150,16 +150,26 @@ const helper = async (
   }
 
   let js = null;
+  console.log(res);
+  let text_res = res.clone();
+  let blob_res = res.clone();
   try {
     js = await res.json();
   } catch (e) {
+    console.log("json error", e);
     try {
-      txt = await res.text();
-      return txt;
+      console.log("will try and get a blob");
+      let blob = await blob_res.blob();
+      console.log("blob loaded");
+
+      return { status: "done", result: blob };
     } catch (e) {
+      console.log("text error", e);
       try {
-        blob = await res.blob();
-        return blob;
+        console.log("will try and get a text");
+        let txt = await text_res.text();
+        console.log("text loaded");
+        return txt;
       } catch (e) {
         console.log("2. Error while processing the fetch response", e);
         throw "Error 2: Cannot process Server results.";

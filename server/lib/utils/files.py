@@ -15,6 +15,7 @@ def save_temp_file(binary_file, file_name:str):
     content = binary_file.read()
     with open(input_path, 'w+b') as f:
         f.write(content)
+    print(f'File written to {input_path}')
     return input_path
 
 def get_temp_file(file_name:str):
@@ -39,7 +40,7 @@ def get_temp_file_by_id(doc_id: str):
     Try and return the full path to resources/temp/{doc_id}.*
     Return None if not found
     """
-    pattern = f'{pth.get_temp_folder()}/{doc_id}.*'
+    pattern = f'{pth.get_temp_folder()}\\{doc_id}.*'
     print(pattern)
     matches = glob.glob(pattern)
     print(len(matches))

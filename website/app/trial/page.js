@@ -12,6 +12,7 @@ const Trial = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [fileName, setFileName] = useState(null);
+  const [fileUrl, setFileUrl] = useState(null);
   const [image64, setImage64] = useState(null);
   const [document, setDocument] = useState(null);
   const [translated_image64, setTranslated_image64] = useState(null);
@@ -60,9 +61,12 @@ const Trial = () => {
         if (isImage()) {
           setTranslated_image64(ret.result);
         } else {
+          let blob = ret.result;
+          let url = window.URL.createObjectURL(blob);
+          setFileUrl(url);
         }
       } else {
-        setTimeout(poll, 1000, id, counter + 1);
+        setTimeout(poll, 10000, id, counter + 1);
       }
     }
   };
@@ -268,7 +272,11 @@ const Trial = () => {
             </div>
           </div>
           <SmartError error={error} />
-
+          {fileUrl && (
+            <a href={fileUrl} download>
+              Download translated document
+            </a>
+          )}
           {isImage() && (
             <div className="my-2 row g-3">
               <div className="col-sm-6 ">
