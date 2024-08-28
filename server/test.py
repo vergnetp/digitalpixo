@@ -32,69 +32,16 @@ import lib.translate as trans
 
 import lib.stripe as stripe
 
-
-
 # INPUT/OUTPUT PATH
-pdf_path = r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test_input.pdf"""
-output_path = r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\res.docx"""
-output_path2 = r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\res3.docx"""
-from pdf2docx import Converter
-import pdf2docx
+test_file_paths = [ r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.pdf""",
+ r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.docx""",
+ r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.txt""",
+ r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.xml""",
+r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.html"""]
 
-def convert_pdf_to_docx(pdf_file, docx_file):
-    cv = Converter(pdf_file)
-    cv.convert(docx_file, start=0, end=None)
-    cv.close()
-convert_pdf_to_docx(pdf_path,output_path)
-print('word ready')
-
-import re
-from docx import Document
-import multiprocessing.pool
-
-def docx_find_segments(doc_obj, cache=[]):
-    for p in doc_obj.paragraphs:
-        inline = p.runs        
-        for i in range(len(inline)):
-            original = str(inline[i].text)
-            if original != '' and original != '\t' and original != '\n':
-                cache.append(original)
-    for table in doc_obj.tables:
-        for row in table.rows:
-            for cell in row.cells:
-                docx_find_segments(cell, cache)
-
-def docx_replace_segments(doc_obj, cache=[]):
-    for p in doc_obj.paragraphs:
-        inline = p.runs     
-        for i in range(len(inline)):
-            original = str(inline[i].text)
-            if original != '' and original != '\t' and original != '\n':
-                replace = cache.pop(0)
-                inline[i].text = replace
-    for table in doc_obj.tables:
-        for row in table.rows:
-            for cell in row.cells:                
-                docx_replace_segments(cell, cache)
-
-
-doc = Document(output_path)
-cache = []
-docx_find_segments(doc, cache)
-wait_time=100 #google service
-compute_time=10 #ocr time 
-nb_threads = int(os.cpu_count()*(1+wait_time/compute_time))
-
-def _translate(original):
-    #return original
-    return trans.translate_text(original, 'Russian', 0) 
-          
-pool=multiprocessing.pool.ThreadPool(nb_threads)
-res = pool.map(_translate, cache)
-docx_replace_segments(doc, res)
-doc.save(output_path2)
-
-
+test_language = 'Russian'
+for test_file_path in test_file_paths:
+    trans.translate(test_file_path, '', test_language)
 
 def detect_text(path):
     """Detects text in the file."""
