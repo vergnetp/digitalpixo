@@ -21,7 +21,13 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
             'format':'text',
             'key': GoogleTranslateKey
         }
-        res = requests.get(url, params=params)
+        try:
+            res = requests.get(url, params=params)
+        except:
+            try:
+                res = requests.get(url, params=params)
+            except Exception as e:
+                raise Exception("--- Error in Google Translate, the call did NOT work. More details: {0}".format(str(e)))
         if res.status_code == 200:
             jsn = res.json()
             try:
@@ -29,7 +35,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
                 log('--- Calling Google Translate, output: {0}'.format(output), logLevel)
                 return output
             except Exception as e:
-                raise Exception("--- Error in Google Translate, the worked but the result is in the expected format. More details: {0}".format(str(e)))
+                raise Exception("--- Error in Google Translate, the call worked but the result is in the expected format. More details: {0}".format(str(e)))
         else:        
             raise Exception("--- Error in Google Translate, the call did NOT work. More details: {0}".format(res.text))
     else:
@@ -56,7 +62,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
                 log('--- Calling DeepL, output: {0}'.format(output), logLevel)
                 return output
             except Exception as e:
-                raise Exception("--- Error in DeepL, the worked but the result is in the expected format. More details: {0}".format(str(e)))
+                raise Exception("--- Error in DeepL, the call worked but the result is in the expected format. More details: {0}".format(str(e)))
         else:        
             raise Exception("--- Error in DeepL, the call did NOT work. More details: {0}".format(res.text))
        

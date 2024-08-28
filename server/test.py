@@ -33,13 +33,14 @@ import lib.translate as trans
 import lib.stripe as stripe
 
 # INPUT/OUTPUT PATH
-test_file_paths = [ r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.pdf""",
+test_file_paths = [
+    r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.pdf""",
  r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.docx""",
  r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.txt""",
  r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.xml""",
 r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.html"""]
 
-test_language = 'Russian'
+test_language = 'French'
 for test_file_path in test_file_paths:
     trans.translate(test_file_path, '', test_language)
 

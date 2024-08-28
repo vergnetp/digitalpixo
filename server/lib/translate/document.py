@@ -51,9 +51,9 @@ def translate_sentences(sentences: list=[], target_language: str='English', tran
     compute_time=10
     nb_threads = int(os.cpu_count()*(1+wait_time/compute_time))
     def _translate(original):
-        if original is None or original == '':
+        if original is None or str(original) == '':
             return original
-        return translation.translate_text(original, target_language, logLevel=100, model=translation_model)
+        return translation.translate_text(str(original), target_language, logLevel=0, model=translation_model)
     pool=multiprocessing.pool.ThreadPool(nb_threads)
     res = pool.map(_translate, sentences)
     return res
@@ -74,12 +74,12 @@ def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: st
     os.remove(docx_file_path)
 
 def translate_txt(txt_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google'):
-    with open(txt_file_path, 'r') as f:
+    with open(txt_file_path, 'r', encoding="utf8") as f:
         original = f.read()
     #sentences = original.split('.')
     #res = translate_sentences(sentences, target_language, translation_model)
     #final_content = '.'.join(res)
-    final_content = translation.translate_text(original, target_language, logLevel=100, model=translation_model)
+    final_content = translation.translate_text(str(original), target_language, logLevel=100, model=translation_model)
     with open(output_file_path, 'w') as f:
         f.write(final_content)
 
@@ -94,14 +94,33 @@ def translate_xml(xml_file_path: str, output_file_path: str, target_language: st
         node.text = final_text
     tree.write(output_file_path)
 
+def translate_html(html_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google'):
+    import lxml.html as h
+    page = h.parse(html_file_path)
+    doc = page.getroot()
+    cache = []
+    for node in doc.iter():
+        cache.append(node.text)
+    res = translate_sentences(cache, target_language, translation_model)
+    for node in doc.iter():
+        final_text = res.pop(0)
+        node.text = final_text
+    page.write(output_file_path)
+
 def translate(input_file_path: str, output_file_path: str='', target_language: str='English', translation_model: str='google'):
-    ext = os.path.splitext(input_file_path)[-1]
+    ext = os.path.splitext(input_file_path)[-1]    
     if output_file_path == '' or output_file_path is None:
-        output_file_path = input_file_path.replace(f'.{ext}', f'_{target_language}.{ext}')
-    if ext == 'pdf':
+        extra = ext        
+        if ext == '.pdf':
+            extra = '_pdf.docx'
+        output_file_path = input_file_path.replace(f'{ext}', f'_{target_language}{extra}')
+    if ext == '.pdf':
         return translate_pdf(input_file_path, output_file_path, target_language, translation_model)
-    if ext == 'docx':
+    if ext == '.docx':
         return translate_docx(input_file_path, output_file_path, target_language, translation_model)
-    if ext == 'xml' or ext == 'html':
+    if ext == '.xml':
         return translate_xml(input_file_path, output_file_path, target_language, translation_model)
-    return translate_txt(input_file_path, output_file_path, target_language, translation_model)
+    if ext == '.html':
+        return translate_html(input_file_path, output_file_path, target_language, translation_model)
+    if ext == '.txt':
+        return translate_txt(input_file_path, output_file_path, target_language, translation_model)
