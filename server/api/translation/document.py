@@ -9,6 +9,7 @@ from lib.errors import Error, ApiKeyError
 import lib.secrets as secrets
 import lib.utils as utils
 import api.translation.common as common
+from pydantic import BaseModel
 
 from fastapi import APIRouter
 
@@ -16,6 +17,8 @@ router = APIRouter()
 
 # Wether to clean the input/output files:
 CLEAN_FILES = False
+# Wether to use deepl only for docuemnt translation (as of 08/2024, th ebeta version of Google is brocken)
+GOOGLE_IS_BROKEN = True
 
 def _google_translate(input_path: str, output_path: str, language_code: str, mime_type: str='application/pdf'):    
     with open(secrets.get_google_credentials_path(),'r') as f:
@@ -47,13 +50,17 @@ def _deepl_translate(input_path: str, output_path: str, language_code: str):
     translator=deepl.Translator(secrets.get_deepL_key())
     translator.translate_document_from_filepath(input_path, output_path, target_lang=language_code)
 
-def _translate(file:UploadFile = File(), doc_id:str=None, target_language:str='English', translation_model:str='deepl'):
-    # Save the input file    
-    ext = file.filename.split('.')[1]
-    input_file_name = f'{doc_id}_input.{ext}'
-    input_path = utils.save_temp_file(file.file, input_file_name)
-    
+def _save_file(file: UploadFile, document_id: str):
+    filename = file.filename   
+    ext = filename.split('.')[1]
+    file_name = f'{document_id}_input.{ext}'
+    saved_path = utils.save_temp_file(file.file, file_name)
+    return (saved_path, ext)
+
+def _translate(input_path: str, ext: str, doc_id: str=None, target_language: str='English', translation_model: str='deepl'):    
     # prepare some variables
+    if GOOGLE_IS_BROKEN:
+        translation_model = 'deepl'
     temp_folder = utils.get_temp_folder()
     output_path = utils.build_path(temp_folder, f'{doc_id}.{ext}') 
     language_code = common.get_language_code(target_language, translation_model)
@@ -65,16 +72,18 @@ def _translate(file:UploadFile = File(), doc_id:str=None, target_language:str='E
         _google_translate(input_path, output_path, language_code)
 
 @router.post('/document/translate', tags=['document'])
-def translate(file:UploadFile = File(),api_key:str=Form(),target_language:str=Form(),translation_model:str=Form()):
+def translate(file:UploadFile = File(), api_key:str=Form(), target_language:str=Form(), translation_model:str=Form()):
     try:
+        print(translation_model)
         doc_id = common.check_api_key_and_return_doc_id(api_key)
-        _translate(file, doc_id, target_language, translation_model)
+        input_path, ext = _save_file(file, doc_id)
+        _translate(input_path, ext, doc_id, target_language, translation_model)
         output_path = utils.get_temp_file_by_id(doc_id)
         if output_path is None:
             raise Error(None, f'{doc_id} cannot be found')
         if CLEAN_FILES:
             common.launch_Files_cleaning(doc_id)
-        return FileResponse(output_path)
+        return {'status':'done','result':FileResponse(output_path)}
     except ApiKeyError as err: 
         raise HTTPException(status_code=500, detail=err.description)
     except Exception as e:
@@ -82,10 +91,12 @@ def translate(file:UploadFile = File(),api_key:str=Form(),target_language:str=Fo
         raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
 
 @router.post('/document/request_translation', tags=['document'])
-def document_request_translation(file:UploadFile = File(),api_key:str=Form(),target_language:str=Form(),translation_model:str=Form()):
-    try:
+def document_request_translation(file: UploadFile=File(), api_key: str=Form(), target_language: str=Form(), translation_model: str=Form()):
+    try:        
+        print(translation_model)
         doc_id = common.check_api_key_and_return_doc_id(api_key)
-        thread = threading.Thread(target=_translate, args=[file, doc_id, target_language, translation_model])
+        input_path, ext = _save_file(file, doc_id)
+        thread = threading.Thread(target=_translate, args=[input_path, ext, doc_id, target_language, translation_model])
         thread.start()
         return {'document_id': doc_id}             
     except ApiKeyError as err: 
@@ -99,11 +110,11 @@ def document_get_translation(document_id:str):
     try:
         output_path = utils.get_temp_file_by_id(document_id)        
         if output_path is None:
-            return {'status':'in progress'}
+            return {'status': 'in progress'}
         else:
             if CLEAN_FILES:
                 common.launch_Files_cleaning(document_id)
-            return FileResponse(output_path)         
+            return FileResponse(output_path)
     except Exception as e:
         logger.logError(e)
         raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")

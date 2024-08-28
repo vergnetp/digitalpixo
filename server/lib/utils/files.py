@@ -10,9 +10,11 @@ def save_temp_file(binary_file, file_name:str):
         file_name (str): The name of the file e.g. 'mydoc.pdf'
     """    
     temp_folder = pth.get_temp_folder()    
-    input_path = f'{temp_folder}/{file_name}'
+    input_path = pth.build_path(temp_folder, file_name)
+    binary_file.seek(0)
+    content = binary_file.read()
     with open(input_path, 'w+b') as f:
-        shutil.copyfileobj(binary_file, f)
+        f.write(content)
     return input_path
 
 def get_temp_file(file_name:str):
@@ -26,7 +28,7 @@ def get_temp_file(file_name:str):
         bytes: The file opened with open(path, 'rb')
     """    
     temp_folder = pth.get_temp_folder()    
-    input_path = f'{temp_folder}/{file_name}'
+    input_path = pth.build_path(temp_folder, file_name)
     if not os.path.exists(input_path):
         return None
     f = open(input_path, 'r+b')
@@ -37,7 +39,10 @@ def get_temp_file_by_id(doc_id: str):
     Try and return the full path to resources/temp/{doc_id}.*
     Return None if not found
     """
-    matches = glob.glob(f'{pth.get_temp_folder}/{doc_id}.*')
+    pattern = f'{pth.get_temp_folder()}/{doc_id}.*'
+    print(pattern)
+    matches = glob.glob(pattern)
+    print(len(matches))
     if len(matches) == 0:
         return None
     return matches[0]
@@ -48,7 +53,7 @@ def delete_temp_files_by_id(doc_id: str):
     Exception safe (silently fails)
     """ 
     try: 
-        matches = glob.glob(f'{pth.get_temp_folder}/{doc_id}*.*')
+        matches = glob.glob(f'{pth.get_temp_folder()}/{doc_id}*.*')
         for match in matches:
             os.remove(match)
     except:

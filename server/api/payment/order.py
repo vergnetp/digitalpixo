@@ -6,7 +6,7 @@ import lib.log as logger
 import app.logic.payment
 import app.logic.api_key
 import app.admin
-from lib.errors import NoCreditError, NoApiKeyError
+from lib.errors import ApiKeyError
 
 from fastapi import APIRouter
 
@@ -24,11 +24,9 @@ def dummy_use(api_key: str):
     try:
         remaining_credits = app.logic.api_key.get_remaining_credits(api_key)
         return {"remaining_credits": remaining_credits}
-    except NoApiKeyError as err: 
+    except ApiKeyError as err: 
         print(err.description)
-        raise HTTPException(status_code=500, detail=err.description)
-    except NoCreditError as err: 
-        raise HTTPException(status_code=500, detail=err.description)
+        raise HTTPException(status_code=500, detail=err.description)   
     except Exception as e:
         raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
 

@@ -73,7 +73,7 @@ def get_temp_folder():
     Returns the path to the resources/temp folder
     """
     resources = get_resources_folder()
-    temp = build_path(resources, 'temp')
+    temp = build_path(resources, 'files', 'temp')
     return temp
 
 def get_config_folder():

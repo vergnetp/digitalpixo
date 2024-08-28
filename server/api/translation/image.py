@@ -37,11 +37,11 @@ async def websocket(websocket: WebSocket):
 
 _nb = 9
 @router.post("/image/get_translation",tags=["image"])
-def get_translation(image_id: str, return_file: bool=False):
+def get_translation(document_id: str, return_file: bool=False):
     def _delete(img_name):
         os.remove(img_name)
     temp_folder = 'trunk/server/resources/files/temp'
-    img_name = '{0}/{1}.png'.format(temp_folder, image_id)
+    img_name = '{0}/{1}.png'.format(temp_folder, document_id)
     thread = threading.Thread(target=_delete, args=[img_name])
     if os.path.exists(img_name):
         if return_file:
@@ -115,7 +115,7 @@ def request_translation(image:ImageTranslate):
         image_id = _prepare_translate(image.api_key)
         thread=threading.Thread(target=_full_translate,args=[image_id, image])
         thread.start()
-        return {'image_id': image_id}
+        return {'document_id': image_id}
     except ApiKeyError as err: 
         raise HTTPException(status_code=500, detail=err.description)
     except Exception as e:

@@ -1,176 +1,208 @@
 //import io from 'socket.io-client';
-export * from './useFunction'
-export * from './image'
+export * from "./useFunction";
+export * from "./image";
 
-const dev_domain="http://localhost:1000/"
-const uat_domain="https://uat.api.digitalpixo.com/"
-const prod_domain="https://api.digitalpixo.com/"
+const dev_domain = "http://localhost:1000/";
+const uat_domain = "https://uat.api.digitalpixo.com/";
+const prod_domain = "https://api.digitalpixo.com/";
 
+const get_env = () => {
+  if (process.env.NEXT_PUBLIC_APP_ENV) {
+    return process.env.NEXT_PUBLIC_APP_ENV;
+  } else {
+    return "dev";
+  }
+};
 
+const get_server_domain = () => {
+  let env = get_env();
+  switch (env) {
+    case "prod":
+      return prod_domain;
+    case "uat":
+      return uat_domain;
+    default:
+      return dev_domain;
+  }
+};
 
-const get_env=()=>{
-    if (process.env.NEXT_PUBLIC_APP_ENV){
-        return process.env.NEXT_PUBLIC_APP_ENV
-    }
-    else{
-        return 'dev'
-    }
-}
+var exampleSocket;
 
-const get_server_domain=()=>{
-    let env = get_env()
-    switch (env) {
-        case 'prod':
-            return prod_domain           
-        case 'uat':
-            return uat_domain
-        default:
-            return dev_domain
-    }
-}
-
-var exampleSocket; 
-  
-function connect(){ 
-    const ws_url=get_server_domain().replace('http','ws')+'image/ws'
-    console.log(ws_url)
-    exampleSocket = new WebSocket(ws_url); 
-    exampleSocket.onopen = function (event) { console.log("/!\\ Connexion serveur"); } 
-    exampleSocket.onerror = function (event) { console.log(event); } 
-    exampleSocket.onmessage = function (event) { console.log(event.data); } 
-    exampleSocket.onclose = function (event) { console.log("/!\\ Déconnexion serveur"); } 
+function connect() {
+  const ws_url = get_server_domain().replace("http", "ws") + "image/ws";
+  console.log(ws_url);
+  exampleSocket = new WebSocket(ws_url);
+  exampleSocket.onopen = function (event) {
+    console.log("/!\\ Connexion serveur");
+  };
+  exampleSocket.onerror = function (event) {
+    console.log(event);
+  };
+  exampleSocket.onmessage = function (event) {
+    console.log(event.data);
+  };
+  exampleSocket.onclose = function (event) {
+    console.log("/!\\ Déconnexion serveur");
+  };
 }
 //connect()
 
 const buildURI = (baseUrl, params) => {
-    const queryString = Object.keys(params)
-      .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`)
-      .join('&');
-    return `${baseUrl}?${queryString}`;
-  };
+  const queryString = Object.keys(params)
+    .map(
+      (key) => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`
+    )
+    .join("&");
+  return `${baseUrl}?${queryString}`;
+};
 
-const helper=async (api, data=null, method='POST', useJson=true,useForm=false)=>{ 
-    console.log('hi') 
-    
-        let domain = get_server_domain()
-        console.log(domain)        
-        let res=null
-        try{
-        if (useJson){
-     res = await fetch(domain + api, {
-        method: method,
-        body: data && JSON.stringify(data),       
-            headers: {'Content-Type': 'application/json'},         
-      });      
-    }    
-    else{
-        if(useForm){
-            console.log('useForm')
-            res = await fetch(domain + api, {
-                method: method,
-                form: data/*todo*/,       
-                    headers: {'Content-Type': ' multipart/form-data;boundary="boundary"'},         
-              });
-            console.log('useForm end', res)
-        }
-        else{
-        let uri=null
-        try{
-         uri=buildURI(domain+api, data)
-         console.log(uri)
-        }
-        catch(e){
-            console.log('uri error', e)
-        }
-        res = await fetch(uri,{method:method}) 
+/**
+ * Call the api via fetch.
+ * @param {string} api Example 'document/upload'.
+ * @param {object} data Example {name:'John'}.
+ * @param {string} method 'POST' or 'GET'. Default to 'POST'.
+ * @param {bool} useJson Wether to stringify data and send it as json. Default to true.
+ * @param {bool} useUri Wether to add the data in the url. Default to false.
+ * @param {bool} useForm Wether to convert the data object to a formData (e.g. when there is a file). Default to false.
+ * @returns a json object, or a text, or a blob (calling function needs to know what to expect)
+ *
+ * Exceptions:
+ * 1. "Error 1: Network problems.": if the fetch itself failed (e.g. no internet, server down, api does not exist)
+ * 2. "Error 2: Cannot process Server results.": if the fetch returned a response that could not be converted in json, text nor blob
+ * 3. "Error 3: Problems with the api inputs": if the data sent to the server are incomplete or of the wrong type. Will return a list of such cases
+ * 4. "Error 4: Server Internal Error": if the fetch worked and the server notified of some internal error. If the json response has a "detail" field, this is used in place (e.g. message for user to buy some credits)
+ * 5. "Error 5: Server Internal Error": if the fetch worked and the server notified of some internal error, but not json returned
+ * 6. "Error 6: Server Internal Error": if the fetch returned a valid json but the status_code field exits and is not 200. If the json response has a "detail" field, this is used in place (e.g. message for user to buy some credits)
+ */
+const helper = async (
+  api,
+  data = null,
+  method = "POST",
+  useJson = true,
+  useUri = false,
+  useForm = false
+) => {
+  let domain = get_server_domain();
+  if (api.charAt(0) === "/") {
+    api = api.substring(1);
+  }
+  let res = null;
+  try {
+    if (!useUri && !useJson & !useForm) {
+      useJson = true;
     }
-    }
-}
-catch(e){  
-    throw 'Network Error'
-}
-
-    if (!res.ok){   
-        console.log('fetch result is not ok',res.status)
-        
-        
-        let js=null
-        try{
-            js=await res.json()  
-            console.log(js)                    
-        }
-        catch(e){}
-
-        if(js){
-            if (res.status ==422){
-                console.log(js.detail.length)
-                var err='<ul style=margin-bottom:0px>'
-            for (const detail of js.detail){
-                             
-                err+='<li>'+detail.loc[1]+' '+detail.msg+'</li>'
-            }
-            err+='</ul>'
-            console.log(err)
-            throw err
-            } 
-            else{   
-            throw js.detail+''||'Internal Error'
-            }
-        }
-        throw res.statusText||'Internal Error'
-    
-    }   
-    let js=null
-    try{
-      js=await res.json()
-    }
-    catch(e){
-        try{
-        txt = await res.text()
-        return txt
-        }
-        catch(e){
-            throw 'Error: Cannot process server results.'
-        }
-    }      
-      if (typeof js === 'object' && 'status_code' in js){
-      if (js.status_code!=200){
-        throw 'Error: '+js?.detail||'Internal Error'
+    if (useUri) {
+      let uri = null;
+      try {
+        uri = buildURI(domain + api, data);
+      } catch (e) {
+        console.log("uri error", e);
       }
-    }      
-      return js 
-       
+      res = await fetch(uri, { method: method });
+    }
+    if (useJson == true) {
+      res = await fetch(domain + api, {
+        method: method,
+        body: data && JSON.stringify(data),
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    if (useForm) {
+      const formData = new FormData();
+      for (var key of Object.keys(data)) {
+        formData.append(key, data[key]);
+      }
+      res = await fetch(domain + api, {
+        method: method,
+        body: formData,
+      });
+    }
+    if (!res) {
+      throw "No response from fetch";
+    }
+  } catch (e) {
+    console.log("1. Error while fetching the server", e);
+    throw "Error 1: Network Problems.";
+  }
 
-}
-export default helper
-export const useApi=async(api_key, data=null)=>{    
-    return helper('payment/dummy_use', {api_key:api_key}) 
-}
+  if (!res?.ok) {
+    let js = null;
+    try {
+      js = await res.json();
+    } catch (e) {}
 
-export const sendMessage=async (data)=>{
-    return helper('email/send', data)    
-}
+    if (js) {
+      if (res.status == 422) {
+        let err = "<ul>";
+        for (const detail of js.detail) {
+          err += "<li>" + detail.loc[1] + " " + detail.msg + "</li>";
+        }
+        err += "</ul>";
+        console.log("Error 3: Problems with the api inputs", err);
+        throw err;
+      } else {
+        console.log("Error 4: Server Internal Error", js);
+        throw String(js.detail) || "Error 4: Server Internal Error";
+      }
+    }
+    console.log("Error 5: Server Internal Error", res.statusText);
+    throw "Error 5: Server Internal Error";
+  }
 
-export const createSession=async(quantity, product_name)=>{
-    let data = {quantity:quantity, product_name:product_name}
-    return helper('payment/create_checkout', data)
-}
+  let js = null;
+  try {
+    js = await res.json();
+  } catch (e) {
+    try {
+      txt = await res.text();
+      return txt;
+    } catch (e) {
+      try {
+        blob = await res.blob();
+        return blob;
+      } catch (e) {
+        console.log("2. Error while processing the fetch response", e);
+        throw "Error 2: Cannot process Server results.";
+      }
+    }
+  }
+  if (typeof js === "object" && "status_code" in js) {
+    if (js.status_code != 200) {
+      console.log(
+        "Error 6: fetch returned a valid json but the status_code field is not 200",
+        js
+      );
+      throw js?.detail || "Error 6: Server Internal Error";
+    }
+  }
+  return js;
+};
 
-export const getSession=async(order_id)=>{
-    let data={order_id:order_id}
-    const res= helper('payment/finalize_order', data,'GET')
-    return res
-}
+export default helper;
 
-export const create_trial=async(product_name, email)=>{
-    let data = {quantity:1,product_name:product_name, customer_email:email}
-    const res= helper('payment/create_trial', data)
-    return res
-}
+export const sendMessage = async (data) => {
+  return helper("email/send", data);
+};
 
-export const subscribe=async(email)=>{
-    console.log('email',email)    
-    let data={email:email}
-    const res= helper('users/subscribe', data)
-    return res
-}
+export const createSession = async (quantity, product_name) => {
+  let data = { quantity: quantity, product_name: product_name };
+  return helper("payment/create_checkout", data);
+};
+
+export const getSession = async (order_id) => {
+  let data = { order_id: order_id };
+  const res = helper("payment/finalize_order", data, "GET");
+  return res;
+};
+
+export const create_trial = async (product_name, email) => {
+  let data = { quantity: 1, product_name: product_name, customer_email: email };
+  const res = helper("payment/create_trial", data);
+  return res;
+};
+
+export const subscribe = async (email) => {
+  let data = { email: email };
+  const res = helper("users/subscribe", data);
+  return res;
+};
