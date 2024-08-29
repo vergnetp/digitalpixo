@@ -1,9 +1,10 @@
 {
+    "possible_features": ["Text Translation", "Text Document Translation", "Picture Translation", "Priority Support", "Priority Processing on the server"],
     "data":[
         {
             "id": "Trial_Pack",
             "name": "Trial Pack",
-            "description": "Free trial version. Can be used 4 times.",
+            "description": "Free trial version. Can be used 1 time.",
             "active": true,
             "created": null,
             "images": [],
@@ -14,35 +15,35 @@
         {
             "id": "Entry_Pack",
             "name": "Entry Pack",
-            "description": "Can be used 100 times.",
+            "description": "Can be used 15 times.",           
             "active": true,
             "created": null,
             "images": [],
             "features": ["Text Translation", "Text Document Translation", "Picture Translation"],
             "updated": null,
-            "number_uses": 100
+            "number_uses": 15
         },
         {
             "id": "Pro_Pack",
             "name": "Pro Pack",
-            "description": "Can be used 2,000 times and benefit from Priority Support.",
+            "description": "Can be used 200 times and benefit from Priority Support.",         
             "active": true,
             "created": null,
             "images": [],
             "features": ["Text Translation", "Text Document Translation", "Picture Translation", "Priority Support"],
             "updated": null,
-            "number_uses": 2000
+            "number_uses": 200
         },
         {
             "id": "Business_Pack",
             "name": "Business Pack",
-            "description": "Can be used 20,000 times and benefit from Priority Support and Priotity Processing on the server.",
+            "description": "Can be used 3,000 times and benefit from Priority Support and Priotity Processing on the server.",
             "active": true,
             "created": null,
             "images": [],
             "features": ["Text Translation", "Text Document Translation", "Picture Translation", "Priority Support", "Priority Processing on the server"],
             "updated": null,
-            "number_uses": 20000
+            "number_uses": 3000
         }
     ]
 }
