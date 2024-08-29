@@ -74,6 +74,8 @@ def get_temp_folder():
     """
     resources = get_resources_folder()
     temp = build_path(resources, 'files', 'temp')
+    if not os.path.exists(temp):
+        os.mkdir(temp)
     return temp
 
 def get_config_folder():
