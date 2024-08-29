@@ -40,10 +40,8 @@ def get_temp_file_by_id(doc_id: str):
     Try and return the full path to resources/temp/{doc_id}.*
     Return None if not found
     """
-    pattern = f'{pth.get_temp_folder()}\\{doc_id}.*'
-    print(pattern)
+    pattern = pth.build_path(pth.get_temp_folder(), f'{doc_id}.*')
     matches = glob.glob(pattern)
-    print(len(matches))
     if len(matches) == 0:
         return None
     return matches[0]
@@ -54,7 +52,8 @@ def delete_temp_files_by_id(doc_id: str):
     Exception safe (silently fails)
     """ 
     try: 
-        matches = glob.glob(f'{pth.get_temp_folder()}/{doc_id}*.*')
+        pattern = pth.build_path(pth.get_temp_folder(), f'{doc_id}*.*')
+        matches = glob.glob(pattern)
         for match in matches:
             os.remove(match)
     except:

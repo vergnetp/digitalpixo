@@ -60,6 +60,8 @@ def _save_file(file: UploadFile, document_id: str):
 
 def _translate(input_path: str, ext: str, doc_id: str=None, target_language: str='English', translation_model: str='deepl'):    
     # prepare some variables
+    if ext == 'pdf':
+        ext = 'docx'
     temp_folder = utils.get_temp_folder()
     output_path = utils.build_path(temp_folder, f'{doc_id}.{ext}') 
     language_code = common.get_language_code(target_language, translation_model)
@@ -93,7 +95,6 @@ def translate(file:UploadFile = File(), api_key:str=Form(), target_language:str=
 @router.post('/document/request_translation', tags=['document'])
 def document_request_translation(file: UploadFile=File(), api_key: str=Form(), target_language: str=Form(), translation_model: str=Form()):
     try:        
-        print(translation_model)
         doc_id = common.check_api_key_and_return_doc_id(api_key)
         input_path, ext = _save_file(file, doc_id)
         thread = threading.Thread(target=_translate, args=[input_path, ext, doc_id, target_language, translation_model])

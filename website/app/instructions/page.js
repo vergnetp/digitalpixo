@@ -47,15 +47,31 @@ const ApiDoc = ({
   method = "POST",
   responses = [],
   descriptions,
+  useForm = false,
 }) => {
-  let body = descriptions.map((des) => {
-    let quote = typeof des.example === "string" ? '"' : "";
-    return `            "${des.name}": ${quote}${
-      des.example === false ? des.example : des.example || des.type
-    }${quote}`;
-  });
-  body = body.join(",\n");
-  var code = `fetch("https://api.digitalpixo.com/${end_point}", {
+  if (useForm) {
+    let body = descriptions.map((des) => {
+      let quote = des.type === "string" ? '"' : "";
+      return `  formData.append(${des.name}: ${quote}${
+        des.example === false ? des.example : des.example || des.type
+      }${quote})`;
+    });
+    body = body.join(",\n");
+    var code = `  let formData = new FormData()
+${body}
+  fetch("https://api.digitalpixo.com/${end_point}", {     
+        method: "${method}",
+        body: formData
+  })`;
+  } else {
+    let body = descriptions.map((des) => {
+      let quote = des.type === "string" ? '"' : "";
+      return `            "${des.name}": ${quote}${
+        des.example === false ? des.example : des.example || des.type
+      }${quote}`;
+    });
+    body = body.join(",\n");
+    var code = `fetch("https://api.digitalpixo.com/${end_point}", {
         headers: {
             "Content-Type": "application/json"
         },
@@ -64,12 +80,13 @@ const ApiDoc = ({
 ${body}
         })
     })`;
-  if (method === "GET") {
-    let params = descriptions.map(
-      (des) => `${des.name}=${des.example || des.type}`
-    );
-    params = params.join("&");
-    code = `fetch("https://api.digitalpixo.com/${end_point}?${params}")`;
+    if (method === "GET") {
+      let params = descriptions.map(
+        (des) => `${des.name}=${des.example || des.type}`
+      );
+      params = params.join("&");
+      code = `fetch("https://api.digitalpixo.com/${end_point}?${params}")`;
+    }
   }
   return (
     <div className="row g-3">
@@ -114,21 +131,20 @@ const Instructions = () => (
       <div className="container small p-3">
         <div className="mt-3" style={{ marginBottom: "30px" }}>
           You can either make <Link href="#OneCall">one call</Link> to the
-          service (and ensure you have a timeout of a few minutes), or{" "}
-          <Link href="#TwoCalls">
-            launch the translation and poll for the results
-          </Link>
-          .<br />
-          The list of{" "}
-          <Link href="#Languages">available translation languages</Link> depends
-          on the translation model you chose.
+          service (with a timeout of a few minutes) or{" "}
+          <Link href="#TwoCalls">launch the translation</Link> and poll for the
+          results.
+          <br />
+          The list of available translation{" "}
+          <Link href="#Languages">languages</Link> depends on the translation
+          model you choose.
         </div>
 
         <h4 className="my-3" id="Credits">
           Remaining Translations
         </h4>
         <div className="my-3">
-          You can check how much translations are left with your api key.
+          You can check how much translations are left for your API key.
         </div>
 
         <ApiDoc
@@ -162,8 +178,17 @@ const Instructions = () => (
           from the server once the translated document has been downloaded. You
           have to upload the document again in order to restart the translation.
         </div>
+
         <div className="my-3">
-          Note that pictures are always returned as png, to avoid any loss in
+          Pictures can be sent as string 64 to the following endpoints.
+        </div>
+
+        <div className="my-3">
+          Supported formats: Any picture (JPEG, PNG, etc.).
+        </div>
+
+        <div className="my-3">
+          Note that pictures are always returned as PNG to avoid any loss in
           quality.
         </div>
 
@@ -225,20 +250,65 @@ const Instructions = () => (
           ]}
         />
 
+        <div className="my-3">
+          Other documents need to be submitted via a form to the following
+          endpoints.
+        </div>
+        <div className="my-3">
+          Supported formats: PDF, DOCX, TXT, XML, HTML.
+        </div>
+
+        <div className="my-3">
+          Please note that PDFs are returned as DOCX files to allow for further
+          editing. You can easily convert them back to PDF using various tools.
+        </div>
+        <ApiDoc
+          end_point="document/translate"
+          useForm={true}
+          responses={[{ response: "A File" }]}
+          descriptions={[
+            {
+              name: "api_key",
+              type: "string",
+              isRequired: true,
+              description: "Your api key.",
+              example: "hi4h2u-jk4nji",
+            },
+            {
+              name: "file",
+              type: "file",
+              isRequired: true,
+              description: `The file.`,
+              example: `document.getElementById("upload-file").files[0]`,
+            },
+            {
+              name: "target_language",
+              type: "string",
+              isRequired: false,
+              description: `The language to translate to. Defaults to "English".`,
+              example: "German",
+            },
+            {
+              name: "translation_model",
+              type: "string",
+              isRequired: false,
+              description: `Which translation platform to use. Either "google" or "deepl". Defaults to "google".`,
+              example: "deepl",
+            },
+          ]}
+        />
+
         <h4 id="TwoCalls" className="my-3">
           Two Steps Call
         </h4>
         <h6 className="my-3">1. Request translation</h6>
         <div className="my-3">
           This call uploads a document and queues it for translation. The call
-          returns once the upload is complete, returning a document ID and key
-          which can be used to query the translation status and to download the
-          translated document once translation is complete.
+          returns once the upload is complete, returning a document ID which can
+          be used to query the translation status and to download the translated
+          document once translation is complete.
         </div>
-        <div className="my-3">
-          Because the request includes a file upload, it must be an HTTP POST
-          request with content type multipart/form-data.
-        </div>
+
         <div className="my-3">
           Please be aware that the uploaded document is automatically removed
           from the server once the translated document has been downloaded. You
@@ -287,14 +357,47 @@ const Instructions = () => (
           ]}
         />
 
+        <ApiDoc
+          end_point="document/request_translation"
+          useForm={true}
+          responses={[{ response: "A File" }]}
+          descriptions={[
+            {
+              name: "api_key",
+              type: "string",
+              isRequired: true,
+              description: "Your api key.",
+              example: "hi4h2u-jk4nji",
+            },
+            {
+              name: "file",
+              type: "file",
+              isRequired: true,
+              description: `The file.`,
+              example: `document.getElementById("upload-file").files[0]`,
+            },
+            {
+              name: "target_language",
+              type: "string",
+              isRequired: false,
+              description: `The language to translate to. Defaults to "English".`,
+              example: "German",
+            },
+            {
+              name: "translation_model",
+              type: "string",
+              isRequired: false,
+              description: `Which translation platform to use. Either "google" or "deepl". Defaults to "google".`,
+              example: "deepl",
+            },
+          ]}
+        />
         <h6 className="my-3">2. Get the results</h6>
         <div className="my-3">
-          Please note that the seconds_remaining parameter is just an estimate
-          and can be unreliable. We recommend polling the document status,
-          either in regular intervals or with exponential back-off. Translation
-          time depends on the document size and server load, but should be in
-          the order of seconds for small documents and 1-2 minutes for larger
-          documents once translation has started.
+          We recommend polling the document status. Translation time depends on
+          the document size and server load, but should be in the order of
+          seconds for small documents and 1-2 minutes for larger documents once
+          translation has started.
         </div>
         <div className="my-3">
           Once the status of the document translation process is done, the
@@ -319,6 +422,10 @@ const Instructions = () => (
                 result: "data:image/png;base64,iV...SUVORK5CYII=",
               },
             },
+            {
+              if: "If the translation is complete and return_file is true",
+              response: "A File.",
+            },
           ]}
           descriptions={[
             {
@@ -334,6 +441,29 @@ const Instructions = () => (
               isRequired: false,
               description: `Wether to return the file or the content (string 64 representation of an image). Default to false.`,
               example: false,
+            },
+          ]}
+        />
+
+        <ApiDoc
+          end_point="document/get_translation"
+          responses={[
+            {
+              if: "If the server is still working",
+              response: { status: "in progress" },
+            },
+            {
+              if: "If the translation is complete",
+              response: "A File.",
+            },
+          ]}
+          descriptions={[
+            {
+              name: "document_id",
+              type: "string",
+              isRequired: true,
+              description: "The image id returned from Step 1.",
+              example: "saa44-dfs5",
             },
           ]}
         />
