@@ -42,7 +42,7 @@ r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.ht
 
 test_language = 'French'
 for test_file_path in test_file_paths:
-    trans.translate(test_file_path, '', test_language)
+    trans.translate_document(test_file_path, '', test_language)
 
 def detect_text(path):
     """Detects text in the file."""

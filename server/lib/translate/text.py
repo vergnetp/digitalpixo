@@ -1,68 +1,123 @@
-import json
+import json, os
 import requests
+import multiprocessing.pool
 import lib.secrets as secrets
-from lib.log import log
+import lib.log as logger
 import lib.utils as utils
 
+# Retrieve API keys from secrets module
 GoogleTranslateKey = secrets.get_google_translate_key()
-DeepLKey=secrets.get_deepL_key()
+DeepLKey = secrets.get_deepL_key()
 
 def translate_text(text, target_language='English', logLevel=2, model='google'):
-    details = utils.get_language_details(target_language)    
-    if model=='google':
-        log('--- Calling Google Translate, asking to translate: {0}'.format(text), logLevel)
+    """
+    Translates a single piece of text into the specified target language using either Google Translate or DeepL.
+
+    Args:
+        text (str): The text to be translated.
+        target_language (str): The language to translate the text into. Defaults to 'English'.
+        logLevel (int): Logging level for the function's internal logging.
+        model (str): The translation model to use ('google' or 'deepl'). Defaults to 'google'.
+
+    Returns:
+        str: The translated text.
+
+    Raises:
+        Exception: If the API call fails or if the target language is not supported.
+    """
+    #if not text:
+        #return text
+    
+    details = utils.get_language_details(target_language)
+    
+    if model == 'google':
+        logger.log(f'--- Calling Google Translate, asking to translate: {text}', logLevel)
         abr = details.get('google', None)
         if abr is None:
-            raise Exception("--- Error in Google Translate, the target language is not supported ({0})".format(str(target_language)))
-        url = f"https://translation.googleapis.com/language/translate/v2"
+            raise Exception(f"--- Error in Google Translate, the target language is not supported ({target_language})")
+        url = "https://translation.googleapis.com/language/translate/v2"
         params = {
             'q': text,
             'target': abr,
-            'format':'text',
+            'format': 'text',
             'key': GoogleTranslateKey
         }
         try:
             res = requests.get(url, params=params)
-        except:
-            try:
-                res = requests.get(url, params=params)
-            except Exception as e:
-                raise Exception("--- Error in Google Translate, the call did NOT work. More details: {0}".format(str(e)))
+        except Exception as e:
+            raise Exception(f"--- Error in Google Translate, the call did NOT work. More details: {str(e)}")
+        
         if res.status_code == 200:
             jsn = res.json()
             try:
                 output = str(jsn['data']['translations'][0]['translatedText'])
-                log('--- Calling Google Translate, output: {0}'.format(output), logLevel)
+                logger.log(f'--- Calling Google Translate, output: {output}', logLevel)
                 return output
             except Exception as e:
-                raise Exception("--- Error in Google Translate, the call worked but the result is in the expected format. More details: {0}".format(str(e)))
-        else:        
-            raise Exception("--- Error in Google Translate, the call did NOT work. More details: {0}".format(res.text))
-    else:
-        log('--- Calling DeepL, asking to translate: {0}'.format(text), logLevel)
+                raise Exception(f"--- Error in Google Translate, the call worked but the result is not in the expected format. More details: {str(e)}")
+        else:
+            raise Exception(f"--- Error in Google Translate, the call did NOT work. More details: {res.text}")
+    
+    else:  # Use DeepL for translation
+        logger.log(f'--- Calling DeepL, asking to translate: {text}', logLevel)
         abr = details.get('deepl', None)
         if abr is None:
-            raise Exception("--- Error in DeepL, the target language is not supported ({0})".format(str(target_language)))
-        url = f"https://api-free.deepl.com/v2/translate"
+            raise Exception(f"--- Error in DeepL, the target language is not supported ({target_language})")
+        url = "https://api-free.deepl.com/v2/translate"
         headers = {
-        'Content-Type': 'application/json',
-        'Authorization': 'DeepL-Auth-Key {0}'.format(DeepLKey)
+            'Content-Type': 'application/json',
+            'Authorization': f'DeepL-Auth-Key {DeepLKey}'
         }
-        body={
-        "text": [
-            text
-        ],
-        "target_lang": abr            
+        body = {
+            "text": [text],
+            "target_lang": abr            
         }       
         res = requests.get(url, data=json.dumps(body), headers=headers)
+        
         if res.status_code == 200:
             jsn = res.json()
             try:
                 output = str(jsn['translations'][0]['text'])
-                log('--- Calling DeepL, output: {0}'.format(output), logLevel)
+                logger.log(f'--- Calling DeepL, output: {output}', logLevel)
                 return output
             except Exception as e:
-                raise Exception("--- Error in DeepL, the call worked but the result is in the expected format. More details: {0}".format(str(e)))
-        else:        
-            raise Exception("--- Error in DeepL, the call did NOT work. More details: {0}".format(res.text))
-       
+                raise Exception(f"--- Error in DeepL, the call worked but the result is not in the expected format. More details: {str(e)}")
+        else:
+            raise Exception(f"--- Error in DeepL, the call did NOT work. More details: {res.text}")
+
+def translate_sentences(sentences: list = [], target_language: str = 'English', translation_model: str = 'google'):
+    """
+    Translates a list of sentences into the specified target language using concurrent threads.
+
+    Args:
+        sentences (list): A list of sentences (strings) to be translated. 
+                          If a sentence is None or empty, it will be returned as-is.
+        target_language (str): The language to translate the sentences into. Defaults to 'English'.
+        translation_model (str): The translation model to use (e.g., 'google'). Defaults to 'google'.
+
+    Returns:
+        list: A list of translated sentences. If a sentence could not be translated due to an error,
+              the original sentence is returned instead.
+
+    Example:
+        sentences = ["Hello, world!", "How are you?"]
+        translated = translate_sentences(sentences, target_language='Spanish', translation_model='google')
+        Output: ['Hola, mundo!', '¿Cómo estás?']
+    """
+    wait_time = 100  # Estimated wait time for an external API call in milliseconds
+    compute_time = 10  # Estimated computation time for each translation in milliseconds
+    nb_threads = max(1, int(os.cpu_count() * (1 + wait_time / compute_time)))
+
+    def _translate(original):
+        if not original:
+            return original
+        try:
+            return translate_text(str(original), target_language, logLevel=0, model=translation_model)
+        except Exception as e:
+            print(f"Error translating '{original}': {e}")
+            return original  # Fallback to original text if translation fails
+
+    with multiprocessing.pool.ThreadPool(nb_threads) as pool:
+        res = pool.map(_translate, sentences)
+        
+    return res

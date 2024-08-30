@@ -7,6 +7,8 @@ import { SmartError } from "../../smart";
 import * as utils from "../../utils";
 import js from "../../../config/languages.json";
 
+const POLL_LATENCY = process.env.NEXT_PUBLIC_APP_ENV == "prod" ? 1000 : 4000;
+
 const Trial = () => {
   const [api, setApi] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -53,20 +55,22 @@ const Trial = () => {
         } else {
           ret = await server.document_get_translation(id);
         }
+        if (ret?.status == "done") {
+          setLoading(false);
+          if (isImage()) {
+            setTranslated_image64(ret.result);
+          } else {
+            let blob = ret.result;
+            let url = window.URL.createObjectURL(blob);
+            setFileUrl(url);
+          }
+        } else {
+          setTimeout(poll, POLL_LATENCY, id, counter + 1);
+        }
       } catch (e) {
         console.log("Error in get_translation", e);
-      }
-      if (ret?.status == "done") {
+        setError(e);
         setLoading(false);
-        if (isImage()) {
-          setTranslated_image64(ret.result);
-        } else {
-          let blob = ret.result;
-          let url = window.URL.createObjectURL(blob);
-          setFileUrl(url);
-        }
-      } else {
-        setTimeout(poll, 10000, id, counter + 1);
       }
     }
   };
@@ -105,7 +109,10 @@ const Trial = () => {
   };
   useEffect(() => {
     setTranslated_image64(null);
-  }, [image64]);
+    setFileUrl(null);
+    setError(null);
+    setLoading(false);
+  }, [image64, fileName]);
   useEffect(() => {
     const queryParameters = new URLSearchParams(window.location.search);
     const key = queryParameters.get("key");

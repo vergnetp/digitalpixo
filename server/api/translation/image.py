@@ -17,6 +17,7 @@ import lib.image.ocr as ocr
 import lib.translate.text as trans
 from lib.log import log, logError, debug
 from lib.errors import ApiKeyError
+import lib.utils as utils
 import app.logic.api_key
 
 from fastapi import APIRouter
@@ -41,8 +42,15 @@ def get_translation(document_id: str, return_file: bool=False):
     def _delete(img_name):
         os.remove(img_name)
     temp_folder = 'trunk/server/resources/files/temp'
+    error_file = utils.build_path(utils.get_temp_folder(),'{0}_error.txt'.format( document_id))
     img_name = '{0}/{1}.png'.format(temp_folder, document_id)
     thread = threading.Thread(target=_delete, args=[img_name])
+    if os.path.exists(error_file):
+        with open(error_file,'r') as f:
+            error = f.read()
+            debug('Found an error file')
+            debug(error)
+            raise HTTPException(status_code=500, detail='An internal error occured.')
     if os.path.exists(img_name):
         if return_file:
             res =  FileResponse(img_name)
@@ -156,7 +164,9 @@ def _full_translate(image_id:str,image:ImageTranslate):
         segments_folder = 'trunk/server/resources/files/segments'
         if not os.path.exists(segments_folder):
             os.mkdir(segments_folder)
-        temp_folder = 'trunk/server/resources/files/temp'        
+        temp_folder = 'trunk/server/resources/files/temp' 
+        import lib.utils as utils
+        error_file = utils.build_path(utils.get_temp_folder(), f'{image_id}_error.txt') 
         segments_file='{0}/_{1}_{2}.json'.format(segments_folder, image_name,image_length) # tiny risk of name collision
         img_name = '{0}/{1}.png'.format(temp_folder, image_id) 
         times = {}
@@ -275,9 +285,10 @@ def _full_translate(image_id:str,image:ImageTranslate):
         lock = threading.Lock()
         for segment in lines:  
             i+=1      
-            box = segment[1]            
+            box = segment[1]  
+            original = segment[0]          
             cropped_img= im.crop_image(o_img, box, margin=-2) 
-            imgs.append({'lock':lock,'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language,'translation_model':image.translation_model, 'accuracy':image.accuracy_threshold})
+            imgs.append({'lock':lock,'index':i,'img':cropped_img,'source':image.source_language, 'target':image.target_language,'translation_model':image.translation_model, 'accuracy':image.accuracy_threshold, 'original':original})
         times['Cropping the lines'] = time.time() - start    
         #return exit(im.cv_to_pil(img),image_id,img_name,times)
         # RECO
@@ -353,11 +364,11 @@ def _full_translate(image_id:str,image:ImageTranslate):
 
         # SAVING
         return exit(po_img, image_id, img_name, times)
-    except ApiKeyError as err: 
-        raise HTTPException(status_code=500, detail=err.description)
+    
     except Exception as e:
-        print(e)
-        raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
+        logError(e)
+        with open(error_file, 'w') as f:
+            f.write(str(e))
     
 def _translate(o):    
     try:
@@ -379,6 +390,7 @@ def _translate(o):
         lock_time+=time.time()-total_start
         try:  
             start = time.time() 
+            #original_text = o['original']
             original_text = ocr.MODELS.get_best_first_segment_text(img, accuracy_threshold, source_language)            
             ocr_time += (time.time() - start) 
         except Exception as e:

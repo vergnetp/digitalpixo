@@ -65,7 +65,7 @@ def _translate(input_path: str, ext: str, doc_id: str=None, target_language: str
     temp_folder = utils.get_temp_folder()
     output_path = utils.build_path(temp_folder, f'{doc_id}.{ext}') 
     language_code = common.get_language_code(target_language, translation_model)
-    return translation.translate(input_path, output_path, target_language, translation_model)
+    return translation.translate_document(input_path, output_path, target_language, translation_model)
     # use the model to translate and save the output file
     if translation_model == 'deepl':
         _deepl_translate(input_path, output_path, language_code)

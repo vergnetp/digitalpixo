@@ -1,4 +1,5 @@
 import os, json
+import hashlib
 from google.cloud import vision
 import cv2
 
@@ -57,11 +58,17 @@ class MODELS():
     @staticmethod
     def get_text(img, model=PADDLEOCR,lang='English',debug=False):
         '''
-        return a list of prediction for each segment in the picture:
-        [['predicted text',coord,conf]] 
-        where conf is a double e.g. 0.999, the confidence estiame of the text prediction 
-        and coord is an array of 4 points (topleft,bottomleft,bottomright,topright)
-        e.g. [[452.38, 61.95], [579.79, 61.95], [579.79, 93.51], [452.38, 93.51]]
+        Return a list of prediction for each segment in the picture: [[predicted_text,coord,conf,locale]], where
+        * predicted_text is the text that the model recognized. 
+        * coord is an array of 4 points (topleft,bottomleft,bottomright,topright).
+        * conf is a double e.g. 0.999, the confidence estimate of the text prediction.
+        * locale is the language identified by the model (e.g. 'en'). This only works with google model.
+
+        Args:
+            img (numpy.ndarray): An openCV image.
+            model (str, optional) One of MODELS.GOOGLEOCR, MODELS.PADDLEOCR, MODELS.KERASOCR, MODELS.PYTESSERACT. Defaults to MODELS.GOOGLEOCR.
+            lang (str, optional): The most likely language of the texts in the pictures. Defaults to 'English'.
+            debug (bool, optional): Wether to print debug info. Defaults to False.
         '''        
         details = utils.get_language_details(lang) #{"language":"English","paddleocr":"en","tesseract":"eng","google":"en","deepl":"EN-US"}#utils.get_language_details(lang) 
         if model==MODELS.PADDLEOCR:
@@ -149,10 +156,43 @@ class MODELS():
                 text = segment.description
                 conf = 0.9                
                 verts = segment.bounding_poly.vertices
+                locale = lang
+                if segment.locale is not None:
+                    locale = segment.locale
                 coord = [[verts[0].x, verts[0].y], [verts[3].x, verts[3].y], [verts[2].x, verts[2].y], [verts[1].x, verts[1].y]]
-                cache.append([text,coord,conf,segment.locale])
+                cache.append([text, coord, conf, locale])
             return cache
         return []
+
+    def get_segments(img, model=PADDLEOCR, lang='English', debug=False):
+        """          
+        Return a list of prediction for each segment in the picture: [[predicted_text,coord,conf,locale]], where
+        * predicted_text is the text that the model recognized. 
+        * coord is an array of 4 points (topleft,bottomleft,bottomright,topright).
+        * conf is a double e.g. 0.999, the confidence estimate of the text prediction.
+        * locale is the language identified by the model (e.g. 'en'). This only works with google model.
+
+        Note:
+            To speed up multi-uses, the segments are saved and retrieved from a local cache based on a hash of the image.          
+
+        Args:
+            img (numpy.ndarray): An openCV image.
+            model (str, optional) One of MODELS.GOOGLEOCR, MODELS.PADDLEOCR, MODELS.KERASOCR, MODELS.PYTESSERACT. Defaults to MODELS.GOOGLEOCR.
+            lang (str, optional): The most likely language of the texts in the pictures. Defaults to 'English'.
+            debug (bool, optional): Wether to print debug info. Defaults to False.
+        """                
+        hash_func = hashlib.new('sha256')
+        image_data = cv2.imencode('.png', img)[1].tobytes()
+        hash_func.update(image_data)
+        hash_value = hash_func.hexdigest()
+        segments_file = utils.build_path(utils.get_resources_folder(), 'files', 'segments', f'{hash_value}.json' )       
+        if os.path.exists(segments_file):
+            with open(segments_file, 'r') as f:
+                segments = json.loads(f.read())
+        else:           
+            segments = MODELS.get_text(img, model, lang, debug)           
+            with open(segments_file, 'w') as f:
+                f.write(json.dumps(segments))
 
     @staticmethod
     def get_first_segment(r):
