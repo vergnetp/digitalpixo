@@ -1,60 +1,82 @@
-import shutil, os, glob
-import lib.utils.path as pth
+import shutil
+import os
+import glob
+import threading
+from lib.utils import path as pth
 
-def save_temp_file(binary_file, file_name:str):
+def save_temp_file(binary_file, file_name: str) -> str:
     """
-    Save a binary file into the resources/temp folder and return the full path to it
-    
-    Args:
-        binary_file (bytes): A binary file
-        file_name (str): The name of the file e.g. 'mydoc.pdf'
-    """    
-    temp_folder = pth.get_temp_folder()    
-    input_path = pth.build_path(temp_folder, file_name)
-    binary_file.seek(0)
-    content = binary_file.read()
-    with open(input_path, 'w+b') as f:
-        f.write(content)
-    print(f'File written to {input_path}')
-    return input_path
-
-def get_temp_file(file_name:str):
-    """
-    Returns the binary file from the resources/folder, or None if not found
+    Save a binary file into the resources/temp folder and return the full path to it.
 
     Args:
-        file_name (str): The name of the file e.g. 'mydoc.pdf'
+        binary_file (bytes): The binary file to be saved.
+        file_name (str): The name of the file (e.g., 'mydoc.pdf').
 
     Returns:
-        bytes: The file opened with open(path, 'rb')
-    """    
-    temp_folder = pth.get_temp_folder()    
+        str: The full path to the saved file.
+    """
+    temp_folder = pth.get_temp_folder()
+    input_path = pth.build_path(temp_folder, file_name)
+    with open(input_path, 'wb') as f:
+        shutil.copyfileobj(binary_file, f)
+    return input_path
+
+def get_temp_file(file_name: str):
+    """
+    Retrieve a binary file from the resources/temp folder.
+
+    Args:
+        file_name (str): The name of the file (e.g., 'mydoc.pdf').
+
+    Returns:
+        file object: The binary file opened in read mode, or None if not found.
+    """
+    temp_folder = pth.get_temp_folder()
     input_path = pth.build_path(temp_folder, file_name)
     if not os.path.exists(input_path):
         return None
-    f = open(input_path, 'r+b')
-    return f
+    return open(input_path, 'rb')
 
-def get_temp_file_by_id(doc_id: str):
+def get_temp_file_by_id(doc_id: str) -> str:
     """
-    Try and return the full path to resources/temp/{doc_id}.*
-    Return None if not found
+    Retrieve the full path of a file in the resources/temp folder by its document ID.
+
+    Args:
+        doc_id (str): The document ID.
+
+    Returns:
+        str: The full path to the matched file, or None if not found.
     """
     pattern = pth.build_path(pth.get_temp_folder(), f'{doc_id}.*')
     matches = glob.glob(pattern)
-    if len(matches) == 0:
-        return None
-    return matches[0]
+    return matches[0] if matches else None
 
-def delete_temp_files_by_id(doc_id: str):
+def delete_temp_files_by_id(doc_id: str) -> None:
     """
-    Delete all files matching resources/temp/{doc_id}*.*
-    Exception safe (silently fails)
-    """ 
-    try: 
-        pattern = pth.build_path(pth.get_temp_folder(), f'{doc_id}*.*')
-        matches = glob.glob(pattern)
-        for match in matches:
+    Delete all files in the resources/temp folder matching the document ID.
+
+    Args:
+        doc_id (str): The document ID.
+
+    Returns:
+        None
+    """
+    pattern = pth.build_path(pth.get_temp_folder(), f'{doc_id}*.*')
+    matches = glob.glob(pattern)
+    for match in matches:
+        try:
             os.remove(match)
-    except:
-        pass
+        except OSError as e:
+            print(f"Failed to delete {match}: {e}")
+
+def launch_Files_cleaning(doc_id: str):
+    """
+    Spawn a thread that will delete all files matching resources/temp/{doc_id}*.*
+    
+    Args:
+        doc_id (str): The document id
+    """    
+    def _delete(document_id):
+        delete_temp_files_by_id(document_id)
+    thread = threading.Thread(target=_delete, args=[doc_id])
+    thread.start()

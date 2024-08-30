@@ -76,7 +76,6 @@ def _translate(input_path: str, ext: str, doc_id: str=None, target_language: str
 @router.post('/document/translate', tags=['document'])
 def translate(file:UploadFile = File(), api_key:str=Form(), target_language:str=Form(), translation_model:str=Form()):
     try:
-        print(translation_model)
         doc_id = common.check_api_key_and_return_doc_id(api_key)
         input_path, ext = _save_file(file, doc_id)
         _translate(input_path, ext, doc_id, target_language, translation_model)
