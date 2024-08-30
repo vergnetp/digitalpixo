@@ -1,3 +1,3 @@
-from layout import *
-from ocr import *
-from process import *
+from lib.image.layout import *
+from lib.image.ocr import *
+from lib.image.process import *

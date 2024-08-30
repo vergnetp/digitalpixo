@@ -37,7 +37,7 @@ const Trial = () => {
   };
 
   const isImage = (file = null) => {
-    return ((file || document)?.type || "").includes("image/");
+    return false; //((file || document)?.type || "").includes("image/");
   };
 
   const poll = async (id, counter = 0) => {
@@ -78,6 +78,7 @@ const Trial = () => {
     try {
       setLoading(true);
       setError(null);
+      setFileUrl(null);
       let res = null;
       if (isImage()) {
         res = await server.request_translation(
@@ -250,7 +251,7 @@ const Trial = () => {
 
           <div className="my-0 row g-3">
             <label className="col-sm-3 col-form-label">Your Api Key:</label>
-            <div className="col-sm-6">
+            <div className="col-sm-5">
               <input
                 type="text"
                 defaultValue={api}
@@ -259,7 +260,7 @@ const Trial = () => {
                 placeholder="..."
               />
             </div>
-            <div className="col-sm-3 pe-1">
+            <div className="col-sm-4 pe-1">
               <span
                 type="submit"
                 onClick={(e) => {
@@ -267,7 +268,7 @@ const Trial = () => {
                 }}
                 className="btn-getstarted mb-3"
               >
-                Launch
+                Translate
                 {loading && (
                   <span
                     className="ms-1 spinner-border spinner-border-sm "

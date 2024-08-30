@@ -58,7 +58,7 @@ def merge_lines(lines=[]):
     Otherwise they are kept separate (the last one being a candidate for merge with the next segment).
 
     Note:
-        * A segment is a text with its surrounding box: e.g. ['text', [[0,0],[0,200],[200,200],[200,0]]]
+        * A segment is a text with its surrounding box, prediction confidence, and google coded language: e.g. ['text', [[0,0],[0,200],[200,200],[200,0]], 0.94, 'en']
         * A line is a list of segments which horizontal middles fall between each other high and low borders
         * The line needs to have all segments sorted by growing horizontal position of the topleft corner
 
@@ -76,14 +76,24 @@ def merge_lines(lines=[]):
             last_segment = merged_lines[-1]
             current_segment = line_segments[i]
 
-            # Extract bounding boxes
+            last_locale = last_segment[-1]
+            current_locale = current_segment[-1]
+            
+            last_conf = last_segment[2]
+            current_conf = current_segment[2]
+            
             last_box = last_segment[1]
-            current_box = current_segment[1]
+            current_box = current_segment[1]            
 
             # Check if the segments are close enough horizontally to merge
-            if abs(current_box[0][0] - last_box[2][0]) < 30:
+            if last_locale == current_locale and abs(current_box[0][0] - last_box[2][0]) < 30:
                 # Merge the text and bounding boxes
-                merged_text = last_segment[0] + ' ' + current_segment[0]
+                separator = ' '
+                if 'zh' in current_locale:
+                    separator = '' # There is no space between words in Chinese
+                merged_text = f'{last_segment[0]}{separator}{current_segment[0]}'
+                merged_conf = (last_conf + current_conf) / 2
+                merged_locale = current_locale
                 merged_box = [
                     (min(last_box[0][0], current_box[0][0]), min(last_box[0][1], current_box[0][1])),
                     (min(last_box[1][0], current_box[1][0]), max(last_box[1][1], current_box[1][1])),
@@ -92,11 +102,11 @@ def merge_lines(lines=[]):
                 ]
 
                 # Replace the last segment with the merged one
-                merged_lines[-1] = [merged_text, merged_box]
+                merged_lines[-1] = [merged_text, merged_box, merged_conf, merged_locale]
             else:
                 # If not mergeable, just add the current segment as a new line
                 merged_lines.append(current_segment)
-    return merge_lines
+    return merged_lines
 
 def identify_sentences(segments=[['text', [[0,0],[0,200],[200,200],[200,0]]]]):
     """
@@ -105,12 +115,13 @@ def identify_sentences(segments=[['text', [[0,0],[0,200],[200,200],[200,0]]]]):
     In essence, the new segments are likely to be "sentences".
    
     Note:
-        * A segment is a text with its surrounding box: e.g. ['text', [[0,0],[0,200],[200,200],[200,0]]]
+        * A segment is a text with its surrounding box, prediction confidence, and google coded language: e.g. ['text', [[0,0],[0,200],[200,200],[200,0]], 0.94, 'en']
         * Two segments are deemed alined if their middle fall between each other high and low horizontal borders
  
     Args:
         segments (list): List of merged segments
     """
+    print(len(segments))
     lines = prepare_lines(segments)
     sentences = merge_lines(lines)
     return sentences

@@ -1,6 +1,7 @@
 import os
 import uuid
-import multiprocessing.pool
+import lib.image as im
+import numpy as np
 import xml.etree.ElementTree as ET
 import lxml.html as HTML
 import pdf2docx
@@ -34,21 +35,24 @@ def docx_find_segments(doc_obj, cache=[]):
             for cell in row.cells:
                 docx_find_segments(cell, cache)
 
-def docx_replace_segments(doc_obj, cache=[]):
+def docx_replace_segments(doc_obj, cache=[], delete_only: bool=False):
     for p in doc_obj.paragraphs:
         inline = p.runs     
         for i in range(len(inline)):
             original = str(inline[i].text)
             if original != '' and original != '\t' and original != '\n':
                 replace = cache.pop(0)
-                inline[i].text = replace
+                if delete_only:
+                    inline[i].text = ''
+                else:
+                    inline[i].text = replace
     for table in doc_obj.tables:
         for row in table.rows:
             for cell in row.cells:                
                 docx_replace_segments(cell, cache)
 
 
-def translate_docx(docx_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google'):
+def translate_docx(docx_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):
     """
     Translates the content of a DOCX file to the specified target language.
 
@@ -62,11 +66,11 @@ def translate_docx(docx_file_path: str, output_file_path: str, target_language: 
     cache = []
     docx_find_segments(doc, cache)
     res = translation.translate_sentences(cache, target_language, translation_model)
-    docx_replace_segments(doc, res)
+    docx_replace_segments(doc, res, delete_only)
     doc.save(output_file_path)
 
 
-def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google'):
+def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):
     """
     Translates the content of a PDF file to the specified target language.
 
@@ -79,10 +83,10 @@ def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: st
     docx_file_name = f'{str(uuid.uuid4())}.docx'
     docx_file_path = utils.build_path(utils.get_resources_folder(), docx_file_name)
     convert_pdf_to_docx(pdf_file_path, docx_file_path)
-    translate_docx(docx_file_path, output_file_path, target_language, translation_model)
+    translate_docx(docx_file_path, output_file_path, target_language, translation_model, delete_only)
     os.remove(docx_file_path)
 
-def translate_txt(txt_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google'):
+def translate_txt(txt_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):
     """
     Translates the content of a TXT file to the specified target language.
 
@@ -94,11 +98,14 @@ def translate_txt(txt_file_path: str, output_file_path: str, target_language: st
     """
     with open(txt_file_path, 'r', encoding="utf8") as f:
         original = f.read()
-    final_content = translation.translate_text(str(original), target_language, logLevel=100, model=translation_model)
+    if delete_only:
+        final_content = ''
+    else:
+        final_content = translation.translate_text(str(original), target_language, logLevel=100, model=translation_model)
     with open(output_file_path, 'w') as f:
         f.write(final_content)
 
-def translate_xml(xml_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google'):
+def translate_xml(xml_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):
     """
     Translates the content of an XML file to the specified target language.
 
@@ -115,11 +122,14 @@ def translate_xml(xml_file_path: str, output_file_path: str, target_language: st
     res = translation.translate_sentences(cache, target_language, translation_model)
     for node in tree.iter():
         final_text = res.pop(0)
-        node.text = final_text
+        if delete_only:
+            node_text = ''
+        else:
+            node.text = final_text
     tree.write(output_file_path)
 
 
-def translate_html(html_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google'):    
+def translate_html(html_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):    
     """
     Translates the content of an HTML file to the specified target language.
 
@@ -137,36 +147,58 @@ def translate_html(html_file_path: str, output_file_path: str, target_language: 
     res = translation.translate_sentences(cache, target_language, translation_model)
     for node in doc.iter():
         final_text = res.pop(0)
-        node.text = final_text
+        if delete_only:
+            node.text = ''
+        else:
+            node.text = final_text
     page.write(output_file_path)
 
-def translate_image(html_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google'):    
+def translate_image(image_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):    
     """
-    Translates the content of an image file to the specified target language.
+    Translates the text content within an image file to the specified target language.
 
     Args:
         image_file_path (str): Path to the image file to be translated.
         output_file_path (str): Path where the translated image file will be saved.
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
+        delete_only (bool): If True, only removes text without adding the translation. Defaults to False.
+
+    Returns:
+        None: The translated image is saved to the specified output file path.
     """
-    import lib.image as im
-    segments = im.MODELS.get_segments(img, im.MODELS.GOOGLEOCR, image.source_language, debug=False)
+    precision_required = False
+    img = im.read(image_file_path)
+    img_deleted = np.copy(img)
+    segments = im.MODELS.get_segments(img, im.MODELS.GOOGLEOCR)
+    locale = segments[0][-1]
+    segments = segments[1:]
     lines = im.identify_sentences(segments)
-    sentences = [line[0] for line in lines]
-    res = translation.translate_sentences(sentences, target_language, translation_model)
-    po_img = im.cv_to_pil(img)
+    sentences = []
+    if precision_required:
+        for i, segment in enumerate(lines):
+            box = segment[1]
+            refined_sentence = im.MODELS.get_best_first_segment_text(im.crop_image(img, box, margin=-2), models=[im.MODELS.GOOGLEOCR], threshold=0.72, lang=locale)
+            sentences.append(refined_sentence)
+    else:
+        sentences = [line[0] for line in lines]
+    translated_sentences = translation.translate_sentences(sentences, target_language, translation_model) 
     for i, segment in enumerate(lines):
         box = segment[1]
-        translated_text = res[i]
-        if translated_text:
-            color = im.get_text_color(im.crop_image(o_img, box, margin=0))
-            po_img = im.add_text_in_box(po_img, translated_text, box, color)
-    im.save_pil(pimg, img_name)
+        img_deleted = im.remove_text_from_box(img_deleted, box)
+    pil_img = im.cv_to_pil(img_deleted)
+    if not delete_only:
+        for i, segment in enumerate(lines):
+            box = segment[1]
+            translated_text = translated_sentences[i]
+            if translated_text:
+                color = im.get_text_color(im.crop_image(img, box, margin=0))            
+                pil_img = im.add_text_in_box(pil_img, translated_text, box, color)
+    im.save_pil(pil_img, output_file_path)
 
-def translate_document(input_file_path: str, output_file_path: str='', target_language: str='English', translation_model: str='google'):
+def translate_document(input_file_path: str, output_file_path: str='', target_language: str='English', translation_model: str='google', delete_only: bool=False):
     """
-    Translates the content of a document (PDF, DOCX, XML, HTML, or TXT) to the specified target language.
+    Translates the content of a document (PDF, DOCX, XML, HTML, TXT or images) to the specified target language.
 
     Args:
         input_file_path (str): Path to the document to be translated.
@@ -183,14 +215,16 @@ def translate_document(input_file_path: str, output_file_path: str='', target_la
         output_file_path = input_file_path.replace(f'{ext}', f'_{target_language}{extra}')
     
     if ext == '.pdf':
-        return translate_pdf(input_file_path, output_file_path, target_language, translation_model)
+        return translate_pdf(input_file_path, output_file_path, target_language, translation_model, delete_only)
     if ext == '.docx':
-        return translate_docx(input_file_path, output_file_path, target_language, translation_model)
+        return translate_docx(input_file_path, output_file_path, target_language, translation_model, delete_only)
     if ext == '.xml':
-        return translate_xml(input_file_path, output_file_path, target_language, translation_model)
+        return translate_xml(input_file_path, output_file_path, target_language, translation_model, delete_only)
     if ext == '.html':
-        return translate_html(input_file_path, output_file_path, target_language, translation_model)
+        return translate_html(input_file_path, output_file_path, target_language, translation_model, delete_only)
     if ext == '.txt':
-        return translate_txt(input_file_path, output_file_path, target_language, translation_model)
+        return translate_txt(input_file_path, output_file_path, target_language, translation_model, delete_only)
+    if ext in ['.png', '.jpg', '.jpeg', '.tiff', '.bmp', '.gif']:
+        return translate_image(input_file_path, output_file_path, target_language, translation_model, delete_only)
     
     raise Exception(f'{ext} is not supported.')

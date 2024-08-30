@@ -64,6 +64,9 @@ class MODELS():
         * conf is a double e.g. 0.999, the confidence estimate of the text prediction.
         * locale is the language identified by the model (e.g. 'en'). This only works with google model.
 
+        Note:
+            With MODESL.GOOGLEOCR the lang is ignored (auto-detection)
+
         Args:
             img (numpy.ndarray): An openCV image.
             model (str, optional) One of MODELS.GOOGLEOCR, MODELS.PADDLEOCR, MODELS.KERASOCR, MODELS.PYTESSERACT. Defaults to MODELS.GOOGLEOCR.
@@ -89,7 +92,7 @@ class MODELS():
                         coord=[res[0][i][0][0],res[0][i][0][3],res[0][i][0][2],res[0][i][0][1]]
                         text=res[0][i][1][0]
                         conf=res[0][i][1][1]
-                        cache.append([text,coord,conf])
+                        cache.append([text,coord,conf,''])
                 return cache
             except Exception as e:
                 print('Error in paddleocr: {0}'.format(str(e)))     
@@ -104,7 +107,7 @@ class MODELS():
                 for segment in res[0]:
                     text = segment[0]
                     coord = segment[1]                     
-                    cache.append([text,[coord[0].tolist(),coord[3].tolist(),coord[2].tolist(),coord[1].tolist()],0.5])
+                    cache.append([text,[coord[0].tolist(),coord[3].tolist(),coord[2].tolist(),coord[1].tolist()],0.9,''])
             return cache#confidence missing
         if model==MODELS.PYTESSERACT:
             try:
@@ -135,12 +138,12 @@ class MODELS():
                             conf += res['conf'][i]
                     if nbWords>0:                
                         conf = (conf/nbWords)/100
-                        cache.append([text,coord,conf])
+                        cache.append([text,coord,conf,''])
                 return cache  
             except Exception as e:
                 print('Error in tesseract: {0}'.format(str(e)))
                 print(str(img)) 
-        if model==MODELS.GOOGLEOCR:               
+        if model==MODELS.GOOGLEOCR:
             os.environ['GOOGLE_APPLICATION_CREDENTIALS'] = secrets.get_google_credentials_path()            
             client = vision.ImageAnnotatorClient()
             is_success, im_buf_arr = cv2.imencode(".jpg", img)
@@ -150,14 +153,14 @@ class MODELS():
             segments = response.text_annotations 
             if len(segments)==0:
                 return []
-            lang = segments[0].locale           
+            lang = segments[0].locale                 
             cache = []         
             for segment in segments:
                 text = segment.description
                 conf = 0.9                
                 verts = segment.bounding_poly.vertices
                 locale = lang
-                if segment.locale is not None:
+                if segment.locale not in (None, ''):
                     locale = segment.locale
                 coord = [[verts[0].x, verts[0].y], [verts[3].x, verts[3].y], [verts[2].x, verts[2].y], [verts[1].x, verts[1].y]]
                 cache.append([text, coord, conf, locale])
@@ -172,8 +175,9 @@ class MODELS():
         * conf is a double e.g. 0.999, the confidence estimate of the text prediction.
         * locale is the language identified by the model (e.g. 'en'). This only works with google model.
 
-        Note:
-            To speed up multi-uses, the segments are saved and retrieved from a local cache based on a hash of the image.          
+        Notes:
+            * To speed up multi-uses, the segments are saved and retrieved from a local cache based on a hash of the image.          
+            * With MODESL.GOOGLEOCR the lang is ignored (auto-detection)
 
         Args:
             img (numpy.ndarray): An openCV image.
@@ -193,6 +197,7 @@ class MODELS():
             segments = MODELS.get_text(img, model, lang, debug)           
             with open(segments_file, 'w') as f:
                 f.write(json.dumps(segments))
+        return segments
 
     @staticmethod
     def get_first_segment(r):
@@ -204,17 +209,22 @@ class MODELS():
             return ('',0)
 
     @staticmethod   
-    def get_best_first_segment_text(img, threshold=0.72, lang='English'):
-        """AI is creating summary for get_best_first_segment_text
+    def get_best_first_segment_text(img, models = [GOOGLEOCR], threshold=0.72, lang='English'):
+        """
+        Use the models to return the first segment found in img, and return the prediction that has the highest confidence.
+
+        Note:
+            if no confidence is higher than the threshold, the function returns None
 
         Args:
-            img ([type]): [description]
-            threshold (float, optional): [description]. Defaults to 0.72.
+            img (numpy.ndarray): An openCV image.
+            model (List, optional) A lits of some of MODELS.GOOGLEOCR, MODELS.PADDLEOCR, MODELS.KERASOCR, MODELS.PYTESSERACT. Defaults to [MODELS.GOOGLEOCR].            
+            threshold (float, optional): The minimum confidence required to acknoledge some text was recognized. Defaults to 0.72.
+            lang (str, optional): The most likely language of the texts in the pictures. Defaults to 'English'.
 
         Returns:
-            [str]: the text or None
-        """    
-        models = [MODELS.GOOGLEOCR]    
+            List: None or a segment: [predicted_text,coord,conf,locale]
+        """        
         best = None
         best_conf = 0
         for model in models:
