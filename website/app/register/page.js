@@ -3,6 +3,11 @@ import { useState, useEffect } from "react";
 import { redirect, useRouter } from "next/navigation";
 import * as server from "../../server";
 import { useFunction } from "../../server";
+import products from "../../../config/products.json";
+
+const nbUses =
+  products.data.filter((p) => p.id === "Trial_Pack")[0]?.number_uses || 1;
+
 const Register = () => {
   const [email, setEmail] = useState("");
   const { data, error, loading, launch } = useFunction(server.create_trial);
@@ -16,6 +21,8 @@ const Register = () => {
       <section className="section">
         <div className="container section-title pb-0" data-aos="fade-up">
           <h2>Register</h2>
+          <br />
+          <div>Sign up to enjoy {nbUses} free uses of our product.</div>
           <div className="my-3 row g-3">
             <div className="col-sm-3"></div>
             <div className="col-sm-6">
