@@ -37,11 +37,10 @@ def create_trial(order:Order):
     product_name = order.product_name
     customer_id = order.customer_id
     customer_email = order.customer_email
-    try:
-        print(customer_email)
+    try:        
         #app.admin.check_systems()
-        order = app.logic.payment.create_trial(product_name, customer_id, customer_email, app.logic.api_key.process_order)
-        return order
+        message = app.logic.payment.create_trial(product_name, customer_id, customer_email, app.logic.api_key.process_order)
+        return message
     except Exception as e:          
         raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
     

@@ -191,7 +191,7 @@ def create_trial(price_nickname, customer_id=None, customer_email=None, process_
         if process_order is not None:
             process_order(order, store)
         store.save_order(order)
-        return order
+        return f"An email has been sent to {customer_email}"
     except Exception as e:
         err = Error(e)
         log_error(err)

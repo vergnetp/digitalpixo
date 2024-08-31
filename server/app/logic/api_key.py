@@ -79,6 +79,7 @@ def process_order(order, store):
     def background_task(order):
         logger.debug('Trying to send email about the order to the customer')
         email = order.get('customer_email', None)
+        name= email
         if email is None:
             customer_id = order.get('customer_id', None)
             if customer_id is not None:                
