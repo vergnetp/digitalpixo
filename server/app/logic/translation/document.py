@@ -76,9 +76,21 @@ def deepl_translate_document(input_path: str, output_path: str, language_code: s
     if not os.path.exists(output_path):
         raise FileNotFoundError(f"Failed to save the translated document to {output_path}.")
 
-def translate_document(file: bytes, filename: str, ext: str, document_id: str = None, target_language: str = 'English', translation_model: str = 'deepl', document_model: str = 'digitalpixo') -> str:    
+def translate_document(
+    file: bytes, 
+    filename: str, 
+    ext: str, 
+    document_id: str = None, 
+    target_language: str = 'English', 
+    translation_model: str = 'deepl', 
+    document_model: str = 'digitalpixo'
+) -> str:
     """
     Translates a document file to the specified target language using the specified translation model.
+
+    Notes:
+    * If all goes well, the output is dumped as temp/{document_id}.{ext}.
+    * Any error will be logged into temp/{document_id}_error.log and raised again.
 
     Args:
         file (bytes): The binary file to be translated.
@@ -92,37 +104,106 @@ def translate_document(file: bytes, filename: str, ext: str, document_id: str = 
     Returns:
         str: The path to the translated document.
     """
-    # todo: write an error file
-    ext = filename.rsplit('.', 1)[-1]
-    file_name = f'{document_id}_input.{ext}'
-    input_path = utils.save_temp_file(file, file_name)
-    if ext.lower() == 'pdf':
-        ext = 'docx'
-    temp_folder = utils.get_temp_folder()
-    output_path = utils.build_path(temp_folder, f'{document_id}.{ext}')
-    language_code = translation.get_language_code(target_language, translation_model)
-    if document_model == 'digitalpixo':
-        translated_file_path = translation.translate_document(input_path, output_path, target_language, translation_model)
-    elif document_model == 'deepl':
-        deepl_translate_document(input_path, output_path, language_code)
-        translated_file_path = output_path
-    elif document_model == 'google':
-        google_translate_document(input_path, output_path, language_code)
-        translated_file_path = output_path
-    else:
-        raise ValueError(f"Unsupported document model: {document_model}")    
-    return translated_file_path
+    try:
+        # Determine file extension and prepare file paths
+        ext = filename.rsplit('.', 1)[-1]
+        file_name = f'{document_id}_input.{ext}'
+        input_path = utils.save_temp_file(file, file_name)
 
-def request_translate_document(file: bytes, filename: str, ext: str, document_id: str = None, target_language: str = 'English', translation_model: str = 'deepl', document_model: str = 'digitalpixo') -> str:
-    thread = threading.Thread(target=translate_document, args=[file, filename, document_id, target_language, translation_model])
+        # Convert PDF to DOCX for processing
+        if ext.lower() == 'pdf':
+            ext = 'docx'
+        
+        # Define output path
+        temp_folder = utils.get_temp_folder()
+        output_path = utils.build_path(temp_folder, f'{document_id}.{ext}')
+
+        # Get language code
+        language_code = translation.get_language_code(target_language, translation_model)
+
+        # Translate the document using the specified model
+        if document_model == 'digitalpixo':
+            translated_file_path = translation.translate_document(input_path, output_path, target_language, translation_model)
+        elif document_model == 'deepl':
+            deepl_translate_document(input_path, output_path, language_code)
+            translated_file_path = output_path
+        elif document_model == 'google':
+            google_translate_document(input_path, output_path, language_code)
+            translated_file_path = output_path
+        else:
+            raise ValueError(f"Unsupported document model: {document_model}")
+        
+        return translated_file_path
+    
+    except Exception as e:
+        # Log the error to a file for debugging
+        error_name = f'{document_id}_error.log'
+        error_path = utils.build_path(utils.get_temp_folder(), error_name)
+        with open(error_path, 'w') as f:
+            f.write(f"Error translating document: {str(e)}")
+        
+        # Re-raise the exception for the calling function to handle
+        raise e
+
+def request_translate_document(
+    file: bytes, 
+    filename: str, 
+    ext: str, 
+    document_id: str = None, 
+    target_language: str = 'English', 
+    translation_model: str = 'deepl', 
+    document_model: str = 'digitalpixo'
+) -> None:
+    """
+    Asynchronously requests the translation of a document by running the translation process in a separate thread.
+
+    Notes:
+        * If all goes well, the output is dumped as temp/{document_id}.{ext}.
+        * Any error will be logged into temp/{document_id}_error.log and raised again.
+
+    Args:
+        file (bytes): The binary file to be translated.
+        filename (str): The original filename of the document.
+        ext (str): The file extension.
+        document_id (str, optional): The document ID. Defaults to None.
+        target_language (str, optional): The target language. Defaults to 'English'.
+        translation_model (str, optional): The translation model. Defaults to 'deepl'.
+        document_model (str, optional): The document processing model. Defaults to 'digitalpixo'.
+    """
+    # Create and start a new thread for document translation
+    thread = threading.Thread(
+        target=translate_document, 
+        args=(file, filename, ext, document_id, target_language, translation_model, document_model)
+    )
     thread.start()
 
-def get_translated_document(document_id: str = None):
-    # todo: look for error file
-    output_path = utils.get_temp_file_by_id(document_id)        
+def get_translated_document(document_id: str = None) -> dict:
+    """
+    Retrieves the translated document or its status.
+
+    Args:
+        document_id (str, optional): The document ID. Defaults to None.
+
+    Returns:
+        dict: A dictionary containing the status and result (if completed).
+    """
+    # Check for error log
+    error_name = f'{document_id}_error.log'
+    error_path = utils.build_path(utils.get_temp_folder(), error_name)
+
+    if os.path.exists(error_path):
+        with open(error_path, 'r') as f:
+            error = f.read()
+            raise Exception(f"Error during translation: {error}")
+
+    # Check if translation is complete
+    output_path = utils.get_temp_file_by_id(document_id)
+    
     if output_path is None:
         return {'status': 'in progress'}
-    else:
-        if CLEAN_FILES:
-            utils.launch_Files_cleaning(document_id)
-        return output_path
+    
+    # Optionally clean up files after translation is done
+    if CLEAN_FILES:
+        utils.launch_files_cleaning(document_id)
+    
+    return {'status': 'done', 'result': output_path}
