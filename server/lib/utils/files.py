@@ -4,21 +4,21 @@ import glob
 import threading
 from lib.utils import path as pth
 
-def save_temp_file(binary_file, file_name: str) -> str:
+def save_temp_file(binary_content: bytes, file_name: str) -> str:
     """
-    Save a binary file into the resources/temp folder and return the full path to it.
+    Save a binary content into the resources/temp folder and return the full path to it.
 
     Args:
-        binary_file (bytes): The binary file to be saved.
+        binary_content (bytes): The binary content to be saved.
         file_name (str): The name of the file (e.g., 'mydoc.pdf').
 
     Returns:
         str: The full path to the saved file.
     """
-    temp_folder = pth.get_temp_folder()
-    input_path = pth.build_path(temp_folder, file_name)
+    temp_folder = pth.get_temp_folder()    
+    input_path = pth.build_path(temp_folder, file_name)  
     with open(input_path, 'wb') as f:
-        shutil.copyfileobj(binary_file, f)
+        f.write(binary_content)    
     return input_path
 
 def get_temp_file(file_name: str):

@@ -80,7 +80,7 @@ def deepl_translate_document(input_path: str, output_path: str, language_code: s
         raise FileNotFoundError(f"Failed to save the translated document to {output_path}.")
 
 def translate_document(
-    file: bytes, 
+    file_content: bytes, 
     filename: str,
     document_id: str = None, 
     target_language: str = 'English', 
@@ -95,7 +95,7 @@ def translate_document(
     * Any error will be logged into temp/{document_id}_error.log and raised again.
 
     Args:
-        file (bytes): The binary file to be translated.
+        file_content (bytes): The binary content of the file to be translated.
         filename (str): The original filename of the document.        
         document_id (str, optional): The document ID used for naming the temporary files. Defaults to None.
         target_language (str, optional): The language to translate the document into. Defaults to 'English'.
@@ -109,7 +109,7 @@ def translate_document(
         # Determine file extension and prepare file paths
         ext = utils.get_file_extension(filename)
         file_name = f'{document_id}_input.{ext}'
-        input_path = utils.save_temp_file(file, file_name)
+        input_path = utils.save_temp_file(file_content, file_name)
 
         # Convert PDF to DOCX for processing
         if ext.lower() == 'pdf':
@@ -148,7 +148,7 @@ def translate_document(
         raise e
 
 def request_translate_document(
-    file: bytes, 
+    file_content: bytes, 
     filename: str,
     document_id: str = None, 
     target_language: str = 'English', 
@@ -163,7 +163,7 @@ def request_translate_document(
         * Any error will be logged into temp/{document_id}_error.log and raised again.
 
     Args:
-        file (bytes): The binary file to be translated.
+        file_content (bytes): The binary content of the file to be translated.
         filename (str): The original filename of the document.
         ext (str): The file extension.
         document_id (str, optional): The document ID. Defaults to None.
@@ -174,7 +174,7 @@ def request_translate_document(
     # Create and start a new thread for document translation
     thread = threading.Thread(
         target=translate_document, 
-        args=(file, filename, document_id, target_language, translation_model, document_model)
+        args=(file_content, filename, document_id, target_language, translation_model, document_model)
     )
     thread.start()
 

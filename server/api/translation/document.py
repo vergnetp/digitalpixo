@@ -25,12 +25,12 @@ def translate_document(
         translation_model (str): The model to use for translation.
 
     Returns:
-        dict: A dictionary containing the translation status and the result as a FileResponse.
+        FileResponse: The result as a FileResponse.
     """
     try:
         doc_id = common.check_api_key_and_return_doc_id(api_key)
-        output_path = translation.translate_document(file.file, file.filename, doc_id, target_language, translation_model, document_model='digitalpixo')
-        return {'status': 'done', 'result': FileResponse(output_path)}
+        output_path = translation.translate_document(file.file.read(), file.filename, doc_id, target_language, translation_model, document_model='digitalpixo')
+        return FileResponse(output_path)
     except ApiKeyError as err:
         raise HTTPException(status_code=403, detail=err.description)
     except Exception as e:
@@ -58,7 +58,7 @@ def request_document_translation(
     """
     try:
         doc_id = common.check_api_key_and_return_doc_id(api_key)
-        translation.request_translate_document(file.file, file.filename, doc_id, target_language, translation_model, document_model='digitalpixo')
+        translation.request_translate_document(file.file.read(), file.filename, doc_id, target_language, translation_model, document_model='digitalpixo')
         return {'document_id': doc_id}
     except ApiKeyError as err:
         raise HTTPException(status_code=403, detail=err.description)
@@ -75,15 +75,12 @@ def get_translation_status(document_id: str) -> dict:
         document_id (str): The ID of the document being translated.
 
     Returns:
-        dict: A dictionary containing the translation status and result if completed.
+        dict/FileResponse: A dictionary containing the translation status or the file result if completed.
     """
     try:
         response = translation.get_translated_document(document_id)
         if response.get('status') == 'done':
-            return {
-                'status': 'done',
-                'result': FileResponse(response.get('result'))
-            }
+            return FileResponse(response.get('result'))
         return {'status': 'in progress'}
     except Exception as e:
         logger.logError(f"Get translation status error: {e}")
