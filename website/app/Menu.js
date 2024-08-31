@@ -1,7 +1,7 @@
-import Link from 'next/link'
+import Link from "next/link";
 
-export const Menu=props=>(
-    <header id="header" className="header d-flex align-items-center fixed-top">
+export const Menu = (props) => (
+  <header id="header" className="header d-flex align-items-center fixed-top">
     <div className="container-fluid container-xl position-relative d-flex align-items-center">
       <a href="/" className="logo d-flex align-items-center me-auto">
         <img src="logo-black.png" alt="" />
@@ -13,18 +13,21 @@ export const Menu=props=>(
             <Link href="/" className="active">
               Home
             </Link>
-          </li>         
+          </li>
           <li>
             <Link href="/#services">Services</Link>
           </li>
           <li>
             <Link href="/#portfolio">Portfolio</Link>
-          </li>          
+          </li>
           <li>
             <Link href="/#pricing">Pricing</Link>
           </li>
           <li>
-            <Link href="/#faq-2">Faq</Link>
+            <Link href="/instructions">API</Link>
+          </li>
+          <li>
+            <Link href="/blog">Blog</Link>
           </li>
           {/* <li className="dropdown">
             <a href="#">
@@ -80,4 +83,4 @@ export const Menu=props=>(
       </a>
     </div>
   </header>
-)
+);
