@@ -14,6 +14,7 @@ def translate_document(
     api_key: str = Form(...), 
     target_language: str = Form(...), 
     translation_model: str = Form(...),
+    delete_only: bool = Form(...)
 ) -> dict:
     """
     Translates a document file to the specified target language.
@@ -23,13 +24,14 @@ def translate_document(
         api_key (str): The API key for authentication.
         target_language (str): The target language for translation.
         translation_model (str): The model to use for translation.
+        delete_only (bool): Wether to delete the text only
 
     Returns:
         FileResponse: The result as a FileResponse.
     """
     try:
         doc_id = common.check_api_key_and_return_doc_id(api_key)
-        output_path = translation.translate_document(file.file.read(), file.filename, doc_id, target_language, translation_model, document_model='digitalpixo')
+        output_path = translation.translate_document(file.file.read(), file.filename, doc_id, target_language, translation_model, document_model='digitalpixo', delete_only=delete_only)
         return FileResponse(output_path)
     except ApiKeyError as err:
         raise HTTPException(status_code=403, detail=err.description)
@@ -43,6 +45,7 @@ def request_document_translation(
     api_key: str = Form(...), 
     target_language: str = Form(...), 
     translation_model: str = Form(...),
+    delete_only: bool = Form(...)
 ) -> dict:
     """
     Asynchronously requests the translation of a document.
@@ -52,13 +55,14 @@ def request_document_translation(
         api_key (str): The API key for authentication.
         target_language (str): The target language for translation.
         translation_model (str): The model to use for translation.
+        delete_only (bool): Wether to delete the text only
 
     Returns:
         dict: A dictionary containing the document ID.
     """
     try:
         doc_id = common.check_api_key_and_return_doc_id(api_key)
-        translation.request_translate_document(file.file.read(), file.filename, doc_id, target_language, translation_model, document_model='digitalpixo')
+        translation.request_translate_document(file.file.read(), file.filename, doc_id, target_language, translation_model, document_model='digitalpixo', delete_only=delete_only)
         return {'document_id': doc_id}
     except ApiKeyError as err:
         raise HTTPException(status_code=403, detail=err.description)

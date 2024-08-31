@@ -230,6 +230,13 @@ const Instructions = () => (
               description: `Which translation platform to use. Either "google" or "deepl". Defaults to "google".`,
               example: "deepl",
             },
+            {
+              name: "delete_only",
+              type: "bool",
+              isRequired: false,
+              description: `Wether to delete the text only. Especially relevant for images. Defaults to false.`,
+              example: true,
+            },
           ]}
         />
 
@@ -278,6 +285,13 @@ const Instructions = () => (
               isRequired: false,
               description: `Which translation platform to use. Either "google" or "deepl". Defaults to "google".`,
               example: "deepl",
+            },
+            {
+              name: "delete_only",
+              type: "bool",
+              isRequired: false,
+              description: `Wether to delete the text only. Especially relevant for images. Defaults to false.`,
+              example: true,
             },
           ]}
         />

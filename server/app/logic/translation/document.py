@@ -9,7 +9,7 @@ import lib.translate as translation
 # Wether to clean the input/output files:
 CLEAN_FILES = False
 
-def google_translate_document(input_path: str, output_path: str, language_code: str, mime_type: str = 'application/pdf'):
+def google_translate_document(input_path: str, output_path: str, language_code: str, mime_type: str = 'application/pdf', delete_only: bool=False):
     """
     NOT WORKING
     Translates a document using Google Cloud Translation API and saves the translated document.
@@ -23,10 +23,15 @@ def google_translate_document(input_path: str, output_path: str, language_code: 
         output_path (str): Path where the translated document will be saved.
         language_code (str): Language code to translate the document to (e.g., 'en' for English).
         mime_type (str): MIME type of the document. Defaults to 'application/pdf'.
+        delete_only (bool): Wether to delete the text only. Defaults to False.
 
     Returns:
         None: The translated document is saved to the specified output file path.
     """
+    if delete_only:
+        with open(output_path, 'w') as f:
+            f.write('')
+            return
     from google.cloud import translate_v3beta1 as translate
     google_credentials_path = secrets.get_google_credentials_path()
     os.environ['GOOGLE_APPLICATION_CREDENTIALS'] = google_credentials_path    
@@ -53,7 +58,7 @@ def google_translate_document(input_path: str, output_path: str, language_code: 
     with open(output_path, 'wb') as output_file:
         output_file.write(response.document_translation.byte_stream_outputs[0])
 
-def deepl_translate_document(input_path: str, output_path: str, language_code: str):
+def deepl_translate_document(input_path: str, output_path: str, language_code: str, delete_only: bool=False):
     """
     Translates a document using DeepL API and saves the translated document.
 
@@ -61,10 +66,15 @@ def deepl_translate_document(input_path: str, output_path: str, language_code: s
         input_path (str): Path to the input document to be translated.
         output_path (str): Path where the translated document will be saved.
         language_code (str): Language code to translate the document to (e.g., 'EN' for English).
+        delete_only (bool): Wether to delete the text only. Defaults to False.
 
     Returns:
         None: The translated document is saved to the specified output file path.
     """
+    if delete_only:
+        with open(output_path, 'w') as f:
+            f.write('')
+            return
     import deepl
     deepl_api_key = secrets.get_deepL_key() 
     translator = deepl.Translator(deepl_api_key)
@@ -85,7 +95,8 @@ def translate_document(
     document_id: str = None, 
     target_language: str = 'English', 
     translation_model: str = 'deepl', 
-    document_model: str = 'digitalpixo'
+    document_model: str = 'digitalpixo',
+    delete_only: bool=False
 ) -> str:
     """
     Translates a document file to the specified target language using the specified translation model.
@@ -101,6 +112,7 @@ def translate_document(
         target_language (str, optional): The language to translate the document into. Defaults to 'English'.
         translation_model (str, optional): The translation model to use ('deepl', 'google', etc.). Defaults to 'deepl'.
         document_model (str, optional): The document processing model to use ('digitalpixo', 'deepl', 'google'). Defaults to 'digitalpixo'.
+        delete_only (bool): Wether to delete the text only. Defaults to False.
 
     Returns:
         str: The path to the translated document.
@@ -124,11 +136,11 @@ def translate_document(
 
         # Translate the document using the specified model
         if document_model == 'digitalpixo':
-            translation.translate_document(input_path, output_path, target_language, translation_model)
+            translation.translate_document(input_path, output_path, target_language, translation_model, delete_only)
         elif document_model == 'deepl':
-            deepl_translate_document(input_path, output_path, language_code)            
+            deepl_translate_document(input_path, output_path, language_code, delete_only)            
         elif document_model == 'google':
-            google_translate_document(input_path, output_path, language_code)            
+            google_translate_document(input_path, output_path, language_code, delete_only)            
         else:
             raise ValueError(f"Unsupported document model: {document_model}")
         
@@ -153,7 +165,8 @@ def request_translate_document(
     document_id: str = None, 
     target_language: str = 'English', 
     translation_model: str = 'deepl', 
-    document_model: str = 'digitalpixo'
+    document_model: str = 'digitalpixo',
+    delete_only: bool=False
 ) -> None:
     """
     Asynchronously requests the translation of a document by running the translation process in a separate thread.
@@ -170,11 +183,12 @@ def request_translate_document(
         target_language (str, optional): The target language. Defaults to 'English'.
         translation_model (str, optional): The translation model. Defaults to 'deepl'.
         document_model (str, optional): The document processing model. Defaults to 'digitalpixo'.
+        delete_only (bool): Wether to delete the text only. Defaults to False.
     """
     # Create and start a new thread for document translation
     thread = threading.Thread(
         target=translate_document, 
-        args=(file_content, filename, document_id, target_language, translation_model, document_model)
+        args=(file_content, filename, document_id, target_language, translation_model, document_model, delete_only)
     )
     thread.start()
 
