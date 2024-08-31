@@ -17,6 +17,9 @@ def get_text_color(img, debug=False):
     Returns:
         tuple: The RGB color of the text within the image.
     """
+    if not img.any():
+        return (0, 0, 0)
+    
     o_img = cv_to_pil(img).convert('RGB')
     g_img = o_img.convert("L")
     THRESHOLD_VALUE = 100
@@ -55,7 +58,10 @@ def get_text_color(img, debug=False):
             text_color[1] += g
             text_color[2] += b
     
-    text_color = tuple([int(c / len(cache)) for c in text_color])
+    if len(cache) > 0:
+        text_color = tuple([int(c / len(cache)) for c in text_color])
+    else:
+        text_color = tuple(text_color)
     
     if abs(sum(text_color) - sum(dominance)) < 300:
         print('not good')
@@ -95,6 +101,8 @@ def cv_to_pil(img):
     Returns:
         PIL.Image.Image: The converted PIL image in RGB format.
     """
+    if not img.any():
+        return img
     img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     pimg = Image.fromarray(img_rgb)
     return pimg

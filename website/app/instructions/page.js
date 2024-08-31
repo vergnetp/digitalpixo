@@ -121,12 +121,31 @@ ${
   );
 };
 
+const api_key_example = "hi4h2u-jk4nji";
+const document_id_example = "saa44-dfs5";
+const SupportedFormats = () => (
+  <div className="my-3">
+    <p>
+      Supported formats: Any picture (JPEG, PNG, etc.) and PDF, DOCX, TXT, XML,
+      HTML
+    </p>
+    Max size: 5MB
+  </div>
+);
+const ReturnedFormats = () => (
+  <div className="my-3">
+    Please note that pictures are always returned as PNG to avoid any loss in
+    quality, and PDFs are returned as DOCX files to allow for further editing.
+    <br />
+    You can easily convert them back to PDF using various tools.
+  </div>
+);
 const Instructions = () => (
   <>
     <section />
     <section className="section">
       <div className="container section-title pb-0" data-aos="fade-up">
-        <h2>Instructions</h2>
+        <h2>API</h2>
       </div>
       <div className="container small p-3">
         <div className="mt-3" style={{ marginBottom: "30px" }}>
@@ -157,7 +176,7 @@ const Instructions = () => (
               type: "string",
               isRequired: true,
               description: "Your api key.",
-              example: "hi4h2u-jk4nji",
+              example: api_key_example,
             },
           ]}
         />
@@ -167,101 +186,17 @@ const Instructions = () => (
         </h4>
         <div className="my-3">
           This send the document to the server and wait until the translated
-          document is returned. Translation time depends on the document size
-          and server load, but should be in the order of seconds for small
-          documents and 1-2 minutes for larger documents once translation has
-          started.
+          document is returned.
+          <br />
+          Translation time depends on the document size and server load, but
+          should be in the order of seconds for small documents and possibly a
+          couple minutes for larger documents.
         </div>
 
-        <div className="my-3">
-          Please be aware that the uploaded document is automatically removed
-          from the server once the translated document has been downloaded. You
-          have to upload the document again in order to restart the translation.
-        </div>
+        <SupportedFormats />
 
-        <div className="my-3">
-          Pictures can be sent as string 64 to the following endpoints.
-        </div>
+        <ReturnedFormats />
 
-        <div className="my-3">
-          Supported formats: Any picture (JPEG, PNG, etc.).
-        </div>
-
-        <div className="my-3">
-          Note that pictures are always returned as PNG to avoid any loss in
-          quality.
-        </div>
-
-        <ApiDoc
-          end_point="image/translate"
-          responses={[
-            {
-              if: "If return_file is set to false",
-              response: {
-                status: "done",
-                result: "data:image/png;base64,iV...SUVORK5CYII=",
-              },
-            },
-            { if: "If return_file is set to true", response: "A File" },
-          ]}
-          descriptions={[
-            {
-              name: "api_key",
-              type: "string",
-              isRequired: true,
-              description: "Your api key.",
-              example: "hi4h2u-jk4nji",
-            },
-            {
-              name: "image",
-              type: "string",
-              isRequired: true,
-              description: `The base 64 string representation of the image.`,
-              example: "data:image/jpeg;base64,iV...SUVORK5CYII=",
-            },
-            {
-              name: "target_language",
-              type: "string",
-              isRequired: false,
-              description: `The language to translate to. Defaults to "English".`,
-              example: "German",
-            },
-            {
-              name: "translation_model",
-              type: "string",
-              isRequired: false,
-              description: `Which translation platform to use. Either "google" or "deepl". Defaults to "google".`,
-              example: "deepl",
-            },
-            {
-              name: "delete_only",
-              type: "bool",
-              isRequired: false,
-              description: `Wether to delete the text only or also translate it. Defaults to false.`,
-              example: true,
-            },
-            {
-              name: "return_file",
-              type: "bool",
-              isRequired: false,
-              description: `Wether to return the file or the content (string 64 representation of an image). Default to false.`,
-              example: false,
-            },
-          ]}
-        />
-
-        <div className="my-3">
-          Other documents need to be submitted via a form to the following
-          endpoints.
-        </div>
-        <div className="my-3">
-          Supported formats: PDF, DOCX, TXT, XML, HTML.
-        </div>
-
-        <div className="my-3">
-          Please note that PDFs are returned as DOCX files to allow for further
-          editing. You can easily convert them back to PDF using various tools.
-        </div>
         <ApiDoc
           end_point="document/translate"
           useForm={true}
@@ -272,7 +207,7 @@ const Instructions = () => (
               type: "string",
               isRequired: true,
               description: "Your api key.",
-              example: "hi4h2u-jk4nji",
+              example: api_key_example,
             },
             {
               name: "file",
@@ -304,70 +239,24 @@ const Instructions = () => (
         <h6 className="my-3">1. Request translation</h6>
         <div className="my-3">
           This call uploads a document and queues it for translation. The call
-          returns once the upload is complete, returning a document ID which can
-          be used to query the translation status and to download the translated
-          document once translation is complete.
+          returns a document ID which can be used to query the translation
+          status and to download the translated document once translation is
+          complete.
         </div>
 
-        <div className="my-3">
-          Please be aware that the uploaded document is automatically removed
-          from the server once the translated document has been downloaded. You
-          have to upload the document again in order to restart the translation.
-        </div>
-
-        <ApiDoc
-          end_point="image/request_translate"
-          responses={[{ response: { document_id: "saa44-dfs5" } }]}
-          descriptions={[
-            {
-              name: "api_key",
-              type: "string",
-              isRequired: true,
-              description: "Your api key.",
-              example: "hi4h2u-jk4nji",
-            },
-            {
-              name: "image",
-              type: "string",
-              isRequired: true,
-              description: `The base 64 string representation of the image.`,
-              example: "data:image/jpeg;base64,iV...SUVORK5CYII=",
-            },
-            {
-              name: "target_language",
-              type: "string",
-              isRequired: false,
-              description: `The language to translate to. Defaults to "English".`,
-              example: "German",
-            },
-            {
-              name: "translation_model",
-              type: "string",
-              isRequired: false,
-              description: `Which translation platform to use. Either "google" or "deepl". Defaults to "google".`,
-              example: "deepl",
-            },
-            {
-              name: "delete_only",
-              type: "bool",
-              isRequired: false,
-              description: `Wether to delete the text only or also translate it. Defaults to false.`,
-              example: true,
-            },
-          ]}
-        />
+        <SupportedFormats />
 
         <ApiDoc
           end_point="document/request_translation"
           useForm={true}
-          responses={[{ response: "A File" }]}
+          responses={[{ response: { document_id: document_id_example } }]}
           descriptions={[
             {
               name: "api_key",
               type: "string",
               isRequired: true,
               description: "Your api key.",
-              example: "hi4h2u-jk4nji",
+              example: api_key_example,
             },
             {
               name: "file",
@@ -394,56 +283,14 @@ const Instructions = () => (
         />
         <h6 className="my-3">2. Get the results</h6>
         <div className="my-3">
-          We recommend polling the document status. Translation time depends on
-          the document size and server load, but should be in the order of
-          seconds for small documents and 1-2 minutes for larger documents once
-          translation has started.
+          We recommend polling this endpoint, which returns the translated file,
+          once available.
         </div>
         <div className="my-3">
-          Once the status of the document translation process is done, the
-          result can be downloaded.
-        </div>
-        <div className="my-3">
-          For privacy reasons the translated document is automatically removed
-          from the server once it was downloaded and cannot be downloaded again.
+          Until then, it returns a json: {`{status: "in progress"}`}
         </div>
 
-        <ApiDoc
-          end_point="image/get_translation"
-          responses={[
-            {
-              if: "If the server is still working",
-              response: { status: "in progress" },
-            },
-            {
-              if: "If the translation is complete",
-              response: {
-                status: "done",
-                result: "data:image/png;base64,iV...SUVORK5CYII=",
-              },
-            },
-            {
-              if: "If the translation is complete and return_file is true",
-              response: "A File.",
-            },
-          ]}
-          descriptions={[
-            {
-              name: "document_id",
-              type: "string",
-              isRequired: true,
-              description: "The image id returned from Step 1.",
-              example: "saa44-dfs5",
-            },
-            {
-              name: "return_file",
-              type: "bool",
-              isRequired: false,
-              description: `Wether to return the file or the content (string 64 representation of an image). Default to false.`,
-              example: false,
-            },
-          ]}
-        />
+        <ReturnedFormats />
 
         <ApiDoc
           end_point="document/get_translation"
@@ -462,8 +309,8 @@ const Instructions = () => (
               name: "document_id",
               type: "string",
               isRequired: true,
-              description: "The image id returned from Step 1.",
-              example: "saa44-dfs5",
+              description: "The document ID returned from Step 1.",
+              example: document_id_example,
             },
           ]}
         />

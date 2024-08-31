@@ -23,7 +23,8 @@ export const FileUploader = ({
 
   const validateFile = (file) => {
     if (
-      types && types.length>0 &&
+      types &&
+      types.length > 0 &&
       !types
         .map((type) => type.toLowerCase())
         .includes(file.name.split(".").pop().toLowerCase())
@@ -98,7 +99,7 @@ export const FileUploader = ({
 export const Uploader = (props) => {
   return (
     <div
-      className="my-2 p-2"
+      className="my-2 p-2 rounded"
       style={{
         border: "2px dashed #92b0b3 ",
         backgroundColor: "rgb(200, 218, 223)",
@@ -114,8 +115,11 @@ export const Uploader = (props) => {
           <path d="M48.4 26.5c-.9 0-1.7.7-1.7 1.7v11.6h-43.3v-11.6c0-.9-.7-1.7-1.7-1.7s-1.7.7-1.7 1.7v13.2c0 .9.7 1.7 1.7 1.7h46.7c.9 0 1.7-.7 1.7-1.7v-13.2c0-1-.7-1.7-1.7-1.7zm-24.5 6.1c.3.3.8.5 1.2.5.4 0 .9-.2 1.2-.5l10-11.6c.7-.7.7-1.7 0-2.4s-1.7-.7-2.4 0l-7.1 8.3v-25.3c0-.9-.7-1.7-1.7-1.7s-1.7.7-1.7 1.7v25.3l-7.1-8.3c-.7-.7-1.7-.7-2.4 0s-.7 1.7 0 2.4l10 11.6z"></path>
         </svg>
       </div>
-      <p className="mt-3 text-center" style={{ color: "rgb(15, 60, 75)" }}>
-        Drop files here or click to upload.
+      <p
+        className="mt-3 text-center fw-bold"
+        style={{ color: "rgb(15, 60, 75)" }}
+      >
+        Drop files here or click to upload
       </p>
     </div>
   );
