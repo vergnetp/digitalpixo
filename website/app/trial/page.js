@@ -63,7 +63,8 @@ const Trial = () => {
         sourceFile,
         sourceLanguage,
         targetLanguage,
-        translationModel
+        translationModel,
+        deleteOnly
       );
       const document_id = res.document_id;
       poll(document_id);

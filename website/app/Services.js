@@ -1,10 +1,8 @@
-export const Services=props=>(
-    <section id="services" className="services section light-background">
+export const Services = (props) => (
+  <section id="services" className="services section light-background">
     <div className="container section-title" data-aos="fade-up">
       <h2>Services</h2>
-      <p>
-        Translate your documents with ease
-      </p>
+      <p>Translate your documents with ease</p>
     </div>
     <div className="container">
       <div className="row gy-4">
@@ -23,7 +21,8 @@ export const Services=props=>(
               </a>
             </h4>
             <p>
-              Translate your pictures in place: new picture with the translated text
+              Translate your pictures in place: new picture with the translated
+              text
             </p>
           </div>
         </div>
@@ -41,9 +40,7 @@ export const Services=props=>(
                 Text documents
               </a>
             </h4>
-            <p>
-             Translate entire Word, PowerPoint, PDF, text, and HTML files.
-            </p>
+            <p>Translate entire Word, PDF, text, XML and HTML files.</p>
           </div>
         </div>
         <div
@@ -61,7 +58,8 @@ export const Services=props=>(
               </a>
             </h4>
             <p>
-            Translate your videos with voice translation, speaker detection, and audio dubbing
+              Translate your videos with voice translation, speaker detection,
+              and audio dubbing
             </p>
           </div>
         </div>
@@ -79,12 +77,10 @@ export const Services=props=>(
                 Audio (Upcoming)
               </a>
             </h4>
-            <p>
-            Translate your audio documents and choose the voice
-            </p>
+            <p>Translate your audio documents and choose the voice</p>
           </div>
         </div>
       </div>
     </div>
   </section>
-)
+);
