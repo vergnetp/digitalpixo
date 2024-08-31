@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import * as server from "../server";
+import { SmartError, SmartSuccess } from "../smart/SmartError";
 
 const ContactMap = (props) => (
   <div className="col-lg-5">
@@ -39,9 +40,7 @@ const ContactMap = (props) => (
   </div>
 );
 
-export const Contact = (props) => {
-  const [dismissError, setDismissError] = useState(false);
-  const [dismissSuccessMessage, setDismissSuccessMessage] = useState(false);
+export const Contact = () => {
   const [browserError, setBrowserError] = useState(null);
   const [form, setForm] = useState({
     email: "",
@@ -52,65 +51,57 @@ export const Contact = (props) => {
   const { data, error, loading, launch, reset } = server.useFunction(
     server.sendMessage
   );
-  const resetAll = () => {
-    reset();
-    setDismissError(false);
-    setDismissSuccessMessage(false);
-  };
-  const handleSubmit = async (e) => {
-    resetAll();
-    const invalidFormError = validate(form);
-    if (invalidFormError) {
-      setBrowserError(invalidFormError);
-      return;
-    }
-    launch(form);
-  };
+
   const validate = (form) => {
-    var validRegex =
+    const emailRegex =
       /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$/;
-    if (form.email.length > 0 && !form.email.match(validRegex))
-      return "Email address is not valid";
-    if (form.email.length == 0)
-      return "Please enter your email if you want a response.";
+    if (!form.email) return "Please enter your email if you want a response.";
+    if (!emailRegex.test(form.email)) return "Email address is not valid";
     if (form.email.length > 50) return "Your email address is too long";
     if (form.subject.length > 100) return "Your subject is too long";
-    if (form.message.length > 10000) return "your message is too long";
-    if (form.message === "") return "Please write a message";
+    if (!form.message) return "Please write a message";
+    if (form.message.length > 10000) return "Your message is too long";
     return null;
   };
-  const handleBlur = (e) => {
+
+  const getValidationStatus = (form) => {
+    const validationStatus = validate(form);
+    if (validationStatus) {
+      setBrowserError(new String(validationStatus));
+      return false;
+    } else {
+      setBrowserError(null);
+      return true;
+    }
+  };
+
+  const resetAll = () => {
+    reset();
+    setBrowserError(null);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     resetAll();
-    setForm((form) => {
-      form[e.target.name] = e.target.value;
-      setBrowserError(validate(form));
-      return form;
+    if (getValidationStatus(form)) {
+      launch(form);
+    }
+  };
+
+  const handleBlur = (e) => {
+    const { name, value } = e.target;
+    setForm((prevForm) => {
+      let newForm = {
+        ...prevForm,
+        [name]: value,
+      };
+      getValidationStatus(newForm);
+      return newForm;
     });
   };
+
   const Load = <div className="alert alert-warning">Submitting...</div>;
 
-  const Err = (
-    <div className="alert alert-danger alert-dismissible">
-      {browserError || error}
-      <button
-        onClick={() => setDismissError(true)}
-        type="button"
-        className="btn-close"
-        aria-label="Close"
-      ></button>
-    </div>
-  );
-  const Res = (
-    <div className="alert alert-success alert-dismissible">
-      Message sent
-      <button
-        onClick={() => setDismissSuccessMessage(true)}
-        type="button"
-        className="btn-close"
-        aria-label="Close"
-      ></button>
-    </div>
-  );
   return (
     <section id="contact" className="contact section">
       <div className="container section-title" data-aos="fade-up">
@@ -121,83 +112,69 @@ export const Contact = (props) => {
         <div className="row gy-4">
           <div className="col-lg-2"></div>
           <div className="col-lg-8">
-            <div
+            <form
               className="php-email-form"
               data-aos="fade-up"
               data-aos-delay={200}
+              onSubmit={handleSubmit}
             >
               <div className="row gy-4">
                 <div className="col-md-6">
-                  <label htmlFor="email-field" className="pb-2">
+                  <label htmlFor="email" className="pb-2">
                     Your Email*
                   </label>
                   <input
                     type="email"
                     className="form-control"
-                    onChange={handleBlur}
-                    onBlur={handleBlur}
-                    id="email"
                     name="email"
-                    required=""
+                    onBlur={handleBlur}
+                    required
                   />
                 </div>
                 <div className="col-md-6">
-                  <label htmlFor="name-field" className="pb-2">
+                  <label htmlFor="name" className="pb-2">
                     Your Name
                   </label>
                   <input
                     type="text"
-                    name="name"
-                    onChange={handleBlur}
-                    onBlur={handleBlur}
-                    id="name-field"
                     className="form-control"
-                    required=""
+                    name="name"
+                    onBlur={handleBlur}
                   />
                 </div>
                 <div className="col-md-12">
-                  <label htmlFor="subject-field" className="pb-2">
+                  <label htmlFor="subject" className="pb-2">
                     Subject
                   </label>
                   <input
                     type="text"
                     className="form-control"
-                    onChange={handleBlur}
-                    onBlur={handleBlur}
-                    id="subject"
                     name="subject"
-                    required=""
+                    onBlur={handleBlur}
                   />
                 </div>
                 <div className="col-md-12">
-                  <label htmlFor="message-field" className="pb-2">
+                  <label htmlFor="message" className="pb-2">
                     Message*
                   </label>
                   <textarea
                     className="form-control"
-                    rows={10}
-                    id="message"
-                    onChange={handleBlur}
-                    onBlur={handleBlur}
                     name="message"
-                    required=""
-                    defaultValue={""}
+                    rows={10}
+                    onBlur={handleBlur}
+                    required
                   />
                 </div>
                 <div className="col-md-12 text-center">
-                  {!dismissError && (browserError || error) && Err}
-                  {!dismissSuccessMessage && data && Res}
+                  <SmartError error={browserError || error} />
+                  <SmartSuccess message={data} />
                   {loading && Load}
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    onClick={handleSubmit}
-                  >
+                  <button type="submit" disabled={loading}>
                     Send Message
                   </button>
                 </div>
               </div>
-            </div>
+            </form>
           </div>
           <div className="col-lg-2"></div>
         </div>

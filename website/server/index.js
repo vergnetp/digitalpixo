@@ -133,11 +133,11 @@ const helper = async (
 
     if (js) {
       if (res.status == 422) {
-        let err = "<ul>";
+        let err = ""; //"<ul>";
         for (const detail of js.detail) {
           err += "<li>" + detail.loc[1] + " " + detail.msg + "</li>";
         }
-        err += "</ul>";
+        //err += "</ul>";
         console.log("Error 3: Problems with the api inputs", err);
         throw err;
       } else {

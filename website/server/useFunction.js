@@ -41,7 +41,6 @@ export function useFunction(fn, deps = []) {
 
     return fn(...args).then(
       (value) => {
-        console.log("todel", value);
         isMounted() &&
           callId === lastCallId.current &&
           set({ data: value, error: null, loading: false });
@@ -51,8 +50,7 @@ export function useFunction(fn, deps = []) {
       (error) => {
         isMounted() &&
           callId === lastCallId.current &&
-          set({ data: null, error: error, loading: false });
-        //console.log('Error:', error, isMounted(), callId === lastCallId.current, callId)
+          set({ data: null, error: new String(error + ""), loading: false });
         return error;
       }
     );
