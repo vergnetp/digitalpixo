@@ -84,4 +84,14 @@ def get_config_folder():
     """
     root = get_root()
     resources = build_path(root, 'config')
-    return resources    
+    return resources   
+
+def get_file_extension(file_path_or_name: str) -> str:
+    """
+    Return the extension of the file, e.g. 'pdf'
+
+    Args:
+        file_path_or_name (str): The file name of entire file path, e.g. 'root/temp/memoires.pdf'
+    """    
+    ext = file_path_or_name.rsplit('.', 1)[-1]
+    return ext 

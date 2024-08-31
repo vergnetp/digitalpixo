@@ -8,12 +8,15 @@ import lib.translate as translation
 
 # Wether to clean the input/output files:
 CLEAN_FILES = False
-# Wether to use deepl only for docuemnt translation (as of 08/2024, th ebeta version of Google is brocken)
-GOOGLE_IS_BROKEN = True
 
 def google_translate_document(input_path: str, output_path: str, language_code: str, mime_type: str = 'application/pdf'):
     """
+    NOT WORKING
     Translates a document using Google Cloud Translation API and saves the translated document.
+
+    Notes:
+        * As of 08/2024, the beta version of Google does not work.
+        * Keeping this code in case this get fixed.
 
     Args:
         input_path (str): Path to the input document to be translated.
@@ -78,8 +81,7 @@ def deepl_translate_document(input_path: str, output_path: str, language_code: s
 
 def translate_document(
     file: bytes, 
-    filename: str, 
-    ext: str, 
+    filename: str,
     document_id: str = None, 
     target_language: str = 'English', 
     translation_model: str = 'deepl', 
@@ -89,13 +91,12 @@ def translate_document(
     Translates a document file to the specified target language using the specified translation model.
 
     Notes:
-    * If all goes well, the output is dumped as temp/{document_id}.{ext}.
+    * If all goes well, the output is dumped as temp/{document_id}.{utils.get_file_extension(filename)}.
     * Any error will be logged into temp/{document_id}_error.log and raised again.
 
     Args:
         file (bytes): The binary file to be translated.
-        filename (str): The original filename of the document.
-        ext (str): The file extension.
+        filename (str): The original filename of the document.        
         document_id (str, optional): The document ID used for naming the temporary files. Defaults to None.
         target_language (str, optional): The language to translate the document into. Defaults to 'English'.
         translation_model (str, optional): The translation model to use ('deepl', 'google', etc.). Defaults to 'deepl'.
@@ -106,7 +107,7 @@ def translate_document(
     """
     try:
         # Determine file extension and prepare file paths
-        ext = filename.rsplit('.', 1)[-1]
+        ext = utils.get_file_extension(filename)
         file_name = f'{document_id}_input.{ext}'
         input_path = utils.save_temp_file(file, file_name)
 
@@ -123,20 +124,21 @@ def translate_document(
 
         # Translate the document using the specified model
         if document_model == 'digitalpixo':
-            translated_file_path = translation.translate_document(input_path, output_path, target_language, translation_model)
+            translation.translate_document(input_path, output_path, target_language, translation_model)
         elif document_model == 'deepl':
-            deepl_translate_document(input_path, output_path, language_code)
-            translated_file_path = output_path
+            deepl_translate_document(input_path, output_path, language_code)            
         elif document_model == 'google':
-            google_translate_document(input_path, output_path, language_code)
-            translated_file_path = output_path
+            google_translate_document(input_path, output_path, language_code)            
         else:
             raise ValueError(f"Unsupported document model: {document_model}")
         
-        return translated_file_path
+        if not os.path.exists(output_path):
+            raise FileNotFoundError(f'{output_path} not found')
+        
+        return output_path
     
     except Exception as e:
-        # Log the error to a file for debugging
+        # Log the error to a file
         error_name = f'{document_id}_error.log'
         error_path = utils.build_path(utils.get_temp_folder(), error_name)
         with open(error_path, 'w') as f:
@@ -147,8 +149,7 @@ def translate_document(
 
 def request_translate_document(
     file: bytes, 
-    filename: str, 
-    ext: str, 
+    filename: str,
     document_id: str = None, 
     target_language: str = 'English', 
     translation_model: str = 'deepl', 
@@ -158,7 +159,7 @@ def request_translate_document(
     Asynchronously requests the translation of a document by running the translation process in a separate thread.
 
     Notes:
-        * If all goes well, the output is dumped as temp/{document_id}.{ext}.
+        * If all goes well, the output is dumped as temp/{document_id}.{utils.get_file_extension(filename)}.
         * Any error will be logged into temp/{document_id}_error.log and raised again.
 
     Args:
@@ -173,13 +174,15 @@ def request_translate_document(
     # Create and start a new thread for document translation
     thread = threading.Thread(
         target=translate_document, 
-        args=(file, filename, ext, document_id, target_language, translation_model, document_model)
+        args=(file, filename, document_id, target_language, translation_model, document_model)
     )
     thread.start()
 
 def get_translated_document(document_id: str = None) -> dict:
     """
-    Retrieves the translated document or its status.
+    Retrieves the translated document and sends {'status': 'done', 'result': path_to_the_file} or {'status': 'in progress'} if the file is not ready.
+    
+    Raises an error if temp/{document_id}_error.log exist.
 
     Args:
         document_id (str, optional): The document ID. Defaults to None.
