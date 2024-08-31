@@ -155,6 +155,7 @@ const helper = async (
   let blob_res = res.clone();
   try {
     js = await res.json();
+    console.log("json", js);
   } catch (e) {
     console.log("json error", e);
     try {
