@@ -30,6 +30,7 @@ COPY /website/lib ./lib
 COPY /website/public ./public
 COPY /website/server ./server
 COPY /website/smart ./smart
+COPY /website/components ./components
 COPY /website/styles ./styles
 COPY /website/utils ./utils
 COPY /website/next.config.js ./next.config.js
