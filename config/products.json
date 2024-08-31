@@ -10,7 +10,7 @@
             "images": [],
             "features": ["Text Translation", "Text Document Translation", "Picture Translation"],
             "updated": null,
-            "number_uses": 1
+            "number_uses": 3
         },
         {
             "id": "Entry_Pack",
