@@ -188,7 +188,11 @@ export const Contact = (props) => {
                   {!dismissError && (browserError || error) && Err}
                   {!dismissSuccessMessage && data && Res}
                   {loading && Load}
-                  <button type="submit" onClick={handleSubmit}>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    onClick={handleSubmit}
+                  >
                     Send Message
                   </button>
                 </div>
