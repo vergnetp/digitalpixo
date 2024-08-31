@@ -1,50 +1,90 @@
-from typing import Union
+from typing import Union, Optional
 from fastapi.responses import FileResponse
-from fastapi import HTTPException
-from fastapi import  UploadFile, File, Form
+from fastapi import HTTPException, UploadFile, File, Form, APIRouter
 import lib.log as logger
 from lib.errors import Error, ApiKeyError
 import api.translation.common as common
 import app.logic.translation as translation
-from pydantic import BaseModel
-
-from fastapi import APIRouter
 
 router = APIRouter()
 
-
 @router.post('/document/translate', tags=['document'])
-def translate(file:UploadFile = File(), api_key:str=Form(), target_language:str=Form(), translation_model:str=Form()):
+def translate_document(
+    file: UploadFile = File(...), 
+    api_key: str = Form(...), 
+    target_language: str = Form(...), 
+    translation_model: str = Form(...),
+) -> dict:
+    """
+    Translates a document file to the specified target language.
+
+    Args:
+        file (UploadFile): The file to translate.
+        api_key (str): The API key for authentication.
+        target_language (str): The target language for translation.
+        translation_model (str): The model to use for translation.
+
+    Returns:
+        dict: A dictionary containing the translation status and the result as a FileResponse.
+    """
     try:
-        doc_id = common.check_api_key_and_return_doc_id(api_key) 
-        output_path = translation.translate_document(file.file, file.filename, doc_id, target_language, translation_model, 'digitalpixo')
-        return {'status':'done', 'result': FileResponse(output_path)}
-    except ApiKeyError as err: 
-        raise HTTPException(status_code=500, detail=err.description)
+        doc_id = common.check_api_key_and_return_doc_id(api_key)
+        output_path = translation.translate_document(file.file, file.filename, doc_id, target_language, translation_model, document_model='digitalpixo')
+        return {'status': 'done', 'result': FileResponse(output_path)}
+    except ApiKeyError as err:
+        raise HTTPException(status_code=403, detail=err.description)
     except Exception as e:
-        logger.logError(e)
-        raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
+        logger.logError(f"Translation error: {e}")
+        raise HTTPException(status_code=500, detail="An internal error occurred. Please try again later.")
 
 @router.post('/document/request_translation', tags=['document'])
-def document_request_translation(file: UploadFile=File(), api_key: str=Form(), target_language: str=Form(), translation_model: str=Form()):
-    try:        
+def request_document_translation(
+    file: UploadFile = File(...), 
+    api_key: str = Form(...), 
+    target_language: str = Form(...), 
+    translation_model: str = Form(...),
+) -> dict:
+    """
+    Asynchronously requests the translation of a document.
+
+    Args:
+        file (UploadFile): The file to translate.
+        api_key (str): The API key for authentication.
+        target_language (str): The target language for translation.
+        translation_model (str): The model to use for translation.
+
+    Returns:
+        dict: A dictionary containing the document ID.
+    """
+    try:
         doc_id = common.check_api_key_and_return_doc_id(api_key)
-        translation.request_translate_document(file.file, file.filename, doc_id, target_language, translation_model, 'digitalpixo')
-        return {'document_id': doc_id}             
-    except ApiKeyError as err: 
-        raise HTTPException(status_code=500, detail=err.description)
+        translation.request_translate_document(file.file, file.filename, doc_id, target_language, translation_model, document_model='digitalpixo')
+        return {'document_id': doc_id}
+    except ApiKeyError as err:
+        raise HTTPException(status_code=403, detail=err.description)
     except Exception as e:
-        logger.logError(e)
-        raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
+        logger.logError(f"Request translation error: {e}")
+        raise HTTPException(status_code=500, detail="An internal error occurred. Please try again later.")
 
 @router.post('/document/get_translation', tags=['document'])
-def document_get_translation(document_id:str):
+def get_translation_status(document_id: str) -> dict:
+    """
+    Checks the status of a document translation.
+
+    Args:
+        document_id (str): The ID of the document being translated.
+
+    Returns:
+        dict: A dictionary containing the translation status and result if completed.
+    """
     try:
         response = translation.get_translated_document(document_id)
-        if response.get('status', None) == 'done':
-            return {'status':'done', 'result': FileResponse(response.get('result', None))}
-        else:
-            return {'status': 'in progress'}   
+        if response.get('status') == 'done':
+            return {
+                'status': 'done',
+                'result': FileResponse(response.get('result'))
+            }
+        return {'status': 'in progress'}
     except Exception as e:
-        logger.logError(e)
-        raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
+        logger.logError(f"Get translation status error: {e}")
+        raise HTTPException(status_code=500, detail="An internal error occurred. Please try again later.")
