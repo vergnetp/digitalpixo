@@ -76,7 +76,12 @@ export const Pricing = () => {
             (product) =>
               product.name !== "Trial Pack" &&
               product.active && (
-                <div className="col" data-aos="zoom-in" data-aos-delay={100}>
+                <div
+                  key={product.id}
+                  className="col"
+                  data-aos="zoom-in"
+                  data-aos-delay={100}
+                >
                   <PricingCard
                     title={product.name}
                     price={

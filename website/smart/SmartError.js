@@ -19,13 +19,11 @@ const AlertMessage = ({
   const [currentMessage, setCurrentMessage] = useState(message);
 
   useEffect(() => {
-    console.log("smart ini", message);
     setIsDismissed(false);
     setCurrentMessage(message);
   }, []);
 
   useEffect(() => {
-    console.log("smart", message);
     setIsDismissed(false);
     setCurrentMessage(message);
   }, [message]);
