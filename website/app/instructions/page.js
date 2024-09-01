@@ -93,15 +93,15 @@ ${body}
   }
   return (
     <div className="row g-3">
-      <div className="my-3 col-sm-6">
+      <div className="my-3 col me-3">
         <ApiParams
           end_point={end_point}
           descriptions={descriptions}
           method={method}
         />
       </div>
-      <div className="my-3 col-sm-1"></div>
-      <div className="my-3 col-sm-5">
+
+      <div className="my-3 col ms-3">
         <SyntaxHighlighter language="javascript" style={d} wrapLongLines={true}>
           {code}
         </SyntaxHighlighter>
