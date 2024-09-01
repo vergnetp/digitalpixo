@@ -15,8 +15,16 @@ const AlertMessage = ({
   type = "danger",
   additionalClasses = "",
 }) => {
+  console.log(
+    message,
+    typeof message,
+    message?.valueOf(),
+    typeof message == "object" ? message?.valueOf() : message
+  );
   const [isDismissed, setIsDismissed] = useState(false);
-  const [currentMessage, setCurrentMessage] = useState(message);
+  const [currentMessage, setCurrentMessage] = useState(
+    typeof message == "object" ? message?.valueOf() : message
+  );
 
   useEffect(() => {
     setIsDismissed(false);
@@ -28,19 +36,14 @@ const AlertMessage = ({
     setCurrentMessage(message);
   }, [message]);
 
-  if (
-    currentMessage &&
-    currentMessage?.valueOf() &&
-    currentMessage?.valueOf() !== "null" &&
-    !isDismissed
-  ) {
+  if (currentMessage && !isDismissed) {
     return (
       <div
         className={`alert alert-${type} alert-dismissible ${additionalClasses}`}
       >
         <span
           dangerouslySetInnerHTML={{
-            __html: currentMessage.valueOf().replace(/^"(.*)"$/, "$1"),
+            __html: currentMessage.replace(/^"(.*)"$/, "$1"),
           }}
         />
         {dismissable && (

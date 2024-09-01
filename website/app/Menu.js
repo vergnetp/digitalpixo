@@ -73,7 +73,7 @@ export const Menu = (props) => (
             </ul>
           </li> */}
           <li>
-            <a href="#contact">Contact</a>
+            <a href="/#contact">Contact</a>
           </li>
         </ul>
         <i className="mobile-nav-toggle d-xl-none bi bi-list" />

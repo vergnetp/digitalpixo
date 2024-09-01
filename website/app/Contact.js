@@ -44,13 +44,29 @@ const ContactMap = (props) => (
 export const Contact = () => {
   const { data, serverError, serverWorking, launch, reset } =
     server.useFunction(server.sendMessage);
-  const { form, validationError, validationErrors, handleInput, resetForm } =
-    utils.useForm({
+  const {
+    form,
+    validationError,
+    validationErrors,
+    handleInput,
+    validateAll,
+    resetForm,
+  } = utils.useForm(
+    {
       email: "",
       subject: "Email from the website contact form",
       message: "",
       name: "",
-    });
+    },
+    (form) => {
+      let errors = {};
+      Object.keys(form).forEach((k) => {
+        errors[k] = utils.validateField(k, form[k], 0, 50);
+      });
+      errors.message = utils.validateField("Message", form.message, 1, 1000);
+      return errors;
+    }
+  );
   const handleChange = (e) => {
     reset();
     handleInput(e);
@@ -91,10 +107,7 @@ export const Contact = () => {
                     type="text"
                     className="form-control"
                     name="name"
-                    onChange={(e) => {
-                      reset();
-                      handleInput(e, 0);
-                    }}
+                    onChange={handleChange}
                   />
                 </div>
                 <div className="col-md-12">
@@ -105,10 +118,7 @@ export const Contact = () => {
                     type="text"
                     className="form-control"
                     name="subject"
-                    onChange={(e) => {
-                      reset();
-                      handleInput(e, 0);
-                    }}
+                    onChange={handleChange}
                   />
                 </div>
                 <div className="col-md-12">
@@ -130,7 +140,9 @@ export const Contact = () => {
                     text="Send Message"
                     loading={serverWorking}
                     disabled={validationError}
-                    onClick={(e) => launch(form)}
+                    onClick={(e) => {
+                      if (!validateAll()) launch(form);
+                    }}
                   />
                 </div>
               </div>

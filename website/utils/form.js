@@ -3,13 +3,10 @@ import { useMountedState } from "./mounted";
 import * as utils from "../utils";
 
 /**
- * Validates an email address based on common email validation rules.
- *
- * This function checks whether the email address conforms to a standard format.
- * It uses a regular expression to validate the email address structure.
+ * Validates an email address based on standard validation rules.
  *
  * @param {string} email - The email address to validate.
- * @returns {string|null} - Returns an error message string if validation fails, or `null` if the email is valid.
+ * @returns {string|null} - Returns an error message if validation fails, or `null` if the email is valid.
  */
 export const validateEmail = (email) => {
   const emailRegex =
@@ -18,20 +15,19 @@ export const validateEmail = (email) => {
   if (!emailRegex.test(email)) {
     return "Email address is not valid.";
   }
-  return null;
+
+  // Reuse validateField for additional validation
+  return validateField("Email address", email, 0, 50);
 };
 
 /**
- * Validates a form field based on the provided parameters.
- *
- * This function checks if the field value meets the required length constraints
- * and if the field is required.
+ * Validates a form field based on length constraints and required status.
  *
  * @param {string} name - The name of the field being validated.
  * @param {string} [value=""] - The value of the field to validate.
  * @param {number} [minLength=1] - The minimum length required for the field value.
  * @param {number} [maxLength=50] - The maximum length allowed for the field value.
- * @returns {string|null} - Returns an error message string if validation fails, or `null` if the field is valid.
+ * @returns {string|null} - Returns an error message if validation fails, or `null` if the field is valid.
  */
 export const validateField = (
   name,
@@ -51,82 +47,97 @@ export const validateField = (
 /**
  * Custom hook for managing form state with validation.
  *
- * This hook provides a way to manage form state, validate input fields, and reset the form.
- * It also prevents updates on unmounted components using the `useMountedState` hook.
+ * This hook provides form state management, field validation, and reset functionality.
  *
- * Usage:
- * const { form, validationError, validationErrors, handleInput, resetForm } =  useForm({email: null});
- *
- * <input name='email' onBlur={e=>handleInput(e, 0, 50, value => value === 'foo' ? 'Not valid.' : null)}/>
- *
- * <button disabled={!!validationError} onClick={e => sendToServer(form)}>Submit</button>
+ * Note: If the form has an email field, validateEmail will be called on top of validateForm.
  *
  * @param {Object} [initialForm={}] - The initial state of the form fields.
- * @returns {Object} - An object containing the form state, a validation error (if any), an object holding errors for each field of the form, an input handler, and a reset function.
+ * @param {Function|null} [validateForm=null] - A custom form validation function. Takes the form (e.g. {name:'phil'}) and returns the errors object (e.g. {name:'bad name'}).
+ * @returns {Object} - An object containing the form state, validation errors, and handlers for input and form reset.
  */
-export const useForm = (initialForm = {}) => {
+export const useForm = (initialForm = {}, validateForm = null) => {
   const isMounted = useMountedState();
-  const initialState = {
+  const [state, setState] = useState({
     form: initialForm,
     validationError: null,
     validationErrors: {},
-  };
-  const [state, setState] = useState(initialState);
+  });
 
   /**
    * Resets the form state to its initial values.
    */
   const resetForm = useCallback(() => {
     if (isMounted()) {
-      setState(initialState);
+      setState({
+        form: initialForm,
+        validationError: null,
+        validationErrors: {},
+      });
     }
-  }, [isMounted, initialState]);
+  }, [isMounted, initialForm]);
 
   /**
    * Handles input changes and validates the field.
    *
    * @param {Object} e - The input change/blur event.
-   * @param {number} [minLength=1] - The minimum length required for the field value.
-   * @param {number} [maxLength=50] - The maximum length allowed for the field value.
-   * @param {Function} [extraValidation=null] - An additional validation function that takes the field value and returns an error message string or `null`.
    */
   const handleInput = useCallback(
-    (e, minLength = 1, maxLength = 50, extraValidation = null) => {
+    (e) => {
       if (!isMounted()) return;
 
       const { name, value } = e.target;
-      let error = validateField(name, value, minLength, maxLength);
-
-      if (name === "email" && !error) {
-        error = validateEmail(value);
-      }
-
-      if (!error && typeof extraValidation === "function") {
-        error = extraValidation(value);
-      }
-
       setState((prevState) => {
-        const newValidationErrors = {
-          ...prevState.validationErrors,
-          [name]: error,
-        };
-
-        const currentValidationError =
-          String(prevState.validationError) ===
-            String(prevState.validationErrors[name]) ||
-          !Object.hasOwn(prevState.validationErrors, name)
-            ? error
-            : prevState.validationError;
+        const updatedForm = { ...prevState.form, [name]: value };
+        const validationErrors = validateFormAndEmail(updatedForm);
+        const validationError = Object.values(validationErrors).find(
+          (err) => err !== null
+        );
 
         return {
-          form: { ...prevState.form, [name]: value },
-          validationError: currentValidationError,
-          validationErrors: newValidationErrors,
+          form: updatedForm,
+          validationError,
+          validationErrors,
         };
       });
     },
     [isMounted]
   );
+
+  /**
+   * Validates the entire form including the email field.
+   *
+   * @param {Object} form - The form object to validate.
+   * @returns {Object} - An object containing validation errors for each field.
+   */
+  const validateFormAndEmail = (form) => {
+    let errors = validateForm ? validateForm(form) : {};
+
+    if (Object.hasOwn(form, "email")) {
+      errors.email = validateEmail(form.email);
+    }
+    console.log(errors);
+    return errors;
+  };
+
+  /**
+   * Validates all form fields and updates the state with validation errors.
+   *
+   * @returns {string|null} - The first validation error found, or `null` if all fields are valid.
+   */
+  const validateAll = useCallback(() => {
+    const validationErrors = validateFormAndEmail(state.form);
+    const validationError = Object.values(validationErrors).find(
+      (err) => err !== null
+    );
+
+    setState((prevState) => ({
+      ...prevState,
+      validationError,
+      validationErrors,
+    }));
+
+    return validationError;
+  }, [state.form]);
 
   return {
     ...state,
@@ -134,6 +145,52 @@ export const useForm = (initialForm = {}) => {
       ? utils.clone(state.validationError)
       : null,
     handleInput,
+    validateAll,
     resetForm,
   };
+};
+
+/**
+ * Example component showcasing the useForm hook.
+ */
+export const SmartFormExample = () => {
+  const validateForm = (form) => {
+    const errors = { name: null, email: null };
+    if (form.name === "phil") {
+      errors.name = "Bad Name";
+    }
+    errors.name = errors.name || validateField("Name", form.name);
+    return errors;
+  };
+
+  const { form, validationError, handleInput, validateAll, resetForm } =
+    useForm({ name: "", email: "" }, validateForm);
+
+  const [result, setResult] = useState(null);
+
+  const handleSubmit = () => {
+    if (!validateAll()) {
+      setResult(JSON.stringify(form));
+    }
+  };
+
+  return (
+    <div>
+      <label>Name:</label>
+      <input name="name" onChange={handleInput} value={form.name} />
+
+      <label>Email:</label>
+      <input name="email" onChange={handleInput} value={form.email} />
+
+      {validationError && <div className="error">{validationError}</div>}
+
+      <button disabled={!!validationError} onClick={handleSubmit}>
+        Submit
+      </button>
+
+      {result && <div className="result">{result}</div>}
+
+      <button onClick={resetForm}>Reset</button>
+    </div>
+  );
 };
