@@ -2,9 +2,9 @@
 export * from "./useFunction";
 export * from "./image";
 
-const dev_domain = "http://localhost:1000/";
-const uat_domain = "https://uat.api.digitalpixo.com/";
-const prod_domain = "https://api.digitalpixo.com/";
+export const DEV_DOMAIN = "http://localhost:1000";
+export const UAT_DOMAIN = "https://uat.api.digitalpixo.com";
+export const PROD_DOMAIN = "https://api.digitalpixo.com";
 
 const get_env = () => {
   if (process.env.NEXT_PUBLIC_APP_ENV) {
@@ -18,11 +18,11 @@ const get_server_domain = () => {
   let env = get_env();
   switch (env) {
     case "prod":
-      return prod_domain;
+      return PROD_DOMAIN;
     case "uat":
-      return uat_domain;
+      return UAT_DOMAIN;
     default:
-      return dev_domain;
+      return DEV_DOMAIN;
   }
 };
 
@@ -82,7 +82,7 @@ const helper = async (
   useUri = false,
   useForm = false
 ) => {
-  let domain = get_server_domain();
+  let domain = get_server_domain() + "/";
   if (api.charAt(0) === "/") {
     api = api.substring(1);
   }

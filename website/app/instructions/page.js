@@ -6,6 +6,9 @@ import docco from "react-syntax-highlighter/dist/esm/styles/hljs/docco";
 import d from "react-syntax-highlighter/dist/esm/styles/hljs/shades-of-purple"; //routeros'
 SyntaxHighlighter.registerLanguage("javascript", js);
 import languages from "../../../config/languages.json";
+import * as server from "../../server";
+
+const DOMAIN = server.PROD_DOMAIN;
 
 const Parameter = ({ name, type, isRequired = false, children }) => (
   <li className="list-group-item">
@@ -59,7 +62,7 @@ const ApiDoc = ({
     body = body.join(",\n");
     var code = `  let formData = new FormData()
 ${body}
-  fetch("https://api.digitalpixo.com/${end_point}", {     
+  fetch("${DOMAIN}/${end_point}", {     
         method: "${method}",
         body: formData
   })`;
@@ -71,7 +74,7 @@ ${body}
       }${quote}`;
     });
     body = body.join(",\n");
-    var code = `fetch("https://api.digitalpixo.com/${end_point}", {
+    var code = `fetch("${DOMAIN}/${end_point}", {
         headers: {
             "Content-Type": "application/json"
         },
@@ -85,7 +88,7 @@ ${body}
         (des) => `${des.name}=${des.example || des.type}`
       );
       params = params.join("&");
-      code = `fetch("https://api.digitalpixo.com/${end_point}?${params}")`;
+      code = `fetch("${DOMAIN}/${end_point}?${params}")`;
     }
   }
   return (
@@ -157,6 +160,9 @@ const Instructions = () => (
           The list of available translation{" "}
           <Link href="#Languages">languages</Link> depends on the translation
           model you choose.
+          <br />
+          <br />
+          The api url is <Link href={DOMAIN}>{DOMAIN}</Link>.
         </div>
 
         <h4 className="my-3" id="Credits">

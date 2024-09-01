@@ -1,2 +1,3 @@
 export * from "./SmartSelect";
-export * from './SmartError'
+export * from "./SmartAlerts";
+export * from "./SmartButton";

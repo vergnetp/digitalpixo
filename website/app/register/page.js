@@ -3,14 +3,21 @@ import { useState, useEffect } from "react";
 import { redirect, useRouter } from "next/navigation";
 import * as server from "../../server";
 import { useFunction } from "../../server";
+import { useForm } from "../../utils";
+import { SmartError, SmartSuccess, SmartButton } from "../../smart";
 import products from "../../../config/products.json";
 
 const nbUses =
   products.data.filter((p) => p.id === "Trial_Pack")[0]?.number_uses || 1;
 
 const Register = () => {
-  const [email, setEmail] = useState("");
-  const { data, error, loading, launch } = useFunction(server.create_trial);
+  const { data, serverError, serverWorking, launch, reset } = useFunction(
+    server.create_trial
+  );
+  const { form, validationError, validationErrors, handleInput, resetForm } =
+    useForm({
+      email: null,
+    });
   const router = useRouter();
   useEffect(() => {
     //if (data) router.push("/trial?key=" + data.api_key);
@@ -31,43 +38,26 @@ const Register = () => {
                 <div className="col-sm-6 mb-2">
                   <input
                     type="text"
-                    onBlur={(e) => setEmail(e.target.value)}
+                    name="email"
+                    onChange={(e) => {
+                      reset();
+                      handleInput(e);
+                    }}
                     className="form-control"
                   />
                 </div>
-                <div className="col-sm-4 pe-1">
-                  <span
-                    type="submit"
-                    onClick={(e) => {
-                      if (!loading) launch("Trial Pack", email);
-                    }}
-                    className="btn-getstarted mb-3"
-                  >
-                    Register
-                    {loading && (
-                      <span
-                        className="ms-2 spinner-border spinner-border-sm "
-                        role="status"
-                        aria-hidden="true"
-                      ></span>
-                    )}
-                  </span>
-                </div>
+                <SmartButton
+                  text="Register"
+                  loading={serverWorking}
+                  disabled={validationError}
+                  className="col-sm-4 pe-1"
+                  onClick={(e) => launch("Trial Pack", form.email)}
+                />
+
                 <div className="col-sm-3"></div>
               </div>
-              {data && (
-                <div
-                  className="alert alert-success mt-2"
-                  dangerouslySetInnerHTML={{ __html: data }}
-                />
-              )}
-
-              {error && (
-                <div
-                  className="alert alert-danger mt-2"
-                  dangerouslySetInnerHTML={{ __html: error }}
-                />
-              )}
+              <SmartError error={validationError || serverError} />
+              <SmartSuccess message={data} />
             </div>
           </div>
         </div>

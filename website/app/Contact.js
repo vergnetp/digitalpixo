@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import * as server from "../server";
-import { SmartError, SmartSuccess } from "../smart/SmartError";
+import * as utils from "../utils";
+import { SmartError, SmartSuccess, SmartButton } from "../smart";
 
 const ContactMap = (props) => (
   <div className="col-lg-5">
@@ -41,67 +42,19 @@ const ContactMap = (props) => (
 );
 
 export const Contact = () => {
-  const [browserError, setBrowserError] = useState(null);
-  const [form, setForm] = useState({
-    email: "",
-    subject: "",
-    message: "",
-    name: "",
-  });
-  const { data, error, loading, launch, reset } = server.useFunction(
-    server.sendMessage
-  );
-
-  const validate = (form) => {
-    const emailRegex =
-      /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$/;
-    if (!form.email) return "Please enter your email if you want a response.";
-    if (!emailRegex.test(form.email)) return "Email address is not valid";
-    if (form.email.length > 50) return "Your email address is too long";
-    if (form.subject.length > 100) return "Your subject is too long";
-    if (!form.message) return "Please write a message";
-    if (form.message.length > 10000) return "Your message is too long";
-    return null;
-  };
-
-  const getValidationStatus = (form) => {
-    const validationStatus = validate(form);
-    if (validationStatus) {
-      setBrowserError(new String(validationStatus));
-      return false;
-    } else {
-      setBrowserError(null);
-      return true;
-    }
-  };
-
-  const resetAll = () => {
-    reset();
-    setBrowserError(null);
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    resetAll();
-    if (getValidationStatus(form)) {
-      launch(form);
-    }
-  };
-
-  const handleBlur = (e) => {
-    const { name, value } = e.target;
-    setForm((prevForm) => {
-      let newForm = {
-        ...prevForm,
-        [name]: value,
-      };
-      getValidationStatus(newForm);
-      return newForm;
+  const { data, serverError, serverWorking, launch, reset } =
+    server.useFunction(server.sendMessage);
+  const { form, validationError, validationErrors, handleInput, resetForm } =
+    utils.useForm({
+      email: "",
+      subject: "Email from the website contact form",
+      message: "",
+      name: "",
     });
+  const handleChange = (e) => {
+    reset();
+    handleInput(e);
   };
-
-  const Load = <div className="alert alert-warning">Submitting...</div>;
-
   return (
     <section id="contact" className="contact section">
       <div className="container section-title" data-aos="fade-up">
@@ -116,7 +69,6 @@ export const Contact = () => {
               className="php-email-form"
               data-aos="fade-up"
               data-aos-delay={200}
-              onSubmit={handleSubmit}
             >
               <div className="row gy-4">
                 <div className="col-md-6">
@@ -127,7 +79,7 @@ export const Contact = () => {
                     type="email"
                     className="form-control"
                     name="email"
-                    onBlur={handleBlur}
+                    onChange={handleChange}
                     required
                   />
                 </div>
@@ -139,7 +91,10 @@ export const Contact = () => {
                     type="text"
                     className="form-control"
                     name="name"
-                    onBlur={handleBlur}
+                    onChange={(e) => {
+                      reset();
+                      handleInput(e, 0);
+                    }}
                   />
                 </div>
                 <div className="col-md-12">
@@ -150,7 +105,10 @@ export const Contact = () => {
                     type="text"
                     className="form-control"
                     name="subject"
-                    onBlur={handleBlur}
+                    onChange={(e) => {
+                      reset();
+                      handleInput(e, 0);
+                    }}
                   />
                 </div>
                 <div className="col-md-12">
@@ -161,17 +119,19 @@ export const Contact = () => {
                     className="form-control"
                     name="message"
                     rows={10}
-                    onBlur={handleBlur}
+                    onChange={handleChange}
                     required
                   />
                 </div>
                 <div className="col-md-12 text-center">
-                  <SmartError error={browserError || error} />
+                  <SmartError error={validationError || serverError} />
                   <SmartSuccess message={data} />
-                  {loading && Load}
-                  <button type="submit" disabled={loading}>
-                    Send Message
-                  </button>
+                  <SmartButton
+                    text="Send Message"
+                    loading={serverWorking}
+                    disabled={validationError}
+                    onClick={(e) => launch(form)}
+                  />
                 </div>
               </div>
             </form>
