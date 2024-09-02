@@ -1,4 +1,4 @@
-"use client";
+//"use client";
 import * as utils from "../utils";
 import { useEffect } from "react";
 import { redirect } from "next/navigation";
