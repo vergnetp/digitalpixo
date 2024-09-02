@@ -36,8 +36,7 @@ def check_api_key_and_return_doc_id(api_key:str):
     
     Raises:
         Error: Any connection or internal error   
-        NoApiKeyError: the key does not exist
-        NoCreditError: no credit allocated for the api key anymore    
+        ApiKeyError: the key does not exist or no credit allocated for the api key anymore
     """    
     if api_key != 'me':
         remaining_uses = app.logic.api_key.use_key(api_key)

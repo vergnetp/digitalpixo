@@ -45,8 +45,7 @@ def get_remaining_credits(api_key: str, store: any=None):
 
     Raises:
         Error: Any connection or internal error   
-        NoApiKeyError: the key does not exist
-        NoCreditError: no credit allocated for the api key anymore    
+        ApiKeyError: the key does not exist or no credit allocated for the api key anymore   
     """    
     return _get_key_info(api_key, store, decrement=False)
 
@@ -59,8 +58,7 @@ def use_key(api_key: str, store: any=None):
 
     Raises:
         Error: Any connection or internal error   
-        NoApiKeyError: the key does not exist
-        NoCreditError: no credit allocated for the api key anymore    
+        ApiKeyError: the key does not exist or no credit allocated for the api key anymore
     """    
     return _get_key_info(api_key, store, decrement=True)
     
