@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { redirect, useRouter } from "next/navigation";
+import Link from "next/link";
 import * as server from "../../server";
 import { useFunction } from "../../server";
 import { useForm } from "../../utils";
@@ -36,7 +37,10 @@ const Register = () => {
           <h2>Register</h2>
 
           <br />
-          <div>Sign up to enjoy {nbUses} free uses of our product.</div>
+          <div>
+            Sign up to enjoy {nbUses} free uses of our product or click{" "}
+            <Link href="/trial">here</Link> if you already have an API.
+          </div>
           <div className="my-3 row g-3">
             <div className="col-sm-3"></div>
             <div className="col-sm-6">
