@@ -3,7 +3,7 @@ import lib.stripe as stripe
 import lib.log as logger
 import lib.email as emailer
 import app.config as config
-from lib.errors import Error, TrackError
+from lib.errors import Error, TrackError, ApiKeyError
 from app.logic.errors import log_error
 
 _store = None
@@ -186,12 +186,18 @@ def create_trial(price_nickname, customer_id=None, customer_email=None, process_
         }
         store = get_store()
         price = store.get_price_by_nickname(price_nickname)
+        product_id = price_nickname.replace(' ', '_')
+        orders = store.get_orders(f'customer_email="{customer_email}" and product_id="{product_id}"')
+        if len(orders) > 0:
+            raise ApiKeyError('You already used your free trial.')
         product_id = price.get('product')
         order['product_id'] = product_id
         if process_order is not None:
             process_order(order, store)
         store.save_order(order)
         return f"An email has been sent to {customer_email}"
+    except ApiKeyError as e:
+        raise e
     except Exception as e:
         err = Error(e)
         log_error(err)

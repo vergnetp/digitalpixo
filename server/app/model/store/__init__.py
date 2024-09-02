@@ -121,8 +121,14 @@ class Store():
             else:
                 return None
         except Exception as e:
-            raise TrackError(e)      
-
+            raise TrackError(e)     
+         
+    def get_orders(self, filter: str=''):
+        try:
+            return self.__db.get_entities('orders', filter)
+        except Exception as e:
+            raise TrackError(e)  
+    
     def get_order(self, id):
         try:
             return self.__db.get_entity('orders', id)

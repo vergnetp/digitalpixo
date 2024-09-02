@@ -41,6 +41,8 @@ def create_trial(order:Order):
         #app.admin.check_systems()
         message = app.logic.payment.create_trial(product_name, customer_id, customer_email, app.logic.api_key.process_order)
         return message
+    except ApiKeyError as err:
+        raise HTTPException(status_code=403, detail=err.description)
     except Exception as e:          
         raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
     
