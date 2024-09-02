@@ -1,16 +1,52 @@
+import uuid
 from typing import Union, Optional
 from fastapi.responses import FileResponse
-from fastapi import HTTPException, UploadFile, File, Form, APIRouter
+from fastapi import HTTPException, UploadFile, File, Form, APIRouter, Depends
 import lib.log as logger
 from lib.errors import Error, ApiKeyError
-import api.translation.common as common
 import app.logic.translation as translation
+import app.logic.api_key
 
 router = APIRouter()
 
+# Set a file size limit (in bytes). For example, 10 MB
+MAX_FILE_SIZE = 5 * 1024 * 1024
+
+async def file_size_limit(file: UploadFile = File(...)) -> UploadFile:
+    # Read up to max_size + 1 bytes
+    contents = await file.read(MAX_FILE_SIZE + 1)
+    if len(contents) > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=413, detail=f"File size exceeds {MAX_FILE_SIZE} bytes limit"
+        )
+    # Seek back to the start so the file can be read again later
+    file.file.seek(0)
+    return file
+
+def check_api_key_and_return_doc_id(api_key:str):
+    """
+    Check if the api key exist and if it still has some credit (raise )
+    Returns a random doc id.
+    
+    Args:
+        api_key (str): The api key
+
+    Returns:
+        str: A uuid string
+    
+    Raises:
+        Error: Any connection or internal error   
+        NoApiKeyError: the key does not exist
+        NoCreditError: no credit allocated for the api key anymore    
+    """    
+    if api_key != 'me':
+        remaining_uses = app.logic.api_key.use_key(api_key)
+    doc_id = str(uuid.uuid4())
+    return doc_id
+
 @router.post('/document/translate', tags=['document'])
 def translate_document(
-    file: UploadFile = File(...), 
+    file: UploadFile = Depends(file_size_limit), 
     api_key: str = Form(...), 
     target_language: str = Form(...), 
     translation_model: str = Form(...),
@@ -30,7 +66,7 @@ def translate_document(
         FileResponse: The result as a FileResponse.
     """
     try:
-        doc_id = common.check_api_key_and_return_doc_id(api_key)
+        doc_id = check_api_key_and_return_doc_id(api_key)
         output_path = translation.translate_document(file.file.read(), file.filename, doc_id, target_language, translation_model, document_model='digitalpixo', delete_only=delete_only)
         return FileResponse(output_path)
     except ApiKeyError as err:
@@ -41,7 +77,7 @@ def translate_document(
 
 @router.post('/document/request_translation', tags=['document'])
 def request_document_translation(
-    file: UploadFile = File(...), 
+    file: UploadFile = Depends(file_size_limit), 
     api_key: str = Form(...), 
     target_language: str = Form(...), 
     translation_model: str = Form(...),
@@ -61,7 +97,7 @@ def request_document_translation(
         dict: A dictionary containing the document ID.
     """
     try:
-        doc_id = common.check_api_key_and_return_doc_id(api_key)
+        doc_id = check_api_key_and_return_doc_id(api_key)
         translation.request_translate_document(file.file.read(), file.filename, doc_id, target_language, translation_model, document_model='digitalpixo', delete_only=delete_only)
         return {'document_id': doc_id}
     except ApiKeyError as err:
