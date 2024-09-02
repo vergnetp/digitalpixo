@@ -34,6 +34,9 @@ export const Footer = (props) => {
     <footer id="footer" className="footer">
       <div className="footer-newsletter">
         <div className="container">
+          <div style={{ textAlign: "center", paddingBottom: "50px" }}>
+            <img height={150} src="logo-black.png" alt="" />
+          </div>
           <div className="row justify-content-center text-center">
             <div className="col-lg-6">
               <h4>Join Our Newsletter</h4>
