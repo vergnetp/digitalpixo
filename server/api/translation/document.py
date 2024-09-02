@@ -6,6 +6,7 @@ import lib.log as logger
 from lib.errors import Error, ApiKeyError
 import app.logic.translation as translation
 import app.logic.api_key
+import app.config
 
 router = APIRouter()
 
@@ -38,7 +39,7 @@ def check_api_key_and_return_doc_id(api_key:str):
         Error: Any connection or internal error   
         ApiKeyError: the key does not exist or no credit allocated for the api key anymore
     """    
-    if api_key != 'me':
+    if api_key != app.config.get_admin_token():
         remaining_uses = app.logic.api_key.use_key(api_key)
     doc_id = str(uuid.uuid4())
     return doc_id
