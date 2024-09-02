@@ -1,15 +1,9 @@
-"use client";
 import "bootstrap/dist/css/bootstrap.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import Script from "next/script";
 import "../styles/main.css";
 import { Menu } from "./Menu";
 import { Footer } from "./Footer";
-import { useEffect } from "react";
-import Head from "next/head";
-import { useRouter } from "next/router";
-
-const GA_TRACKING_ID = "G-LFDG6EG892";
 
 export const metadata = {
   title: "DigitalPixo",
@@ -24,50 +18,8 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  /*** GOOGLE ANALYTICS ****/
-  const router = useRouter();
-  useEffect(() => {
-    // Function to log page views
-    const handleRouteChange = (url) => {
-      window.gtag("config", GA_TRACKING_ID, {
-        page_path: url,
-      });
-    };
-    // Register route change event listener
-    router.events.on("routeChangeComplete", handleRouteChange);
-    // Cleanup event listener on component unmount
-    return () => {
-      router.events.off("routeChangeComplete", handleRouteChange);
-    };
-  }, [router.events]);
-  useEffect(() => {
-    // Initial page view
-    window.gtag("config", GA_TRACKING_ID, {
-      page_path: window.location.pathname,
-    });
-  }, []);
-
   return (
     <html lang="en">
-      <Head>
-        {/* Global Site Tag (gtag.js) - Google Analytics */}
-        <script
-          async
-          src={`https://www.googletagmanager.com/gtag/js?id=${GA_TRACKING_ID}`}
-        />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', '${GA_TRACKING_ID}', {
-                page_path: window.location.pathname,
-              });
-            `,
-          }}
-        />
-      </Head>
       <body>
         <Menu />
         <main className="main">{children}</main>
