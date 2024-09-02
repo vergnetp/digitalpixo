@@ -189,7 +189,10 @@ class MODELS():
         image_data = cv2.imencode('.png', img)[1].tobytes()
         hash_func.update(image_data)
         hash_value = hash_func.hexdigest()
-        segments_file = utils.build_path(utils.get_resources_folder(), 'files', 'segments', f'{hash_value}.json' )       
+        segments_folder = utils.build_path(utils.get_resources_folder(), 'files', 'segments')
+        if not os.exists(segments_folder):
+            os.mkdir(segments_folder)
+        segments_file = utils.build_path(segments_folder, f'{hash_value}.json' )       
         if os.path.exists(segments_file):
             with open(segments_file, 'r') as f:
                 segments = json.loads(f.read())

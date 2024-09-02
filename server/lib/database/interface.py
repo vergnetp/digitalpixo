@@ -170,8 +170,7 @@ class Database:
             sql = "select {0} from {1} where id='{2}'".format(','.join([item for sublist in keys for item in sublist]), entity_name, id)
             values = self.execute_sql(sql)
             self.commit_transaction()
-            if len(values) == 0:
-                print(values)
+            if len(values) == 0:                
                 raise Exception('No results found in the database for this query: {0}'.format(sql))
             return self.db_values_to_entity(values[0], entity_name, keys, types)
         except Exception as e:

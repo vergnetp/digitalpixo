@@ -104,6 +104,8 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
         translated = translate_sentences(sentences, target_language='Spanish', translation_model='google')
         Output: ['Hola, mundo!', '¿Cómo estás?']
     """
+    start = utils.get_now()
+    logger.log(f'Starting translating {len(sentences)} sentences...')
     wait_time = 100  # Estimated wait time for an external API call in milliseconds
     compute_time = 10  # Estimated computation time for each translation in milliseconds
     nb_threads = max(1, int(os.cpu_count() * (1 + wait_time / compute_time)))
@@ -112,12 +114,14 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
         if not original:
             return original
         try:
-            return translate_text(str(original), target_language, logLevel=0, model=translation_model)
+            return translate_text(str(original), target_language, logLevel=100, model=translation_model)
         except Exception as e:
             print(f"Error translating '{original}': {e}")
             return original  # Fallback to original text if translation fails
 
     with multiprocessing.pool.ThreadPool(nb_threads) as pool:
         res = pool.map(_translate, sentences)
-        
+    
+    logger.log(f'Finished translating the {len(sentences)} sentences that was started at {start}.')
+
     return res

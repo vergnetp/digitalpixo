@@ -19,8 +19,7 @@ def log(msg, level=0, isError=False, isDebug=False):
     indent = ''
     for i in range(0, level):
         indent = "    {0}".format(indent)
-    now = datetime.now()
-    time = now.strftime("%d/%m/%Y %H:%M:%S:%f")    
+    time = utils.get_now()
     msg = "{0}: {1}{2}\n".format(time, indent, msg if isError else (msg[:100] + '..' if len(msg) > 100 else msg))
     print(msg)
     if not isDebug:
