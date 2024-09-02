@@ -25,7 +25,7 @@ export const SmartButton = ({
   className = "",
 }) => (
   <div className={className}>
-    <span
+    <a
       type={disabled ? "" : "submit"}
       onClick={(e) => {
         if (!loading && !disabled && onClick) onClick();
@@ -40,6 +40,6 @@ export const SmartButton = ({
           aria-hidden="true"
         ></span>
       )}
-    </span>
+    </a>
   </div>
 );

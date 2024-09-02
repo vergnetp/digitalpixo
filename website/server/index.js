@@ -91,6 +91,11 @@ const helper = async (
     if (!useUri && !useJson & !useForm) {
       useJson = true;
     }
+    if (method == "GET") {
+      useUri = true;
+      useJson = false;
+      useForm = false;
+    }
     if (useUri) {
       let uri = null;
       try {

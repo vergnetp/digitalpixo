@@ -171,29 +171,32 @@ def translate_image(image_file_path: str, output_file_path: str, target_language
     img = im.read(image_file_path)
     img_deleted = np.copy(img)
     segments = im.MODELS.get_segments(img, im.MODELS.GOOGLEOCR)
-    locale = segments[0][-1]
-    segments = segments[1:]
-    lines = im.identify_sentences(segments)
-    sentences = []
-    if precision_required:
+    if len(segments) > 0:
+        locale = segments[0][-1]
+        segments = segments[1:]
+        lines = im.identify_sentences(segments)
+        sentences = []
+        if precision_required:
+            for i, segment in enumerate(lines):
+                box = segment[1]
+                refined_sentence = im.MODELS.get_best_first_segment_text(im.crop_image(img, box, margin=-2), models=[im.MODELS.GOOGLEOCR], threshold=0.72, lang=locale)
+                sentences.append(refined_sentence)
+        else:
+            sentences = [line[0] for line in lines]
+        translated_sentences = translation.translate_sentences(sentences, target_language, translation_model) 
         for i, segment in enumerate(lines):
             box = segment[1]
-            refined_sentence = im.MODELS.get_best_first_segment_text(im.crop_image(img, box, margin=-2), models=[im.MODELS.GOOGLEOCR], threshold=0.72, lang=locale)
-            sentences.append(refined_sentence)
+            img_deleted = im.remove_text_from_box(img_deleted, box)
+        pil_img = im.cv_to_pil(img_deleted)
+        if not delete_only:
+            for i, segment in enumerate(lines):
+                box = segment[1]
+                translated_text = translated_sentences[i]
+                if translated_text:
+                    color = im.get_text_color(im.crop_image(img, box, margin=0))            
+                    pil_img = im.add_text_in_box(pil_img, translated_text, box, color)
     else:
-        sentences = [line[0] for line in lines]
-    translated_sentences = translation.translate_sentences(sentences, target_language, translation_model) 
-    for i, segment in enumerate(lines):
-        box = segment[1]
-        img_deleted = im.remove_text_from_box(img_deleted, box)
-    pil_img = im.cv_to_pil(img_deleted)
-    if not delete_only:
-        for i, segment in enumerate(lines):
-            box = segment[1]
-            translated_text = translated_sentences[i]
-            if translated_text:
-                color = im.get_text_color(im.crop_image(img, box, margin=0))            
-                pil_img = im.add_text_in_box(pil_img, translated_text, box, color)
+        pil_img = im.cv_to_pil(img)
     im.save_pil(pil_img, output_file_path)
 
 def translate_document(input_file_path: str, output_file_path: str='', target_language: str='English', translation_model: str='google', delete_only: bool=False):

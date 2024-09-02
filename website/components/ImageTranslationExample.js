@@ -6,7 +6,7 @@ export const ImageTranslationExample = ({ source, result }) => (
       data-layout="masonry"
       data-sort="original-order"
     >
-      <div className="row" style={{ "margin-top": "-30px" }}>
+      <div className="row" style={{ marginTop: "-30px" }}>
         <div className="col-md-2"></div>
         <div className="col-md-8">
           <div

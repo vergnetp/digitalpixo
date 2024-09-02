@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import * as server from "../../server";
 import { useFunction } from "../../server";
 import { FileUploader } from "../../lib/drag/FileUploader";
-import { SmartError } from "../../smart";
+import { SmartError, SmartButton } from "../../smart";
 import * as utils from "../../utils";
 import js from "../../../config/languages.json";
 
@@ -138,7 +138,7 @@ const Trial = () => {
               >
                 {["google", "deepl"].map((l) => {
                   return (
-                    <option selected={translationModel == l} value={l}>
+                    <option key={l} selected={translationModel == l} value={l}>
                       {l.replace("google", "Google").replace("deepl", "DeepL")}
                     </option>
                   );
@@ -160,6 +160,7 @@ const Trial = () => {
                   ) {
                     return (
                       <option
+                        key={l.language}
                         selected={targetLanguage == l.language}
                         value={l.language}
                       >
@@ -183,6 +184,7 @@ const Trial = () => {
                 >
                   {js.data.map((l) => (
                     <option
+                      key={l.language}
                       selected={sourceLanguage == l.language}
                       value={l.language}
                     >
@@ -221,22 +223,12 @@ const Trial = () => {
               />
             </div>
             <div className="col-sm-4 pe-1">
-              <span
-                type="submit"
-                onClick={(e) => {
-                  if (!loading) launch();
-                }}
-                className="btn-getstarted mb-3"
-              >
-                Translate
-                {loading && (
-                  <span
-                    className="ms-1 spinner-border spinner-border-sm "
-                    role="status"
-                    aria-hidden="true"
-                  ></span>
-                )}
-              </span>
+              <SmartButton
+                text="Translate"
+                loading={loading}
+                disabled={loading}
+                onClick={launch}
+              />
             </div>
           </div>
           <SmartError error={error} />
