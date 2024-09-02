@@ -1,3 +1,4 @@
+"use client";
 import { useEffect } from "react";
 
 const GA_TRACKING_ID = "G-LFDG6EG892"; // Replace with your Measurement ID
