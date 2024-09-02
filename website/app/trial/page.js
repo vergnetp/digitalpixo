@@ -133,12 +133,13 @@ const Trial = () => {
             </label>
             <div className="col-sm-3">
               <select
+                value={translationModel}
                 className="form-select form-select-sm"
                 onChange={(e) => setTranslationModel(e.target.value)}
               >
                 {["google", "deepl"].map((l) => {
                   return (
-                    <option key={l} selected={translationModel == l} value={l}>
+                    <option key={l} value={l}>
                       {l.replace("google", "Google").replace("deepl", "DeepL")}
                     </option>
                   );
@@ -150,6 +151,7 @@ const Trial = () => {
             <label className="col-sm-3 col-form-label">Target Language:</label>
             <div className="col-sm-3">
               <select
+                value={targetLanguage}
                 className="form-select form-select-sm"
                 onChange={(e) => setTargetLanguage(e.target.value)}
               >
@@ -159,11 +161,7 @@ const Trial = () => {
                     (translationModel == "deepl" && l.deepl)
                   ) {
                     return (
-                      <option
-                        key={l.language}
-                        selected={targetLanguage == l.language}
-                        value={l.language}
-                      >
+                      <option key={l.language} value={l.language}>
                         {l.language}
                       </option>
                     );
@@ -179,15 +177,12 @@ const Trial = () => {
               </label>
               <div className="col-sm-3">
                 <select
+                  value={sourceLanguage}
                   className="form-select form-select-sm"
                   onChange={(e) => setSourceLanguage(e.target.value)}
                 >
                   {js.data.map((l) => (
-                    <option
-                      key={l.language}
-                      selected={sourceLanguage == l.language}
-                      value={l.language}
-                    >
+                    <option key={l.language} value={l.language}>
                       {l.language}
                     </option>
                   ))}
