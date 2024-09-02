@@ -190,7 +190,7 @@ class MODELS():
         hash_func.update(image_data)
         hash_value = hash_func.hexdigest()
         segments_folder = utils.build_path(utils.get_resources_folder(), 'files', 'segments')
-        if not os.exists(segments_folder):
+        if not os.path.exists(segments_folder):
             os.mkdir(segments_folder)
         segments_file = utils.build_path(segments_folder, f'{hash_value}.json' )       
         if os.path.exists(segments_file):
