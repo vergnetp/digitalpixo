@@ -36,8 +36,13 @@ const ApiParams = ({ end_point, method = "POST", descriptions }) => (
           <span className="ms-3">{end_point}</span>
         </h4>
       </li>
-      {descriptions.map((des) => (
-        <Parameter name={des.name} type={des.type} isRequired={des.isRequired}>
+      {descriptions.map((des, i) => (
+        <Parameter
+          key={"param_" + i}
+          name={des.name}
+          type={des.type}
+          isRequired={des.isRequired}
+        >
           {des.description}
         </Parameter>
       ))}
@@ -105,8 +110,9 @@ ${body}
         <SyntaxHighlighter language="javascript" style={d} wrapLongLines={true}>
           {code}
         </SyntaxHighlighter>
-        {responses.map((response) => (
+        {responses.map((response, i) => (
           <SyntaxHighlighter
+            key={"code_" + i}
             language="javascript"
             style={docco}
             wrapLongLines={true}
@@ -343,11 +349,17 @@ const Instructions = () => (
             <div className="col">
               <p>Google support those languages:</p>
 
-              {languages.data.map((l) => l.google && <li>{l.language}</li>)}
+              {languages.data.map(
+                (l) =>
+                  l.google && <li key={"google_" + l.language}>{l.language}</li>
+              )}
             </div>
             <div className="col">
               <p>DeepL support those languages:</p>
-              {languages.data.map((l) => l.deepl && <li>{l.language}</li>)}
+              {languages.data.map(
+                (l) =>
+                  l.deepl && <li key={"deepl_" + l.language}>{l.language}</li>
+              )}
             </div>
           </div>
         </div>

@@ -115,7 +115,6 @@ export const useForm = (initialForm = {}, validateForm = null) => {
     if (Object.hasOwn(form, "email")) {
       errors.email = validateEmail(form.email);
     }
-    console.log(errors);
     return errors;
   };
 

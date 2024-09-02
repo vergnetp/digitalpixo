@@ -23,7 +23,7 @@ def subscribe(user: User):
     try:        
         email = user.email
         app.users.subscribe(email)
-        return {'result': 'Thank you for your subscription'}
+        return 'Thank you for your subscription.'
     except Exception as e:
         log(str(e))
         return HTTPException(500, "An internal error occured. Please try again later.")

@@ -15,12 +15,6 @@ const AlertMessage = ({
   type = "danger",
   additionalClasses = "",
 }) => {
-  console.log(
-    message,
-    typeof message,
-    message?.valueOf(),
-    typeof message == "object" ? message?.valueOf() : message
-  );
   const [isDismissed, setIsDismissed] = useState(false);
   const [currentMessage, setCurrentMessage] = useState(
     typeof message == "object" ? message?.valueOf() : message

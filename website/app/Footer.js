@@ -55,12 +55,7 @@ export const Footer = (props) => {
                 </div>
 
                 <SmartError error={validationError || serverError} />
-                <SmartSuccess
-                  message={
-                    data &&
-                    "Your subscription request has been sent. Thank you!"
-                  }
-                />
+                <SmartSuccess message={data} />
               </div>
             </div>
           </div>
