@@ -6,16 +6,15 @@ import { Menu } from "./Menu";
 import { Footer } from "./Footer";
 
 export const metadata = {
-  title: "DigitalPixo",
+  title:
+    "Effortless Document and Image Translation Online: Automate with Our API.",
   applicationName: "DigitalPixo",
   referrer: "origin-when-cross-origin",
-  keywords: [
-    "translation",
-    "Picture Translation",
-    "Document Translation",
-    "Language Translation",
-    "Automate your document translations with DigitalPixo’s robust API. Translate pictures, PDFs, Word, XML, and HTML files efficiently, keeping formatting intact. Perfect for businesses needing large-scale, accurate translations.",
-  ],
+  googlebotNews:
+    "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+  description:
+    "Automate your document translations from one language to another with DigitalPixo’s robust API. Translate pictures, PDFs, Word, XML, and HTML files efficiently, keeping formatting intact. Perfect for businesses needing large-scale, accurate translations.",
+  keywords: ["translation", "documents", "images", "pictures"],
 };
 
 export default function RootLayout({ children }) {

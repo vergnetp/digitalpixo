@@ -29,7 +29,7 @@ export const Hero = (props) => (
           <img
             src="assets/img/hero-img.png"
             className="img-fluid animated"
-            alt=""
+            alt="Business cartoon"
           />
         </div>
       </div>

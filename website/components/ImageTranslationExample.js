@@ -16,17 +16,17 @@ export const ImageTranslationExample = ({ source, result }) => (
           >
             <div className="col  portfolio-item isotope-item filter-app">
               <img
+                alt="Original Picture, in original language"
                 src={source}
                 width="300"
                 className="img-fluid mx-auto d-block"
-                alt=""
               />
               <div className="portfolio-info">
-                <h4>Chinese</h4>
+                <h4>Original</h4>
                 <p>This is the original picture</p>
                 <a
                   href={source}
-                  title="Chinese Picture"
+                  title="Original Picture"
                   data-gallery="portfolio-gallery-app"
                   className="glightbox preview-link"
                 >
@@ -43,7 +43,7 @@ export const ImageTranslationExample = ({ source, result }) => (
                 src={result}
                 width="300"
                 className="img-fluid mx-auto d-block"
-                alt=""
+                alt="Translated Picture, in English language"
               />
               <div className="portfolio-info">
                 <h4>English</h4>

@@ -1,9 +1,13 @@
-export const Skills=props=>(
-    <section id="skills" className="skills section">
+export const Skills = (props) => (
+  <section id="skills" className="skills section">
     <div className="container" data-aos="fade-up" data-aos-delay={100}>
       <div className="row">
         <div className="col-lg-6 d-flex align-items-center">
-          <img src="assets/img/skills.png" className="img-fluid" alt="" />
+          <img
+            src="assets/img/skills.png"
+            className="img-fluid"
+            alt="image proxy for skilled individual"
+          />
         </div>
         <div className="col-lg-6 pt-4 pt-lg-0 content">
           <h3>Voluptatem dignissimos provident quasi corporis voluptas</h3>
@@ -73,4 +77,4 @@ export const Skills=props=>(
       </div>
     </div>
   </section>
-)
+);

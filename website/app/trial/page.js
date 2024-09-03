@@ -236,6 +236,7 @@ const Trial = () => {
             <div className="my-2 row g-3">
               <div className="col-sm-6 ">
                 <img
+                  alt="Original image"
                   className="me-0 img-responsive"
                   src={sourceFileUrl}
                   style={{ width: "100%", height: "100%" }}
@@ -244,6 +245,7 @@ const Trial = () => {
               <div className="col-sm-6 ">
                 {translatedFileUrl && (
                   <img
+                    alt="Translated image"
                     className="ms-0 img-responsive"
                     style={{ width: "100%", height: "100%" }}
                     src={translatedFileUrl}

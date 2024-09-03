@@ -35,7 +35,7 @@ export const Footer = (props) => {
       <div className="footer-newsletter">
         <div className="container">
           <div style={{ textAlign: "center", paddingBottom: "50px" }}>
-            <img height={150} src="logo-black.png" alt="" />
+            <img height={150} src="logo-black.png" alt="DigitalPixo logo" />
           </div>
           <div className="row justify-content-center text-center">
             <div className="col-lg-6">
