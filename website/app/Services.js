@@ -2,7 +2,35 @@ export const Services = (props) => (
   <section id="services" className="services section light-background">
     <div className="container section-title" data-aos="fade-up">
       <h2>Services</h2>
-      <p>Translate your documents with ease</p>
+      <p>
+        Welcome to DigitalPixo, your go-to solution for automated document
+        translation. Unlike standard tools like Google Translate, DigitalPixo
+        offers a powerful API that allows you to programmatically translate
+        large volumes of documents with ease. Whether you need to translate
+        pictures, PDFs, Word files, XML, or HTML, our service ensures that the
+        original formatting is preserved, providing a seamless experience for
+        your business.
+      </p>
+      <h4 className="m-3">Why Choose DigitalPixo?</h4>
+      <p>
+        <span className="fw-bold">Automate Translations:</span> Use our API to
+        translate documents in bulk, saving time and resources.
+      </p>
+      <p>
+        <span className="fw-bold">Comprehensive Support:</span> Translate
+        various document formats including images, text files, and web content.
+      </p>
+      <p>
+        <span className="fw-bold">Maintain Formatting:</span> Our translations
+        keep the original structure and design intact, so your documents stay
+        professional.
+      </p>
+
+      <p className="mt-3">
+        For businesses needing scalable and efficient translation services,
+        DigitalPixo is the perfect choice. Enhance your global communication
+        strategy today!
+      </p>
     </div>
     <div className="container">
       <div className="row gy-4">

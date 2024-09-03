@@ -14,6 +14,7 @@ export const metadata = {
     "Picture Translation",
     "Document Translation",
     "Language Translation",
+    "Automate your document translations with DigitalPixo’s robust API. Translate pictures, PDFs, Word, XML, and HTML files efficiently, keeping formatting intact. Perfect for businesses needing large-scale, accurate translations.",
   ],
 };
 
