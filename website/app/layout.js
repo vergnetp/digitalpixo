@@ -10,8 +10,6 @@ export const metadata = {
     "Effortless Document and Image Translation Online: Automate with Our API.",
   applicationName: "DigitalPixo",
   referrer: "origin-when-cross-origin",
-  googlebotNews:
-    "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
   description:
     "Automate your document translations from one language to another with DigitalPixo’s robust API. Translate pictures, PDFs, Word, XML, and HTML files efficiently, keeping formatting intact. Perfect for businesses needing large-scale, accurate translations.",
   keywords: ["translation", "documents", "images", "pictures"],
@@ -20,6 +18,14 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
+      <meta
+        name="google-site-verification"
+        content="vWGOFfsmyGo4JyQpRRgQhP-x6sypRO3aQrCYvf5CTBU"
+      />
+      <meta
+        name="googlebot-news"
+        content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+      />
       <body>
         <Menu />
         <main className="main">{children}</main>

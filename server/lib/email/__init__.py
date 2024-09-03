@@ -8,7 +8,7 @@ def send_email(subject:str, recipients: list[str], text: str=None, html: str=Non
     msg = MIMEMultipart('alternative')
     msg['Subject'] = subject
     msg['From'] = sender
-    msg['To'] = ', '.join(recipients)
+    msg['To'] = ','.join(recipients)
     if text is None:
         text = str(html)
     part1 = MIMEText(text, 'plain')    
