@@ -9,6 +9,7 @@
         "react-syntax-highlighter": "^15.5.0"
     },
     "scripts": {
-        "build": "next build"
+        "build": "next build",
+        "dev": "next dev"
     }
 }
