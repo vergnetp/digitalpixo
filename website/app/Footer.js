@@ -73,7 +73,14 @@ export const Footer = (props) => {
             <div className="footer-contact pt-3">
               <p>
                 <strong>Email:</strong>{" "}
-                <span>robinworld.contact@gmail.com</span>
+                <span
+                  style={{ cursor: "pointer" }}
+                  onClick={(e) =>
+                    (window.location = "mailto:contact@digitalpixo.com")
+                  }
+                >
+                  contact@digitalpixo.com
+                </span>
               </p>
             </div>
           </div>
