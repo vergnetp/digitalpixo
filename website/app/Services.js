@@ -11,7 +11,7 @@ export const Services = (props) => (
         original formatting is preserved, providing a seamless experience for
         your business.
       </p>
-      <h4 className="m-3">Why Choose DigitalPixo?</h4>
+      <h3 className="m-3">Why Choose DigitalPixo?</h3>
       <p>
         <span className="fw-bold">Automate Translations:</span> Use our API to
         translate documents in bulk, saving time and resources.

@@ -39,7 +39,7 @@ export const Footer = (props) => {
           </div>
           <div className="row justify-content-center text-center">
             <div className="col-lg-6">
-              <h4>Join Our Newsletter</h4>
+              <h3>Join Our Newsletter</h3>
               <p>
                 Subscribe to our newsletter and receive the latest news about
                 our products and services!
