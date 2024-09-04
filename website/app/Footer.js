@@ -105,7 +105,7 @@ export const Footer = (props) => {
           <div className="col-lg-4 col-md-12">
             <h4>Follow Us</h4>
             <div className="social-links d-flex">
-              <a href="" title="Link to DigitalPixo's Twitter page">
+              <a href="https://x.com/DigitalPixo" title="Link to DigitalPixo's Twitter page">
                 <i className="bi bi-twitter-x" />
               </a>
               <a
@@ -114,12 +114,9 @@ export const Footer = (props) => {
               >
                 <i className="bi bi-facebook" />
               </a>
-              <a href="" title="Link to DigitalPixo's Instagram page">
+              <a href="https://www.instagram.com/digital_pixo/" title="Link to DigitalPixo's Instagram page">
                 <i className="bi bi-instagram" />
-              </a>
-              <a href="" title="Link to DigitalPixo's Linkedin page">
-                <i className="bi bi-linkedin" />
-              </a>
+              </a>           
             </div>
           </div>
         </div>
