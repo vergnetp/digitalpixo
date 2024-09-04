@@ -16,6 +16,7 @@ export const ImageTranslationExample = ({ source, result }) => (
           >
             <div className="col  portfolio-item isotope-item filter-app">
               <img
+                loading="lazy"
                 alt="Original Picture, in original language"
                 src={source}
                 width="300"
@@ -40,6 +41,7 @@ export const ImageTranslationExample = ({ source, result }) => (
 
             <div className="col  portfolio-item isotope-item filter-product">
               <img
+                loading="lazy"
                 src={result}
                 width="300"
                 className="img-fluid mx-auto d-block"
