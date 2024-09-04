@@ -8,7 +8,7 @@ import { useEffect } from "react";
 import { Menu } from "./Menu";
 import { Footer } from "./Footer";
 
-/* export const metadata = {
+export const metadata = {
   title:
     "Effortless Document and Image Translation Online: Automate with Our API.",
   applicationName: "DigitalPixo",
@@ -16,7 +16,7 @@ import { Footer } from "./Footer";
   description:
     "Automate your document translations from one language to another with DigitalPixo’s robust API. Translate pictures, PDFs, Word, XML, and HTML files efficiently, keeping formatting intact. Perfect for businesses needing large-scale, accurate translations.",
   keywords: ["translation", "documents", "images", "pictures"],
-}; */
+}; 
 
 
 export default function RootLayout({ children }) {
@@ -32,16 +32,7 @@ export default function RootLayout({ children }) {
       <meta
         name="googlebot-news"
         content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
-      />
-      <meta
-        name="title"
-        content="Effortless Document and Image Translation Online: Automate with Our API."
-      />
-      <meta
-        name="description"
-        content="Automate your document translations from one language to another with DigitalPixo’s robust API. Translate pictures, PDFs, Word, XML, and HTML files efficiently, keeping formatting intact. Perfect for businesses needing large-scale, accurate translations."
-      /> 
-      
+      />    
       <body>
       
         <Menu />
