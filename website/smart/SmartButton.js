@@ -26,6 +26,9 @@ export const SmartButton = ({
 }) => (
   <div className={className}>
     <a
+      rel="nowfollow"
+      href=""
+      title="button"
       type={disabled ? "" : "submit"}
       onClick={(e) => {
         if (!loading && !disabled && onClick) onClick();

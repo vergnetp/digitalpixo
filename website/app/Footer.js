@@ -67,7 +67,11 @@ export const Footer = (props) => {
       <div className="container footer-top">
         <div className="row gy-4">
           <div className="col-lg-4 col-md-6 footer-about">
-            <a href="/" className="d-flex align-items-center">
+            <a
+              href="/"
+              className="d-flex align-items-center"
+              title="Link to the top of DigitalPixo landing page"
+            >
               <span className="sitename">Digitalpixo</span>
             </a>
             <div className="footer-contact pt-3">
@@ -88,7 +92,10 @@ export const Footer = (props) => {
             <h4>Useful Links</h4>
             <ul>
               <li>
-                <i className="bi bi-chevron-right" /> <a href="/">Home</a>
+                <i className="bi bi-chevron-right" />{" "}
+                <a href="/" title="Link to the top of DigitalPixo landing page">
+                  Home
+                </a>
               </li>
               <li>
                 <i className="bi bi-chevron-right" />{" "}
@@ -105,7 +112,10 @@ export const Footer = (props) => {
           <div className="col-lg-4 col-md-12">
             <h4>Follow Us</h4>
             <div className="social-links d-flex">
-              <a href="https://x.com/DigitalPixo" title="Link to DigitalPixo's Twitter page">
+              <a
+                href="https://x.com/DigitalPixo"
+                title="Link to DigitalPixo's Twitter page"
+              >
                 <i className="bi bi-twitter-x" />
               </a>
               <a
@@ -114,9 +124,12 @@ export const Footer = (props) => {
               >
                 <i className="bi bi-facebook" />
               </a>
-              <a href="https://www.instagram.com/digital_pixo/" title="Link to DigitalPixo's Instagram page">
+              <a
+                href="https://www.instagram.com/digital_pixo/"
+                title="Link to DigitalPixo's Instagram page"
+              >
                 <i className="bi bi-instagram" />
-              </a>           
+              </a>
             </div>
           </div>
         </div>
