@@ -67,7 +67,7 @@ export const Footer = (props) => {
       <div className="container footer-top">
         <div className="row gy-4">
           <div className="col-lg-4 col-md-6 footer-about">
-            <a href="index.html" className="d-flex align-items-center">
+            <a href="/" className="d-flex align-items-center">
               <span className="sitename">Digitalpixo</span>
             </a>
             <div className="footer-contact pt-3">
@@ -96,23 +96,28 @@ export const Footer = (props) => {
               </li>
               <li>
                 <i className="bi bi-chevron-right" />{" "}
-                <Link href="tos">Terms of service</Link>
+                <Link title="Link to the Term of Service page" href="tos">
+                  Terms of service
+                </Link>
               </li>
             </ul>
           </div>
           <div className="col-lg-4 col-md-12">
             <h4>Follow Us</h4>
             <div className="social-links d-flex">
-              <a href="">
+              <a href="" title="Link to DigitalPixo's Twitter page">
                 <i className="bi bi-twitter-x" />
               </a>
-              <a href="">
+              <a
+                href="https://www.facebook.com/profile.php?id=61564919715066"
+                title="Link to DigitalPixo's Facebook page"
+              >
                 <i className="bi bi-facebook" />
               </a>
-              <a href="">
+              <a href="" title="Link to DigitalPixo's Instagram page">
                 <i className="bi bi-instagram" />
               </a>
-              <a href="">
+              <a href="" title="Link to DigitalPixo's Linkedin page">
                 <i className="bi bi-linkedin" />
               </a>
             </div>

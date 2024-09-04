@@ -14,7 +14,11 @@ export const CallAction = (props) => (
           </p>
         </div>
         <div className="col-xl-3 cta-btn-container text-center">
-          <a className="cta-btn align-middle" href="/register">
+          <a
+            className="cta-btn align-middle"
+            href="/register"
+            title="Link to the Register page"
+          >
             Try it
           </a>
         </div>

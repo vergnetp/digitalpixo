@@ -44,7 +44,7 @@ export const Services = (props) => (
               <i className="bi bi-activity icon" />
             </div>
             <h4>
-              <a href="" className="stretched-link">
+              <a rel="nofollow" href="" className="stretched-link">
                 Picture
               </a>
             </h4>
@@ -64,7 +64,7 @@ export const Services = (props) => (
               <i className="bi bi-bounding-box-circles icon" />
             </div>
             <h4>
-              <a href="" className="stretched-link">
+              <a rel="nofollow" href="" className="stretched-link">
                 Text documents
               </a>
             </h4>
@@ -84,7 +84,7 @@ export const Services = (props) => (
               <i className="bi bi-broadcast icon" />
             </div>
             <h4>
-              <a href="" className="stretched-link">
+              <a rel="nofollow" href="" className="stretched-link">
                 Audio (Upcoming)
               </a>
             </h4>
@@ -104,7 +104,7 @@ export const Services = (props) => (
               <i className="bi bi-calendar4-week icon" />
             </div>
             <h4>
-              <a href="" className="stretched-link">
+              <a rel="nofollow" href="" className="stretched-link">
                 Video (Upcoming)
               </a>
             </h4>

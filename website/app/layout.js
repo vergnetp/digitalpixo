@@ -34,6 +34,7 @@ export default function RootLayout({ children }) {
           href="#"
           id="scroll-top"
           className="scroll-top d-flex align-items-center justify-content-center"
+          title="Link to the top of this page"
         >
           <i className="bi bi-arrow-up-short" />
         </a>

@@ -9,12 +9,17 @@ export const Hero = (props) => (
           <h1>Digital Languages Translations</h1>
           <p>Bridging Cultures One Document at a Time</p>
           <div className="d-flex">
-            <a href="/register" className="btn-get-started">
+            <a
+              href="/register"
+              className="btn-get-started"
+              title="Link to the Register page"
+            >
               Get Started
             </a>
             <a
               href="Demo.mp4"
               className="glightbox btn-watch-video d-flex align-items-center"
+              title="Link to a demo video of DigitalPixo image translation service"
             >
               <i className="bi bi-play-circle" />
               <span>Watch Video</span>

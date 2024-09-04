@@ -1,5 +1,5 @@
-export const About=props=>(
-    <section id="about" className="about section">
+export const About = (props) => (
+  <section id="about" className="about section">
     <div className="container section-title" data-aos="fade-up">
       <h2>About Us</h2>
     </div>
@@ -42,11 +42,11 @@ export const About=props=>(
             laborum.{" "}
           </p>
           <a href="#" className="read-more">
-            <span>Read More</span>
+            <span>Read More about our company</span>
             <i className="bi bi-arrow-right" />
           </a>
         </div>
       </div>
     </div>
   </section>
-)
+);
