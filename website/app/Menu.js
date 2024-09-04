@@ -1,6 +1,12 @@
+'use client'
 import Link from "next/link";
+import { useEffect } from "react";
 
-export const Menu = (props) => (
+export const Menu = (props) => {
+  useEffect(()=>{  
+    import ("bootstrap-icons/font/bootstrap-icons.css");    
+  },[])
+  return(
   <header id="header" className="header d-flex align-items-center fixed-top">
     <div className="container-fluid container-xl position-relative d-flex align-items-center">
       <a
@@ -95,4 +101,4 @@ export const Menu = (props) => (
       </a>
     </div>
   </header>
-);
+);}

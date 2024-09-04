@@ -3,7 +3,6 @@ import "../styles/globals.css"
 import "../styles/menu.css"
 import "../styles/footer.css"
 import Script from "next/script";
-import { useEffect } from "react";
 import { Menu } from "./Menu";
 import { Footer } from "./Footer";
 
@@ -19,9 +18,6 @@ export const metadata = {
 
 
 export default function RootLayout({ children }) {
-  useEffect(()=>{  
-    import ("bootstrap-icons/font/bootstrap-icons.css");    
-  },[])
   return (
     <html lang="en">
       <meta
