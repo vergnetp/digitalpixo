@@ -23,7 +23,7 @@ export const ImageTranslationExample = ({ source, result }) => (
                 className="img-fluid mx-auto d-block"
               />
               <div className="portfolio-info">
-                <h4>Original</h4>
+                <h3 style={{fontSize: '18px',fontWeight: '600'}}>Original</h3>
                 <p>This is the original picture</p>
                 <a
                   href={source}
@@ -45,14 +45,14 @@ export const ImageTranslationExample = ({ source, result }) => (
                 src={result}
                 width="300"
                 className="img-fluid mx-auto d-block"
-                alt="Translated Picture, in English language"
+                alt="Translated Picture, in Target language"
               />
               <div className="portfolio-info">
-                <h4>English</h4>
+              <h3 style={{fontSize: '18px',fontWeight: '600'}}>Translated</h3>
                 <p>This is the translated picture</p>
                 <a
                   href={result}
-                  title="English Picture"
+                  title="Translated Picture"
                   data-gallery="portfolio-gallery-product"
                   className="glightbox preview-link"
                 >
