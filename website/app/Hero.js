@@ -1,4 +1,4 @@
-import "../styles/hero.css"
+import "../styles/hero.css";
 
 export const Hero = (props) => (
   <section id="hero" className="hero section dark-background">
@@ -23,7 +23,7 @@ export const Hero = (props) => (
               className="glightbox btn-watch-video d-flex align-items-center"
               title="Link to a demo video of DigitalPixo image translation service"
             >
-              <i className="bi bi-play-circle" style={{width:'32px'}} />
+              <i className="bi bi-play-circle" style={{ width: "32px" }} />
               <span>Watch Video</span>
             </a>
           </div>
@@ -34,6 +34,9 @@ export const Hero = (props) => (
           data-aos-delay={200}
         >
           <img
+            srcset="assets/img/hero-img-small.png 480w, assets/img/hero-img.png 800w"
+            sizes="(max-width: 600px) 480px,
+                 800px"
             src="assets/img/hero-img.png"
             className="img-fluid animated"
             alt="Business cartoon"
