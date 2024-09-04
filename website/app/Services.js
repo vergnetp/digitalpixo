@@ -1,4 +1,11 @@
-export const Services = (props) => (
+'use client'
+import { useEffect } from "react";
+
+export const Services = (props) => {
+  useEffect(()=>{
+    import ("../styles/main.css");
+  },[])
+  return (
   <section id="services" className="services section light-background">
     <div className="container section-title" data-aos="fade-up">
       <h2>Services</h2>
@@ -118,3 +125,4 @@ export const Services = (props) => (
     </div>
   </section>
 );
+}
