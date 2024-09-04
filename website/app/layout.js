@@ -1,7 +1,7 @@
-import "bootstrap/dist/css/bootstrap.css";
-import "../styles/globals.css"
-import "../styles/menu.css"
-import "../styles/footer.css"
+import "bootstrap/dist/css/bootstrap.min.css";
+import "../styles/globals.css";
+import "../styles/menu.css";
+import "../styles/footer.css";
 import Script from "next/script";
 import { Menu } from "./Menu";
 import { Footer } from "./Footer";
@@ -14,8 +14,7 @@ export const metadata = {
   description:
     "Automate your document translations from one language to another with DigitalPixo’s robust API. Translate pictures, PDFs, Word, XML, and HTML files efficiently, keeping formatting intact. Perfect for businesses needing large-scale, accurate translations.",
   keywords: ["translation", "documents", "images", "pictures"],
-}; 
-
+};
 
 export default function RootLayout({ children }) {
   return (
@@ -27,9 +26,8 @@ export default function RootLayout({ children }) {
       <meta
         name="googlebot-news"
         content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
-      />    
+      />
       <body>
-      
         <Menu />
         <main className="main">{children}</main>
         <Footer />

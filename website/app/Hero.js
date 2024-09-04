@@ -34,9 +34,6 @@ export const Hero = (props) => (
           data-aos-delay={200}
         >
           <img
-            srcset="assets/img/hero-img-small.png 480w, assets/img/hero-img.png 800w"
-            sizes="(max-width: 600px) 480px,
-                 800px"
             src="assets/img/hero-img.png"
             className="img-fluid animated"
             alt="Business cartoon"
