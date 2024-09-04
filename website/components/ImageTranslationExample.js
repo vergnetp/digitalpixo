@@ -1,3 +1,5 @@
+import { SmartImage } from "../smart/SmartImage";
+
 export const ImageTranslationExample = ({ source, result }) => (
   <div className="container portfolio">
     <div
@@ -15,7 +17,7 @@ export const ImageTranslationExample = ({ source, result }) => (
             data-aos-delay={200}
           >
             <div className="col  portfolio-item isotope-item filter-app">
-              <img
+              <SmartImage
                 loading="lazy"
                 alt="Original Picture, in original language"
                 src={source}
@@ -40,7 +42,7 @@ export const ImageTranslationExample = ({ source, result }) => (
             </div>
 
             <div className="col  portfolio-item isotope-item filter-product">
-              <img
+              <SmartImage
                 loading="lazy"
                 src={result}
                 width="300"
