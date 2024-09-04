@@ -90,6 +90,7 @@ export const Contact = () => {
                     Your Email*
                   </label>
                   <input
+                    id="email"
                     type="email"
                     className="form-control"
                     name="email"
@@ -102,6 +103,7 @@ export const Contact = () => {
                     Your Name
                   </label>
                   <input
+                    id="name"
                     type="text"
                     className="form-control"
                     name="name"
@@ -113,6 +115,7 @@ export const Contact = () => {
                     Subject
                   </label>
                   <input
+                    id="subject"
                     type="text"
                     className="form-control"
                     name="subject"
@@ -124,6 +127,7 @@ export const Contact = () => {
                     Message*
                   </label>
                   <textarea
+                    id="message"
                     className="form-control"
                     name="message"
                     rows={10}

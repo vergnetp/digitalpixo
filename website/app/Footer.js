@@ -45,8 +45,16 @@ export const Footer = (props) => {
                 our products and services!
               </p>
               <div className="php-email-form">
+                <label htmlFor="email" hidden={true}>
+                  Email
+                </label>
                 <div className="newsletter-form">
-                  <input type="email" name="email" onChange={handleInput} />
+                  <input
+                    id="email"
+                    type="email"
+                    name="email"
+                    onChange={handleInput}
+                  />
                   <input
                     type="submit"
                     disabled={validationError || serverWorking}
