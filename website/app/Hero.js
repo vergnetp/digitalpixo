@@ -1,8 +1,6 @@
 import "../styles/hero.css";
 //import { PlayCircle } from "react-bootstrap-icons";
-import { BiPlayCircle
-
- } from "@/smart/SmartIcons";
+import { BiPlayCircle } from "../smart/SmartIcons";
 export const Hero = (props) => (
   <section id="hero" className="hero section dark-background">
     <div className="container">
