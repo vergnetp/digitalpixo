@@ -17,7 +17,7 @@ export const Menu = (props) => {
             <li>
               <Link
                 href="/"
-                className="active"
+               
                 title="Link to the website landing page"
               >
                 Home

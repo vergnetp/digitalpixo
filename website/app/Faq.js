@@ -1,6 +1,8 @@
+import { BiQuestionCircle } from "../smart/SmartIcons";
+
 const FaqItem = ({ question, answer }) => (
   <div className="faq-item faq-active" data-aos="fade-up" data-aos-delay={200}>
-    <i className="faq-icon bi bi-question-circle" />
+    <BiQuestionCircle className="faq-icon bi bi-question-circle" />   
     <h3>{question}</h3>
     <div className="faq-content">
       <p>{answer}</p>

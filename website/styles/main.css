@@ -279,14 +279,14 @@
 }
 
 .pricing h4 span {
-  color: color-mix(in srgb, var(--default-color), transparent 50%);
+  color: color-mix(in srgb, var(--default-color), transparent 10%);
   font-size: 18px;
 }
 
 .pricing ul {
   padding: 20px 0;
   list-style: none;
-  color: color-mix(in srgb, var(--default-color), transparent 30%);
+  color: color-mix(in srgb, var(--default-color), transparent 10%);
   text-align: left;
   line-height: 20px;
 }
@@ -304,11 +304,11 @@
 }
 
 .pricing ul .na {
-  color: color-mix(in srgb, var(--default-color), transparent 60%);
+  color: color-mix(in srgb, var(--default-color), transparent 20%);
 }
 
 .pricing ul .na i {
-  color: color-mix(in srgb, var(--default-color), transparent 60%);
+  color: color-mix(in srgb, var(--default-color), transparent 20%);
 }
 
 .pricing ul .na span {
@@ -437,9 +437,9 @@
   color: var(--accent-color);
 }
 
-.faq-2 .faq-container .faq-active h3 {
+/* .faq-2 .faq-container .faq-active h3 {
   color: var(--accent-color);
-}
+} */
 
 .faq-2 .faq-container .faq-active .faq-content {
   grid-template-rows: 1fr;

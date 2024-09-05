@@ -27,15 +27,16 @@ const PricingCard = ({ title, price, offer, features = [], crossed = [] }) => {
       </h4>
 
       <ul>
+      <li className="mt-1 ms-1 fwo-light fsto-italic">
+          Unit Price: ${utils.formatAmount(price / offer, 2) + "/translation"}
+        </li>
         {features.map((f, i) => (
           <li key={i} className={crossed[i] ? "na" : ""}>
             <i className={"bi bi-" + (crossed[i] ? "x" : "check")} />{" "}
             <span>{f}</span>
           </li>
         ))}
-        <li className="mt-1 ms-1 fwo-light fsto-italic">
-          Unit Price: ${utils.formatAmount(price / offer, 2) + "/translation"}
-        </li>
+       
       </ul>
 
       <div className="row">
