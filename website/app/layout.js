@@ -1,5 +1,5 @@
 //import "bootstrap/dist/css/bootstrap.min.css";
-import "@/styles/custom-bootstrap.scss";
+import "../styles/custom-bootstrap.scss";
 import "../styles/globals.css";
 import "../styles/menu.css";
 import "../styles/footer.css";

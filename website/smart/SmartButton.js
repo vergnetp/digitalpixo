@@ -26,7 +26,7 @@ export const SmartButton = ({
 }) => (
   <div className={className}>
     <a
-      rel="nowfollow"
+      rel="nofollow"
       title="button"
       type={disabled ? "" : "submit"}
       onClick={(e) => {
