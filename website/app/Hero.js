@@ -1,6 +1,8 @@
 import "../styles/hero.css";
-import { PlayCircle } from "react-bootstrap-icons";
+//import { PlayCircle } from "react-bootstrap-icons";
+import { BiPlayCircle
 
+ } from "@/smart/SmartIcons";
 export const Hero = (props) => (
   <section id="hero" className="hero section dark-background">
     <div className="container">
@@ -24,7 +26,7 @@ export const Hero = (props) => (
               className="glightbox btn-watch-video d-flex align-items-center"
               title="Link to a demo video of DigitalPixo image translation service"
             >
-              <PlayCircle size={32} className="me-2" />
+              <BiPlayCircle size={32} className="me-2" />
               <span>Watch Video</span>
             </a>
           </div>

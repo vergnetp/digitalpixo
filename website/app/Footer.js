@@ -5,11 +5,11 @@ import { useFunction } from "../server";
 import { useForm } from "../utils";
 import { SmartError, SmartSuccess, SmartButton } from "../smart";
 import {
-  ChevronRight,
-  TwitterX,
-  Facebook,
-  Instagram,
-} from "react-bootstrap-icons";
+  BiChevronRight,
+  BiTwitterX,
+  BiFacebook,
+  BiInstagram,
+} from '@/smart/SmartIcons'
 
 const get_build_time = () => {
   let t = process.env.NEXT_PUBLIC_APP_BUILD_TIME;
@@ -106,7 +106,7 @@ export const Footer = (props) => {
             <ul>
               <li>
                 <i>
-                  <ChevronRight />
+                  <BiChevronRight />
                 </i>{" "}
                 <a href="/" title="Link to the top of DigitalPixo landing page">
                   Home
@@ -114,13 +114,13 @@ export const Footer = (props) => {
               </li>
               <li>
                 <i>
-                  <ChevronRight />
+                  <BiChevronRight />
                 </i>{" "}
                 <a href="/#services">Services</a>
               </li>
               <li>
                 <i>
-                  <ChevronRight />
+                  <BiChevronRight />
                 </i>{" "}
                 <Link title="Link to the Term of Service page" href="tos">
                   Terms of service
@@ -135,19 +135,19 @@ export const Footer = (props) => {
                 href="https://x.com/DigitalPixo"
                 title="Link to DigitalPixo's Twitter page"
               >
-                <TwitterX />
+                <BiTwitterX />
               </a>
               <a
                 href="https://www.facebook.com/profile.php?id=61564919715066"
                 title="Link to DigitalPixo's Facebook page"
               >
-                <Facebook />
+                <BiFacebook />
               </a>
               <a
                 href="https://www.instagram.com/digital_pixo/"
                 title="Link to DigitalPixo's Instagram page"
               >
-                <Instagram />
+                <BiInstagram />
               </a>
             </div>
           </div>
