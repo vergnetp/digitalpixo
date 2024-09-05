@@ -1,0 +1,9 @@
+{
+    "compilerOptions": {
+      "baseUrl": ".", // Sets the base path for imports
+      "paths": {
+        "@/*": ["./*"] // Alias @ to point to src folder
+      }
+    }
+  }
+  
