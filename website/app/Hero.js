@@ -37,7 +37,7 @@ export const Hero = (props) => (
           data-aos-delay={200}
         >         
           <img
-           srcset="assets/img/hero-img-small.png 546w, assets/img/hero-img.png 780w"
+           srcSet="assets/img/hero-img-small.png 546w, assets/img/hero-img.png 780w"
            sizes="(max-width: 600px) 546px,
                   780px"
             src="assets/img/hero-img.png"

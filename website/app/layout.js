@@ -6,6 +6,7 @@ import "../styles/footer.css";
 import Script from "next/script";
 import { Menu } from "./Menu";
 import { Footer } from "./Footer";
+import { BiArrowUpShort } from "../smart/SmartIcons";
 
 export const metadata = {
   title:
@@ -38,7 +39,7 @@ export default function RootLayout({ children }) {
           className="scroll-top d-flex align-items-center justify-content-center"
           title="Link to the top of this page"
         >
-          <i className="bi bi-arrow-up-short" />
+          <BiArrowUpShort size={32}/>
         </a>
       </body>
 

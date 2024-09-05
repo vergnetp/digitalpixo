@@ -6,6 +6,7 @@ import * as server from "../server";
 import { useFunction } from "../server";
 import products from "../../config/products.json";
 import prices from "../../config/prices.json";
+import { BiCheck, BiX } from "../smart/SmartIcons";
 
 const PricingCard = ({ title, price, offer, features = [], crossed = [] }) => {
   const { data, error, loading, launch } = useFunction(async () =>
@@ -32,7 +33,8 @@ const PricingCard = ({ title, price, offer, features = [], crossed = [] }) => {
         </li>
         {features.map((f, i) => (
           <li key={i} className={crossed[i] ? "na" : ""}>
-            <i className={"bi bi-" + (crossed[i] ? "x" : "check")} />{" "}
+            {crossed[i] ?<BiX/>:<BiCheck/>}
+            {" "}
             <span>{f}</span>
           </li>
         ))}

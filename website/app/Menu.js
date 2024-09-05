@@ -1,5 +1,7 @@
 import Link from "next/link";
-
+import { BiList
+  
+ } from "../smart/SmartIcons";
 export const Menu = (props) => {
   return (
     <header id="header" className="header d-flex align-items-center fixed-top">
@@ -85,7 +87,7 @@ export const Menu = (props) => {
               <a href="/#contact">Contact</a>
             </li>
           </ul>
-          <i className="mobile-nav-toggle d-xl-none bi bi-list" />
+          <BiList className="mobile-nav-toggle d-xl-none bi bi-list" />
         </nav>
         <a
           className="btn-getstarted "

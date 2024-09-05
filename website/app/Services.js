@@ -1,5 +1,6 @@
 'use client'
 import { useEffect } from "react";
+import { BiActivity, BiBoundingBoxCircles, BiBroadcast, BiCalendar4Week } from "../smart/SmartIcons";
 
 export const Services = (props) => {
   useEffect(()=>{
@@ -48,7 +49,7 @@ export const Services = (props) => {
         >
           <div className="service-item position-relative">
             <div className="icon">
-              <i className="bi bi-activity icon" />
+              <BiActivity size={36} className="bi bi-activity icon" />
             </div>
             <h4>
               <a rel="nofollow" href="" className="stretched-link">
@@ -68,7 +69,7 @@ export const Services = (props) => {
         >
           <div className="service-item position-relative">
             <div className="icon">
-              <i className="bi bi-bounding-box-circles icon" />
+              <BiBoundingBoxCircles size={36} className="bi bi-bounding-box-circles icon" />
             </div>
             <h4>
               <a rel="nofollow" href="" className="stretched-link">
@@ -88,7 +89,7 @@ export const Services = (props) => {
         >
           <div className="service-item position-relative">
             <div className="icon">
-              <i className="bi bi-broadcast icon" />
+              <BiBroadcast size={36} className="bi bi-broadcast icon" />
             </div>
             <h4>
               <a rel="nofollow" href="" className="stretched-link">
@@ -108,7 +109,7 @@ export const Services = (props) => {
         >
           <div className="service-item position-relative">
             <div className="icon">
-              <i className="bi bi-calendar4-week icon" />
+              <BiCalendar4Week size={36} className="bi bi-calendar4-week icon" />
             </div>
             <h4>
               <a rel="nofollow" href="" className="stretched-link">
