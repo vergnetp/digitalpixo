@@ -1,10 +1,15 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import * as server from "../server";
 import { useFunction } from "../server";
 import { useForm } from "../utils";
 import { SmartError, SmartSuccess, SmartButton } from "../smart";
+import {
+  ChevronRight,
+  TwitterX,
+  Facebook,
+  Instagram,
+} from "react-bootstrap-icons";
 
 const get_build_time = () => {
   let t = process.env.NEXT_PUBLIC_APP_BUILD_TIME;
@@ -100,17 +105,23 @@ export const Footer = (props) => {
             <h4>Useful Links</h4>
             <ul>
               <li>
-                <i className="bi bi-chevron-right" />{" "}
+                <i>
+                  <ChevronRight />
+                </i>{" "}
                 <a href="/" title="Link to the top of DigitalPixo landing page">
                   Home
                 </a>
               </li>
               <li>
-                <i className="bi bi-chevron-right" />{" "}
+                <i>
+                  <ChevronRight />
+                </i>{" "}
                 <a href="/#services">Services</a>
               </li>
               <li>
-                <i className="bi bi-chevron-right" />{" "}
+                <i>
+                  <ChevronRight />
+                </i>{" "}
                 <Link title="Link to the Term of Service page" href="tos">
                   Terms of service
                 </Link>
@@ -124,19 +135,19 @@ export const Footer = (props) => {
                 href="https://x.com/DigitalPixo"
                 title="Link to DigitalPixo's Twitter page"
               >
-                <i className="bi bi-twitter-x" />
+                <TwitterX />
               </a>
               <a
                 href="https://www.facebook.com/profile.php?id=61564919715066"
                 title="Link to DigitalPixo's Facebook page"
               >
-                <i className="bi bi-facebook" />
+                <Facebook />
               </a>
               <a
                 href="https://www.instagram.com/digital_pixo/"
                 title="Link to DigitalPixo's Instagram page"
               >
-                <i className="bi bi-instagram" />
+                <Instagram />
               </a>
             </div>
           </div>
