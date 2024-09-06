@@ -10,6 +10,7 @@ import js from "../../../config/languages.json";
 const POLL_LATENCY = process.env.NEXT_PUBLIC_APP_ENV == "prod" ? 1000 : 4000;
 
 const Trial = () => {
+  const remaining_credits_call = useFunction(server.get_reaminging_credits);
   const [api, setApi] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -22,6 +23,9 @@ const Trial = () => {
   const [translationModel, setTranslationModel] = useState("google");
   const [accuracy, setAccuracy] = useState(0.72);
   const [deleteOnly, setDeleteOnly] = useState(false);
+  useEffect(() => {
+    remaining_credits_call.launch(api);
+  }, [api, translatedFileUrl]);
 
   const isImage = (file = null) => {
     return ((file || sourceFile)?.type || "").includes("image/");
@@ -52,7 +56,7 @@ const Trial = () => {
       }
     }
   };
-  const launch = async () => {
+  const translate = async () => {
     try {
       setLoading(true);
       setError(null);
@@ -205,7 +209,6 @@ const Trial = () => {
               </div>
             </div>
           )}
-
           <div className="my-0 row g-3">
             <label className="col-sm-3 col-form-label">Your Api Key:</label>
             <div className="col-sm-5">
@@ -222,10 +225,15 @@ const Trial = () => {
                 text="Translate"
                 loading={loading}
                 disabled={loading}
-                onClick={launch}
+                onClick={translate}
               />
             </div>
           </div>
+          {remaining_credits_call.data && (
+            <div>
+              Translations left: {remaining_credits_call.data.remaining_credits}
+            </div>
+          )}
           <SmartError error={error} />
           {translatedFileUrl && (
             <a className="fw-bold" href={translatedFileUrl} download>

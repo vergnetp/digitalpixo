@@ -4,13 +4,13 @@
         {
             "id": "Trial_Pack",
             "name": "Trial Pack",
-            "description": "Free trial version. Can be used 1 time.",
+            "description": "Free trial version. Can be used 5 times.",
             "active": true,
             "created": null,
             "images": [],
             "features": ["Text Translation", "Text Document Translation", "Picture Translation"],
             "updated": null,
-            "number_uses": 3
+            "number_uses": 5
         },
         {
             "id": "Entry_Pack",

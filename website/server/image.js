@@ -1,9 +1,15 @@
 import helper from "../server";
 
-export const upload = async (file) => {
-  let data = { uploaded_file: file, api_key: "hello" };
-  console.log("todel", data);
-  const res = helper("upload", data, "POST", false, true);
+export const get_reaminging_credits = async (api_key) => {
+  let data = { api_key: api_key };
+  const res = helper(
+    "api/get_remaining_credits",
+    data,
+    "GET",
+    false,
+    true,
+    false
+  );
   return res;
 };
 
