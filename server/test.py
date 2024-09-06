@@ -4,6 +4,7 @@ import cv2
 import base64, re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import lib.translate
 import lib.utils as utils
 
 #import app.admin
@@ -15,7 +16,7 @@ import app.logic.api_key
 pth = os.path.dirname(os.path.realpath(__file__))
 sys.path.append(pth)
 
-from lazydocs import MarkdownGenerator
+#from lazydocs import MarkdownGenerator
 
 import lib.email as emailer
 import lib.log as logger
@@ -32,6 +33,46 @@ import lib.translate as trans
 
 import lib.stripe as stripe
 
+
+
+
+import zipfile
+import os
+from xml.etree.ElementTree import ElementTree
+
+def xml_to_pptx(xml_dir, output_pptx):
+    with zipfile.ZipFile(output_pptx, 'w') as pptx:
+        # Recursively add all files in the xml_dir back into the pptx
+        for foldername, subfolders, filenames in os.walk(xml_dir):
+            for filename in filenames:
+                file_path = os.path.join(foldername, filename)
+                pptx.write(file_path, os.path.relpath(file_path, xml_dir))
+    
+    print(f"PowerPoint saved to {output_pptx}")
+
+def pptx_to_xml(pptx_file, output_dir):
+    # Create output directory for XML files
+    if not os.path.exists(output_dir):
+        os.makedirs(output_dir)
+    
+    # Unzip pptx file
+    with zipfile.ZipFile(pptx_file, 'r') as pptx:
+        pptx.extractall(output_dir)
+    
+    print(f"Extracted PowerPoint content to {output_dir}")
+
+def test_ppt():
+    target_dir = 'C:\\Users\\Phil\\Downloads'
+    ppt_file = f'{target_dir}\\test.pptx'
+    xml_file = f'{target_dir}\\test.xml'   
+    xml_to_pptx(xml_file, ppt_file)
+    return
+    pptx_to_xml(ppt_file, xml_file)
+    for i in range(1,5):
+        slide_path = os.path.join(xml_file, f'ppt/slides/slide{i}.xml')
+        lib.translate.translate_document(slide_path, slide_path, 'French')
+    xml_to_pptx(xml_file, ppt_file)
+
 # INPUT/OUTPUT PATH
 test_file_paths = [
     r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.pdf""",
@@ -42,7 +83,8 @@ r"""C:\Users\vergn\Desktop\DigitalPixo\trunk\server\resources\files\temp\test.ht
 
 test_language = 'French'
 for test_file_path in test_file_paths:
-    trans.translate_document(test_file_path, '', test_language)
+    pass
+    #trans.translate_document(test_file_path, '', test_language)
 
 def detect_text(path):
     """Detects text in the file."""
@@ -96,7 +138,7 @@ def test_image():
 
 
 def add_module_api(modules):
-    generator = MarkdownGenerator()
+    generator = ''#MarkdownGenerator()
     doc = ''
     for module in modules:
         doc += generator.import2md(module)
@@ -110,7 +152,7 @@ def add_module_api(modules):
     with open(readme, 'w') as f:
         f.write(after)
 
-add_module_api([lib.stripe.products, lib.stripe.prices, lib.stripe.checkout, lib.stripe.customers])
+#add_module_api([lib.stripe.products, lib.stripe.prices, lib.stripe.checkout, lib.stripe.customers])
 
 def get_data():
     try:
@@ -143,7 +185,7 @@ def api():
 
 def run():       
     try:
-        test_image()
+        test_ppt()
         return
         #api()   
                        

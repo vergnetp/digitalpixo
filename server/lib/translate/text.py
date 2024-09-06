@@ -1,4 +1,4 @@
-import json, os
+import json, os, html
 import requests
 import multiprocessing.pool
 import lib.secrets as secrets
@@ -51,6 +51,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
             jsn = res.json()
             try:
                 output = str(jsn['data']['translations'][0]['translatedText'])
+                output= html.unescape(output)
                 logger.log(f'--- Calling Google Translate, output: {output}', logLevel)
                 return output
             except Exception as e:
@@ -78,6 +79,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
             jsn = res.json()
             try:
                 output = str(jsn['translations'][0]['text'])
+                output= html.unescape(output)
                 logger.log(f'--- Calling DeepL, output: {output}', logLevel)
                 return output
             except Exception as e:
