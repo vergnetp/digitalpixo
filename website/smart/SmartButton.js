@@ -23,24 +23,29 @@ export const SmartButton = ({
   disabled = false,
   onClick = null,
   className = "",
+  children,
 }) => (
   <div className={className}>
-    <span      
+    <span
       title="button"
-      type={disabled ? "" : "submit"}
+      type={"submit"}
+      style={{ cursor: disabled ? "not-allowed" : "pointer" }}
       onClick={(e) => {
         if (!loading && !disabled && onClick) onClick();
       }}
-      className="btn-getstarted mb-3"
+      className="btn-getstarted  position-relative"
     >
       {text}
-      {loading && (
+      {loading ? (
         <span
           className="ms-2 spinner-border spinner-border-sm "
           role="status"
           aria-hidden="true"
         ></span>
+      ) : (
+        <span></span>
       )}
+      {children && { ...children }}
     </span>
   </div>
 );

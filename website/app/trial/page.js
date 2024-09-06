@@ -103,10 +103,12 @@ const Trial = () => {
           <FileUploader
             onError={(errMsg) => setError(errMsg)}
             onDrop={(files) => {
-              setSourceFileName(files[0].name);
-              setSourceFile(files[0]);
-              let url = window.URL.createObjectURL(files[0]);
-              setSourceFileUrl(url);
+              if (len(files) > 0 && files[0]) {
+                setSourceFileName(files[0].name);
+                setSourceFile(files[0]);
+                let url = window.URL.createObjectURL(files[0]);
+                setSourceFileUrl(url);
+              }
             }}
           />
           {sourceFileName && (
@@ -210,8 +212,10 @@ const Trial = () => {
             </div>
           )}
           <div className="my-0 row g-3">
-            <label className="col-sm-3 col-form-label">Your Api Key:</label>
-            <div className="col-sm-5">
+            <div className="col-sm-3">
+              <label className="col-form-label ">Your Api Key: </label>
+            </div>
+            <div className="col-sm-5 ">
               <input
                 type="text"
                 defaultValue={api}
@@ -226,19 +230,59 @@ const Trial = () => {
                 loading={loading}
                 disabled={loading}
                 onClick={translate}
-              />
+              >
+                {remaining_credits_call.data ? (
+                  <span
+                    className={
+                      "position-absolute top-0 start-100 translate-middle  badge rounded-pill bg-" +
+                      (remaining_credits_call.data.remaining_credits > 0
+                        ? "success"
+                        : "danger")
+                    }
+                  >
+                    {remaining_credits_call.data.remaining_credits} left
+                    <span className="visually-hidden">
+                      {remaining_credits_call.data.remaining_credits} left
+                    </span>
+                  </span>
+                ) : (
+                  <></>
+                )}
+              </SmartButton>
             </div>
           </div>
           {remaining_credits_call.data && (
-            <div>
-              Translations left: {remaining_credits_call.data.remaining_credits}
+            <div className="mt-0 row g-3 fst-italic">
+              {(remaining_credits_call.data.remaining_credits > 1 && (
+                <div>
+                  With this key, you can access{" "}
+                  {remaining_credits_call.data.remaining_credits} more
+                  translations before it expires
+                </div>
+              )) ||
+                (remaining_credits_call.data.remaining_credits == 1 && (
+                  <div>
+                    With this key, you can access{" "}
+                    {remaining_credits_call.data.remaining_credits} more
+                    translation before it expires
+                  </div>
+                )) ||
+                (remaining_credits_call.data.remaining_credits == 0 && (
+                  <div>
+                    This key has been fully used. Please order another one.
+                  </div>
+                ))}
             </div>
           )}
           <SmartError error={error} />
           {translatedFileUrl && (
-            <a className="fw-bold" href={translatedFileUrl} download>
-              <bold>Download translated document</bold>
-            </a>
+            <div className=" row g-3">
+              <div>
+                <a className="fw-bold" href={translatedFileUrl} download>
+                  Download translated document
+                </a>
+              </div>
+            </div>
           )}
           {isImage() && (
             <div className="my-2 row g-3">
