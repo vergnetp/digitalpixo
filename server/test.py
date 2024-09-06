@@ -40,6 +40,33 @@ import zipfile
 import os
 from xml.etree.ElementTree import ElementTree
 
+from openpyxl import load_workbook
+from openpyxl.comments import Comment
+
+def modify_excel_text_all_sheets(file_path, output_path, target_language):
+    # Load the workbook
+    wb = load_workbook(file_path)
+    
+    # Iterate over all sheets
+    for sheet_name in wb.sheetnames:
+        ws = wb[sheet_name]  # Select the worksheet
+        
+        # todo: put to cache and multi-thread
+        # Iterate through all cells in the worksheet
+        for row in ws.iter_rows():
+            for cell in row:
+                if isinstance(cell.value, str):
+                    # Replace old_text with new_text
+                    new_text = lib.translate.translate_text(cell.value, target_language, 100)
+                    cell.value = cell.value.replace(cell.value, new_text)
+                if cell.comment:
+                    translated_comment = lib.translate.translate_text(cell.comment.text, target_language, 100)       
+                    cell.comment.replace(translated_comment)
+    
+    # Save the modified workbook
+    wb.save(output_path)
+    print(f"Modified Excel file saved as '{output_path}'.")
+
 def xml_to_pptx(xml_dir, output_pptx):
     with zipfile.ZipFile(output_pptx, 'w') as pptx:
         # Recursively add all files in the xml_dir back into the pptx
