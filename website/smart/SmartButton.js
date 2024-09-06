@@ -29,7 +29,7 @@ export const SmartButton = ({
     <span
       title="button"
       type={"submit"}
-      style={{ cursor: disabled ? "not-allowed" : "pointer" }}
+      style={{ cursor: disabled || loading ? "not-allowed" : "pointer" }}
       onClick={(e) => {
         if (!loading && !disabled && onClick) onClick();
       }}
