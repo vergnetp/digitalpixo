@@ -35,70 +35,11 @@ import lib.stripe as stripe
 
 
 
-
-import zipfile
-import os
-from xml.etree.ElementTree import ElementTree
-
-from openpyxl import load_workbook
-from openpyxl.comments import Comment
-
-def modify_excel_text_all_sheets(file_path, output_path, target_language):
-    # Load the workbook
-    wb = load_workbook(file_path)
-    
-    # Iterate over all sheets
-    for sheet_name in wb.sheetnames:
-        ws = wb[sheet_name]  # Select the worksheet
-        
-        # todo: put to cache and multi-thread
-        # Iterate through all cells in the worksheet
-        for row in ws.iter_rows():
-            for cell in row:
-                if isinstance(cell.value, str):
-                    # Replace old_text with new_text
-                    new_text = lib.translate.translate_text(cell.value, target_language, 100)
-                    cell.value = cell.value.replace(cell.value, new_text)
-                if cell.comment:
-                    translated_comment = lib.translate.translate_text(cell.comment.text, target_language, 100)       
-                    cell.comment.replace(translated_comment)
-    
-    # Save the modified workbook
-    wb.save(output_path)
-    print(f"Modified Excel file saved as '{output_path}'.")
-
-def xml_to_pptx(xml_dir, output_pptx):
-    with zipfile.ZipFile(output_pptx, 'w') as pptx:
-        # Recursively add all files in the xml_dir back into the pptx
-        for foldername, subfolders, filenames in os.walk(xml_dir):
-            for filename in filenames:
-                file_path = os.path.join(foldername, filename)
-                pptx.write(file_path, os.path.relpath(file_path, xml_dir))
-    
-    print(f"PowerPoint saved to {output_pptx}")
-
-def pptx_to_xml(pptx_file, output_dir):
-    # Create output directory for XML files
-    if not os.path.exists(output_dir):
-        os.makedirs(output_dir)
-    
-    # Unzip pptx file
-    with zipfile.ZipFile(pptx_file, 'r') as pptx:
-        pptx.extractall(output_dir)
-    
-    print(f"Extracted PowerPoint content to {output_dir}")
-
 def test_ppt():
     target_dir = 'C:\\Users\\Phil\\Downloads'
-    ppt_file = f'{target_dir}\\test.pptx'
+    ppt_file = f'{target_dir}\\test.xlsx'
     xml_file = f'{target_dir}\\test.xml'   
-    xml_to_pptx(xml_file, ppt_file)
-    return
-    pptx_to_xml(ppt_file, xml_file)
-    for i in range(1,5):
-        slide_path = os.path.join(xml_file, f'ppt/slides/slide{i}.xml')
-        lib.translate.translate_document(slide_path, slide_path, 'French')
-    xml_to_pptx(xml_file, ppt_file)
+    trans.translate_document(ppt_file, ppt_file, 'Russian')
 
 # INPUT/OUTPUT PATH
 test_file_paths = [

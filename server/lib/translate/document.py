@@ -1,15 +1,111 @@
 import os
 import uuid
-import lib.image as im
+import glob
 import numpy as np
-import xml.etree.ElementTree as ET
-import lxml.html as HTML
-import pdf2docx
-from docx import Document
+import lib.image as im
 import lib.translate as translation
 import lib.utils as utils
+import xml.etree.ElementTree as ET # xml
+import lxml.html as HTML # html
+import pdf2docx # pdf
+from docx import Document # docx
+import zipfile # pptx
+from openpyxl import load_workbook # xlsx
 
-def convert_pdf_to_docx(pdf_file_path: str, docx_file_path: str):
+def translate_xlsx(xlsx_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):
+    """
+    Translates the content of a XLSX file to the specified target language.
+
+    Args:
+        docx_file_path (str): Path to the XLSX file to be translated.
+        output_file_path (str): Path where the translated XLSX file will be saved.
+        target_language (str): Language to translate the content into. Defaults to 'English'.
+        translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
+        delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
+    """
+    cache = [] 
+    wb = load_workbook(xlsx_file_path, read_only=False, keep_vba=True, keep_links=True, rich_text=True)
+    for sheet_name in wb.sheetnames:
+        ws = wb[sheet_name]
+        for row in ws.iter_rows():
+            for cell in row:
+                if isinstance(cell.value, str):
+                    cache.append(cell.value)
+                if cell.comment:
+                    cache.append(cell.comment.text)
+    res = translation.translate_sentences(cache, target_language, translation_model, delete_only)
+    for sheet_name in wb.sheetnames:
+        ws = wb[sheet_name]
+        for row in ws.iter_rows():
+            for cell in row:
+                if isinstance(cell.value, str):
+                    replace = res.pop(0)                   
+                    cell.value = cell.value.replace(cell.value, replace)
+                if cell.comment:
+                    replace = res.pop(0)                                     
+                    cell.comment.replace(replace)
+    wb.save(output_file_path)  
+
+def xml_to_pptx(xml_dir:str, output_pptx:str) -> None:  
+    """
+    Converts an XML directory back into a PowerPoint (.pptx) file.
+    
+    This function takes a directory containing the unzipped XML components
+    of a PowerPoint file and creates a new PowerPoint (.pptx) file by
+    compressing the files back into a .zip format.
+
+    Args:
+        xml_dir (str): Path to the directory containing the XML files and folders 
+                       representing the structure of the PowerPoint.
+        output_pptx (str): Output path for the resulting .pptx file.
+    """
+    with zipfile.ZipFile(output_pptx, 'w') as pptx:
+        for foldername, subfolders, filenames in os.walk(xml_dir):
+            for filename in filenames:
+                file_path = os.path.join(foldername, filename)
+                pptx.write(file_path, os.path.relpath(file_path, xml_dir))
+
+def pptx_to_xml(pptx_file_path: str, output_dir: str) -> None:  
+    """
+    Extracts the contents of a PowerPoint (.pptx) file to an XML directory structure.
+    
+    This function unzips the contents of a .pptx file (since .pptx is a zipped file containing XML)
+    into a specified directory. The resulting directory will contain all the XML files and other 
+    related resources that comprise the PowerPoint.
+
+    Args:
+        pptx_file_path (str): Path to the .pptx file to be extracted.
+        output_dir (str): Directory where the extracted XML structure will be saved.
+    """
+    if not os.path.exists(output_dir):
+        os.makedirs(output_dir)
+    with zipfile.ZipFile(pptx_file_path, 'r') as pptx:
+        pptx.extractall(output_dir)
+
+def translate_pptx(pptx_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
+    """
+    Translates the content of a PPTX file to the specified target language.
+
+    Args:
+        docx_file_path (str): Path to the PPTX file to be translated.
+        output_file_path (str): Path where the translated PPTX file will be saved.
+        target_language (str): Language to translate the content into. Defaults to 'English'.
+        translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
+        delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
+    """
+    temp_xml = utils.build_path(utils.get_temp_folder(), f'{uuid.uuid4()}.xml') # will be a folder
+    pptx_to_xml(pptx_file_path, temp_xml)
+    slides = glob.glob(utils.build_path(temp_xml, 'ppt', 'slides', '*.xml'))
+    for slide in slides:        
+        translation.translate_document(slide, slide, target_language, translation_model, delete_only)
+    xml_to_pptx(temp_xml, output_file_path)
+    import threading
+    def _delete(folder):
+        utils.safe_remove_directory(folder)
+    thread = threading.Thread(target=_delete, args=[temp_xml])
+    thread.start()
+
+def convert_pdf_to_docx(pdf_file_path: str, docx_file_path: str) -> None:
     """
     Convert a PDF file into a DOCX file.
 
@@ -23,7 +119,7 @@ def convert_pdf_to_docx(pdf_file_path: str, docx_file_path: str):
     finally:
         cv.close()
 
-def docx_find_segments(doc_obj, cache=[]):
+def docx_find_segments(doc_obj, cache=[]) -> None:
     for p in doc_obj.paragraphs:
         inline = p.runs        
         for i in range(len(inline)):
@@ -35,7 +131,7 @@ def docx_find_segments(doc_obj, cache=[]):
             for cell in row.cells:
                 docx_find_segments(cell, cache)
 
-def docx_replace_segments(doc_obj, cache=[], delete_only: bool=False):
+def docx_replace_segments(doc_obj, cache=[], delete_only: bool=False) -> None:
     for p in doc_obj.paragraphs:
         inline = p.runs     
         for i in range(len(inline)):
@@ -52,7 +148,7 @@ def docx_replace_segments(doc_obj, cache=[], delete_only: bool=False):
                 docx_replace_segments(cell, cache)
 
 
-def translate_docx(docx_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):
+def translate_docx(docx_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
     """
     Translates the content of a DOCX file to the specified target language.
 
@@ -61,6 +157,7 @@ def translate_docx(docx_file_path: str, output_file_path: str, target_language: 
         output_file_path (str): Path where the translated DOCX file will be saved.
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
+        delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
     """
     doc = Document(docx_file_path)
     cache = []
@@ -70,7 +167,7 @@ def translate_docx(docx_file_path: str, output_file_path: str, target_language: 
     doc.save(output_file_path)
 
 
-def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):
+def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
     """
     Translates the content of a PDF file to the specified target language.
 
@@ -79,6 +176,7 @@ def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: st
         output_file_path (str): Path where the translated DOCX file will be saved.
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
+        delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
     """
     docx_file_name = f'{str(uuid.uuid4())}.docx'
     docx_file_path = utils.build_path(utils.get_resources_folder(), docx_file_name)
@@ -86,7 +184,7 @@ def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: st
     translate_docx(docx_file_path, output_file_path, target_language, translation_model, delete_only)
     os.remove(docx_file_path)
 
-def translate_txt(txt_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):
+def translate_txt(txt_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
     """
     Translates the content of a TXT file to the specified target language.
 
@@ -95,6 +193,7 @@ def translate_txt(txt_file_path: str, output_file_path: str, target_language: st
         output_file_path (str): Path where the translated TXT file will be saved.
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
+        delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
     """
     with open(txt_file_path, 'r', encoding="utf8") as f:
         original = f.read()
@@ -105,7 +204,7 @@ def translate_txt(txt_file_path: str, output_file_path: str, target_language: st
     with open(output_file_path, 'w') as f:
         f.write(final_content)
 
-def translate_xml(xml_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):
+def translate_xml(xml_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
     """
     Translates the content of an XML file to the specified target language.
 
@@ -114,22 +213,20 @@ def translate_xml(xml_file_path: str, output_file_path: str, target_language: st
         output_file_path (str): Path where the translated XML file will be saved.
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
+        delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
     """
     tree = ET.parse(xml_file_path)
     cache = []
     for node in tree.iter():
         cache.append(node.text)
-    res = translation.translate_sentences(cache, target_language, translation_model)
+    res = translation.translate_sentences(cache, target_language, translation_model, delete_only)
     for node in tree.iter():
         final_text = res.pop(0)
-        if delete_only:
-            node_text = ''
-        else:
-            node.text = final_text
+        node.text = final_text
     tree.write(output_file_path)
 
 
-def translate_html(html_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):    
+def translate_html(html_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:    
     """
     Translates the content of an HTML file to the specified target language.
 
@@ -138,22 +235,20 @@ def translate_html(html_file_path: str, output_file_path: str, target_language: 
         output_file_path (str): Path where the translated HTML file will be saved.
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
+        delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
     """
     page = HTML.parse(html_file_path)
     doc = page.getroot()
     cache = []
     for node in doc.iter():
         cache.append(node.text)
-    res = translation.translate_sentences(cache, target_language, translation_model)
+    res = translation.translate_sentences(cache, target_language, translation_model, delete_only)
     for node in doc.iter():
-        final_text = res.pop(0)
-        if delete_only:
-            node.text = ''
-        else:
-            node.text = final_text
+        final_text = res.pop(0)       
+        node.text = final_text
     page.write(output_file_path)
 
-def translate_image(image_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):    
+def translate_image(image_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:    
     """
     Translates the text content within an image file to the specified target language.
 
@@ -199,7 +294,7 @@ def translate_image(image_file_path: str, output_file_path: str, target_language
         pil_img = im.cv_to_pil(img)
     im.save_pil(pil_img, output_file_path)
 
-def translate_document(input_file_path: str, output_file_path: str='', target_language: str='English', translation_model: str='google', delete_only: bool=False):
+def translate_document(input_file_path: str, output_file_path: str='', target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
     """
     Translates the content of a document (PDF, DOCX, XML, HTML, TXT or images) to the specified target language.
 
@@ -208,6 +303,7 @@ def translate_document(input_file_path: str, output_file_path: str='', target_la
         output_file_path (str): Path where the translated document will be saved. If not provided, it will be generated based on the input file path.
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
+        delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
 
     Raises:
         Exception: If the file format is not supported.
@@ -217,6 +313,10 @@ def translate_document(input_file_path: str, output_file_path: str='', target_la
         extra = '_translated' if ext != '.pdf' else '_translated_pdf.docx'
         output_file_path = input_file_path.replace(f'{ext}', f'_{target_language}{extra}')
     
+    if ext == '.xlsx':
+        return translate_xlsx(input_file_path, output_file_path, target_language, translation_model, delete_only)
+    if ext == '.pptx':
+        return translate_pptx(input_file_path, output_file_path, target_language, translation_model, delete_only)
     if ext == '.pdf':
         return translate_pdf(input_file_path, output_file_path, target_language, translation_model, delete_only)
     if ext == '.docx':

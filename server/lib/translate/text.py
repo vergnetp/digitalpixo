@@ -87,7 +87,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
         else:
             raise Exception(f"--- Error in DeepL, the call did NOT work. More details: {res.text}")
 
-def translate_sentences(sentences: list = [], target_language: str = 'English', translation_model: str = 'google'):
+def translate_sentences(sentences: list = [], target_language: str = 'English', translation_model: str = 'google', delete_only: bool=False):
     """
     Translates a list of sentences into the specified target language using concurrent threads.
 
@@ -96,6 +96,7 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
                           If a sentence is None or empty, it will be returned as-is.
         target_language (str): The language to translate the sentences into. Defaults to 'English'.
         translation_model (str): The translation model to use (e.g., 'google'). Defaults to 'google'.
+        delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
 
     Returns:
         list: A list of translated sentences. If a sentence could not be translated due to an error,
@@ -116,7 +117,10 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
         if not original:
             return original
         try:
-            return translate_text(str(original), target_language, logLevel=100, model=translation_model)
+            if delete_only:
+                return ''
+            else:
+                return translate_text(str(original), target_language, logLevel=100, model=translation_model)
         except Exception as e:
             print(f"Error translating '{original}': {e}")
             return original  # Fallback to original text if translation fails

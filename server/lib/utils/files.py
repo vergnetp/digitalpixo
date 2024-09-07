@@ -4,6 +4,21 @@ import glob
 import threading
 from lib.utils import path as pth
 
+import shutil
+import os
+import time
+
+
+def safe_remove_directory(dir_path):
+    """
+    Ensure all files are closed before attempting to remove the directory
+    """
+    try:
+        time.sleep(1)  # Give a small delay
+        shutil.rmtree(dir_path)  # Forcefully remove directory and all its contents
+    except Exception as e:
+        print(f"Error removing directory {dir_path}: {e}")
+
 def save_temp_file(binary_content: bytes, file_name: str) -> str:
     """
     Save a binary content into the resources/temp folder and return the full path to it.
