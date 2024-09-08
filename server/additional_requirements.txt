@@ -4,3 +4,4 @@ deepl
 python-multipart
 pdf2docx
 python-docx
+openpyxl
