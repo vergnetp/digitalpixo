@@ -9,7 +9,7 @@ import lib.utils as utils
 GoogleTranslateKey = secrets.get_google_translate_key()
 DeepLKey = secrets.get_deepL_key()
 
-def translate_text(text, target_language='English', logLevel=2, model='google'):
+def translate_text(text, target_language='English', logLevel=2, model='google', context=None, dummy=None):
     """
     Translates a single piece of text into the specified target language using either Google Translate or DeepL.
 
@@ -17,7 +17,8 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
         text (str): The text to be translated.
         target_language (str): The language to translate the text into. Defaults to 'English'.
         logLevel (int): Logging level for the function's internal logging.
-        model (str): The translation model to use ('google' or 'deepl'). Defaults to 'google'.
+        model (str): The translation model to use ('google' or 'deepl' or 'openai'). Defaults to 'google'.
+        context (str): The entire text, or some context the text should be referred to. Does not work for google. Defaults to None.
 
     Returns:
         str: The translated text.
@@ -26,8 +27,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
         Exception: If the API call fails or if the target language is not supported.
     """
     #if not text:
-        #return text
-    
+        #return text    
     details = utils.get_language_details(target_language)
     
     if model == 'google':
@@ -44,7 +44,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
         }
         try:
             res = requests.get(url, params=params)
-        except Exception as e:
+        except Exception as e:           
             raise Exception(f"--- Error in Google Translate, the call did NOT work. More details: {str(e)}")
         
         if res.status_code == 200:
@@ -59,7 +59,15 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
         else:
             raise Exception(f"--- Error in Google Translate, the call did NOT work. More details: {res.text}")
     
-    else:  # Use DeepL for translation
+    if model == 'openai':
+        import lib.generate as openai
+        prompt = f"Translate the following in {target_language}: '{text}'"    
+        if context:
+            prompt = f"Part of {context}, translate the following in {target_language}: '{text}'"
+        res = openai.call_chatGpt(prompt, logLevel)
+        return res
+
+    if model == 'deepl':  # Use DeepL for translation
         logger.log(f'--- Calling DeepL, asking to translate: {text}', logLevel)
         abr = details.get('deepl', None)
         if abr is None:
@@ -71,7 +79,8 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
         }
         body = {
             "text": [text],
-            "target_lang": abr            
+            "target_lang": abr,
+            "context": context            
         }       
         res = requests.get(url, data=json.dumps(body), headers=headers)
         
@@ -87,7 +96,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google'):
         else:
             raise Exception(f"--- Error in DeepL, the call did NOT work. More details: {res.text}")
 
-def translate_sentences(sentences: list = [], target_language: str = 'English', translation_model: str = 'google', delete_only: bool=False):
+def translate_sentences(sentences: list = [], target_language: str = 'English', translation_model: str = 'google', delete_only: bool=False, context: str=None):
     """
     Translates a list of sentences into the specified target language using concurrent threads.
 
@@ -108,19 +117,20 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
         Output: ['Hola, mundo!', '¿Cómo estás?']
     """
     start = utils.get_now()
-    logger.log(f'Starting translating {len(sentences)} sentences...')
+    profiler = utils.Pofiler()
+    logger.log(f'Starting translating {len(sentences)} sentences at {start}')
     wait_time = 100  # Estimated wait time for an external API call in milliseconds
     compute_time = 10  # Estimated computation time for each translation in milliseconds
     nb_threads = max(1, int(os.cpu_count() * (1 + wait_time / compute_time)))
 
-    def _translate(original):
+    def _translate(original):        
         if not original:
             return original
         try:
             if delete_only:
                 return ''
             else:
-                return translate_text(str(original), target_language, logLevel=100, model=translation_model)
+                return translate_text(str(original), target_language, logLevel=100, model=translation_model, context=context)
         except Exception as e:
             print(f"Error translating '{original}': {e}")
             return original  # Fallback to original text if translation fails
@@ -128,6 +138,6 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
     with multiprocessing.pool.ThreadPool(nb_threads) as pool:
         res = pool.map(_translate, sentences)
     
-    logger.log(f'Finished translating the {len(sentences)} sentences that was started at {start}.')
+    logger.log(f'Finished translating the {len(sentences)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
 
     return res

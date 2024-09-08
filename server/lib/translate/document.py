@@ -137,7 +137,7 @@ def docx_replace_segments(doc_obj, cache=[], delete_only: bool=False) -> None:
         for i in range(len(inline)):
             original = str(inline[i].text)
             if original != '' and original != '\t' and original != '\n':
-                replace = cache.pop(0)
+                replace = cache.pop(0)                
                 if delete_only:
                     inline[i].text = ''
                 else:
@@ -158,11 +158,15 @@ def translate_docx(docx_file_path: str, output_file_path: str, target_language: 
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
         delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
-    """
+    """    
     doc = Document(docx_file_path)
     cache = []
     docx_find_segments(doc, cache)
-    res = translation.translate_sentences(cache, target_language, translation_model)
+    sep = ' '
+    if 'Chinese' in target_language:
+        sep = ''
+    context = sep.join(cache)
+    res = translation.translate_sentences(cache, target_language, translation_model, delete_only, context)
     docx_replace_segments(doc, res, delete_only)
     doc.save(output_file_path)
 
@@ -177,11 +181,11 @@ def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: st
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
         delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
-    """
-    docx_file_name = f'{str(uuid.uuid4())}.docx'
-    docx_file_path = utils.build_path(utils.get_resources_folder(), docx_file_name)
-    convert_pdf_to_docx(pdf_file_path, docx_file_path)
-    translate_docx(docx_file_path, output_file_path, target_language, translation_model, delete_only)
+    """    
+    docx_file_name = f'{str(uuid.uuid4())}_temp.docx'
+    docx_file_path = utils.build_path(utils.get_temp_folder(), docx_file_name)
+    convert_pdf_to_docx(pdf_file_path, docx_file_path)    
+    translate_docx(docx_file_path, output_file_path, target_language, translation_model, delete_only)    
     os.remove(docx_file_path)
 
 def translate_txt(txt_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:

@@ -2,12 +2,32 @@ import shutil
 import os
 import glob
 import threading
+import mimetypes
 from lib.utils import path as pth
 
 import shutil
 import os
 import time
 
+def get_mime_type(file_path: str) -> str:
+    """
+    Determine the MIME type of a file based on its extension.
+
+    This function updates the MIME type registry to include specific types for 
+    Microsoft Office documents and then uses this registry to guess the MIME type 
+    of the provided file path.
+
+    Args:
+        file_path (str): The path to the file for which to determine the MIME type.
+
+    Returns:
+        str: The MIME type of the file, or None if it cannot be determined.
+    """
+    mimetypes.add_type('application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.docx') 
+    mimetypes.add_type('application/vnd.openxmlformats-officedocument.presentationml.presentation', 'pptx')
+    media_type, _ = mimetypes.guess_type(file_path)
+    return media_type
+    
 
 def safe_remove_directory(dir_path):
     """

@@ -1,8 +1,10 @@
 import uuid
+import mimetypes
 from typing import Union, Optional
 from fastapi.responses import FileResponse
 from fastapi import HTTPException, UploadFile, File, Form, APIRouter, Depends
 import lib.log as logger
+import lib.utils as utils
 from lib.errors import Error, ApiKeyError
 import app.logic.translation as translation
 import app.logic.api_key
@@ -68,7 +70,8 @@ def translate_document(
     try:
         doc_id = check_api_key_and_return_doc_id(api_key)
         output_path = translation.translate_document(file.file.read(), file.filename, doc_id, target_language, translation_model, document_model='digitalpixo', delete_only=delete_only)
-        return FileResponse(output_path)
+        media_type = utils.get_mime_type(output_path)
+        return FileResponse(output_path, media_type=media_type)
     except ApiKeyError as err:
         raise HTTPException(status_code=403, detail=err.description)
     except Exception as e:
@@ -120,7 +123,11 @@ def get_translation_status(document_id: str) -> dict:
     try:
         response = translation.get_translated_document(document_id)
         if response.get('status') == 'done':
-            return FileResponse(response.get('result'))
+            file_path = response.get('result', None)
+            if file_path is None:
+                raise Error(None, f'Could not find the translated document {document_id}') 
+            media_type = utils.get_mime_type(file_path)           
+            return FileResponse(file_path, media_type=media_type)
         return {'status': 'in progress'}
     except Exception as e:
         logger.logError(f"Get translation status error: {e}")

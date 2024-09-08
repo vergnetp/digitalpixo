@@ -86,6 +86,7 @@ export const FileUploader = ({
         onChange={handleInputChange}
         ref={inputRef}
         type="file"
+        multiple={multiple}
         accept={
           types && types.length > 0
             ? types.map((type) => `.${type.toLowerCase()}`).join(",")

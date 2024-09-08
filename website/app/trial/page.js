@@ -7,13 +7,45 @@ import { SmartError, SmartButton } from "../../smart";
 import * as utils from "../../utils";
 import js from "../../../config/languages.json";
 
-const POLL_LATENCY = process.env.NEXT_PUBLIC_APP_ENV == "prod" ? 1000 : 4000;
+import {
+  TRANSLATION_MODELS,
+  POLL_LATENCY,
+  FILE_FORMATS,
+  FILE_MAX_SIZE,
+} from "../../config/index,js";
+
+const StatusBar = ({ fileName }) => {
+  return (
+    <li className="list-group-item list-group-horizontal">
+      <div className="d-flex w-100 justify-content-between">
+        <h5 className="mb-1 list-group-item">{fileName}</h5>
+        <small>3 days ago</small>
+
+        <span className="ms-2 list-group-item">Not Started</span>
+        <span className="badge bg-primary rounded-pill list-group-item">
+          14
+        </span>
+      </div>
+    </li>
+  );
+};
+const Status = ({ files, className }) => {
+  return <></>;
+  return (
+    <ul className={"list-group " + className}>
+      {files.map((file, i) => {
+        return <StatusBar key={i} fileName={file?.name} />;
+      })}
+    </ul>
+  );
+};
 
 const Trial = () => {
   const remaining_credits_call = useFunction(server.get_reaminging_credits);
   const [api, setApi] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [files, setFiles] = useState([]);
   const [sourceFileName, setSourceFileName] = useState(null);
   const [sourceFileUrl, setSourceFileUrl] = useState(null);
   const [sourceFile, setSourceFile] = useState(null);
@@ -24,7 +56,7 @@ const Trial = () => {
   const [accuracy, setAccuracy] = useState(0.72);
   const [deleteOnly, setDeleteOnly] = useState(false);
   useEffect(() => {
-    remaining_credits_call.launch(api);
+    if (api) remaining_credits_call.launch(api);
   }, [api, translatedFileUrl]);
 
   const isImage = (file = null) => {
@@ -42,6 +74,7 @@ const Trial = () => {
       try {
         ret = await server.document_get_translation(id);
         if (ret?.status == "done") {
+          console.log(ret);
           setLoading(false);
           let blob = ret.result;
           let url = window.URL.createObjectURL(blob);
@@ -101,9 +134,14 @@ const Trial = () => {
         <div className="col-sm-3"></div>
         <div className="col-sm-6">
           <FileUploader
+            multiple={true}
+            types={FILE_FORMATS}
+            maxSize={FILE_MAX_SIZE}
             onError={(errMsg) => setError(errMsg)}
             onDrop={(files) => {
-              if (len(files) > 0 && files[0]) {
+              console.log(files);
+              setFiles((prevFiles) => prevFiles.concat(files));
+              if (files.length > 0 && files[0]) {
                 setSourceFileName(files[0].name);
                 setSourceFile(files[0]);
                 let url = window.URL.createObjectURL(files[0]);
@@ -143,10 +181,10 @@ const Trial = () => {
                 className="form-select form-select-sm"
                 onChange={(e) => setTranslationModel(e.target.value)}
               >
-                {["google", "deepl"].map((l) => {
+                {TRANSLATION_MODELS.map((model) => {
                   return (
-                    <option key={l} value={l}>
-                      {l.replace("google", "Google").replace("deepl", "DeepL")}
+                    <option key={model.serverName} value={model.serverName}>
+                      {model.browserName}
                     </option>
                   );
                 })}
@@ -162,10 +200,7 @@ const Trial = () => {
                 onChange={(e) => setTargetLanguage(e.target.value)}
               >
                 {js.data.map((l) => {
-                  if (
-                    (translationModel == "google" && l.google) ||
-                    (translationModel == "deepl" && l.deepl)
-                  ) {
+                  if (l[translationModel] || translationModel == "openai") {
                     return (
                       <option key={l.language} value={l.language}>
                         {l.language}
@@ -274,9 +309,10 @@ const Trial = () => {
                 ))}
             </div>
           )}
-          <SmartError error={error} />
+          <SmartError error={error} additionalClasses="mt-3" />
+          <Status files={files} className="mt-3" />
           {translatedFileUrl && (
-            <div className=" row g-3">
+            <div className="mt-2 row g-3">
               <div>
                 <a className="fw-bold" href={translatedFileUrl} download>
                   Download translated document

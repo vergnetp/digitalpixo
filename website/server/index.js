@@ -64,7 +64,7 @@ const buildURI = (baseUrl, params) => {
  * @param {bool} useJson Wether to stringify data and send it as json. Default to true.
  * @param {bool} useUri Wether to add the data in the url. Default to false.
  * @param {bool} useForm Wether to convert the data object to a formData (e.g. when there is a file). Default to false.
- * @returns a json object, or a text, or a blob (calling function needs to know what to expect)
+ * @returns a json object, or a text, or { status: "done", result: blob } (calling function needs to know what to expect)
  *
  * Exceptions:
  * 1. "Error 1: Network problems.": if the fetch itself failed (e.g. no internet, server down, api does not exist)

@@ -7,6 +7,7 @@ import d from "react-syntax-highlighter/dist/esm/styles/hljs/shades-of-purple"; 
 SyntaxHighlighter.registerLanguage("javascript", js);
 import languages from "../../../config/languages.json";
 import * as server from "../../server";
+import { FILE_FORMATS, FILE_MAX_SIZE } from "../../config/index,js";
 
 const DOMAIN = server.PROD_DOMAIN;
 
@@ -135,19 +136,28 @@ const document_id_example = "saa44-dfs5";
 const SupportedFormats = () => (
   <div className="my-3">
     <p>
-      Supported formats: Any picture (JPEG, PNG, etc.) and PDF, DOCX, TXT, XML,
-      HTML
+      Supported formats: {FILE_FORMATS.map((f) => f.toUpperCase()).join(", ")}
     </p>
-    Max size: 5MB
+    Max size: {FILE_MAX_SIZE} MB
   </div>
 );
 const ReturnedFormats = () => (
-  <div className="my-3">
-    Please note that pictures are always returned as PNG to avoid any loss in
-    quality, and PDFs are returned as DOCX files to allow for further editing.
-    <br />
-    You can easily convert them back to PDF using various tools.
-  </div>
+  <>
+    {FILE_FORMATS.includes("pdf") ? (
+      <div className="my-3">
+        Please note that pictures are always returned as PNG to avoid any loss
+        in quality, and PDFs are returned as DOCX files to allow for further
+        editing.
+        <br />
+        You can easily convert them back to PDF using various tools.
+      </div>
+    ) : (
+      <div className="my-3">
+        Please note that pictures are always returned as PNG to avoid any loss
+        in quality.
+      </div>
+    )}
+  </>
 );
 const Instructions = () => (
   <>

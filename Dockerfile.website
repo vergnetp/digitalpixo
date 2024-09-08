@@ -25,6 +25,7 @@ WORKDIR /code/trunk/website
 COPY --from=config /code/trunk/config /code/trunk/config
 COPY --from=deps /code/trunk/website/node_modules ./node_modules
 COPY --from=deps /code/trunk/website/package.json /code/trunk/website/package-lock.json ./
+COPY /website/config ./config
 COPY /website/app ./app
 COPY /website/lib ./lib
 COPY /website/public ./public

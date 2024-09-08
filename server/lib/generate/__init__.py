@@ -3,7 +3,7 @@ import lib.secrets as secrets
 from lib.log import log
 
 OpenAiKey = secrets.get_openAi_key()
-OpenAiModel = "gpt-3.5-turbo-16k"
+OpenAiModel = "gpt-4"
 
 def call_chatGpt(message, logLevel=2):
     log('*** Calling ChatGPT, asking: {0}'.format(message), logLevel)
