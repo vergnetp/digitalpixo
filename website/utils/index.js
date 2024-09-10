@@ -1,6 +1,7 @@
 export * from "./numbers";
 export * from "./form";
 export * from "./mounted";
+export * from "./dates";
 import { useEffect } from "react";
 
 /**

@@ -101,8 +101,8 @@ def cv_to_pil(img):
     Returns:
         PIL.Image.Image: The converted PIL image in RGB format.
     """
-    if not img.any():
-        return img
+    #if not img.any():
+        #return img
     img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     pimg = Image.fromarray(img_rgb)
     return pimg

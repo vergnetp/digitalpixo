@@ -1,6 +1,6 @@
 import helper from "../server";
 
-export const get_reaminging_credits = async (api_key) => {
+export const get_remaining_credits = async (api_key) => {
   let data = { api_key: api_key };
   const res = helper(
     "api/get_remaining_credits",

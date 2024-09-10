@@ -14,56 +14,32 @@ import {
   FILE_MAX_SIZE,
 } from "../../config/index,js";
 
-const StatusBar = ({ fileName }) => {
-  return (
-    <li className="list-group-item list-group-horizontal">
-      <div className="d-flex w-100 justify-content-between">
-        <h5 className="mb-1 list-group-item">{fileName}</h5>
-        <small>3 days ago</small>
-
-        <span className="ms-2 list-group-item">Not Started</span>
-        <span className="badge bg-primary rounded-pill list-group-item">
-          14
-        </span>
-      </div>
-    </li>
-  );
-};
-const Status = ({ files, className }) => {
-  return <></>;
-  return (
-    <ul className={"list-group " + className}>
-      {files.map((file, i) => {
-        return <StatusBar key={i} fileName={file?.name} />;
-      })}
-    </ul>
-  );
-};
-
-const Trial = () => {
-  const remaining_credits_call = useFunction(server.get_reaminging_credits);
-  const [api, setApi] = useState(null);
+const StatusBar = ({
+  id,
+  apiKey,
+  file,
+  targetLanguage,
+  translationModel,
+  deleteOnly,
+  sendEmail,
+  emailAddress,
+  onSelect = (id, url) => {},
+  onTranslated = (id, url) => {},
+  translationRequested,
+  onDownload,
+}) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [files, setFiles] = useState([]);
-  const [sourceFileName, setSourceFileName] = useState(null);
-  const [sourceFileUrl, setSourceFileUrl] = useState(null);
-  const [sourceFile, setSourceFile] = useState(null);
+  const [requestedTime, setRequestedTime] = useState(null);
   const [translatedFileUrl, setTranslatedFileUrl] = useState(null);
-  const [sourceLanguage, setSourceLanguage] = useState("English");
-  const [targetLanguage, setTargetLanguage] = useState("English");
-  const [translationModel, setTranslationModel] = useState("google");
-  const [accuracy, setAccuracy] = useState(0.72);
-  const [deleteOnly, setDeleteOnly] = useState(false);
-  useEffect(() => {
-    if (api) remaining_credits_call.launch(api);
-  }, [api, translatedFileUrl]);
 
-  const isImage = (file = null) => {
-    return ((file || sourceFile)?.type || "").includes("image/");
+  const handleClick = (e) => {
+    onSelect(id, translatedFileUrl);
   };
 
-  const poll = async (id, counter = 0) => {
+  const handleDownload = () => {};
+
+  const poll = async (document_id, counter = 0) => {
     const time_out = 5; // in minutes
     const max_attempts = (time_out * 60 * 1000) / POLL_LATENCY;
     if (counter > max_attempts) {
@@ -72,15 +48,15 @@ const Trial = () => {
     } else {
       let ret = null;
       try {
-        ret = await server.document_get_translation(id);
+        ret = await server.document_get_translation(document_id);
         if (ret?.status == "done") {
-          console.log(ret);
           setLoading(false);
           let blob = ret.result;
           let url = window.URL.createObjectURL(blob);
           setTranslatedFileUrl(url);
+          onTranslated(id, url);
         } else {
-          setTimeout(poll, POLL_LATENCY, id, counter + 1);
+          setTimeout(poll, POLL_LATENCY, document_id, counter + 1);
         }
       } catch (e) {
         console.log("Error in get_translation", e);
@@ -89,16 +65,18 @@ const Trial = () => {
       }
     }
   };
+
   const translate = async () => {
     try {
       setLoading(true);
       setError(null);
       setTranslatedFileUrl(null);
+      setRequestedTime(utils.get_now());
       let res = null;
       res = await server.document_request_translation(
-        api,
-        sourceFile,
-        sourceLanguage,
+        apiKey,
+        file,
+        null,
         targetLanguage,
         translationModel,
         deleteOnly
@@ -108,23 +86,183 @@ const Trial = () => {
     } catch (e) {
       console.log("Error", e);
       setLoading(false);
-      setError(JSON.stringify(e));
+      setError(e);
     }
   };
+
+  useEffect(() => {
+    if (translationRequested) translate();
+  }, [translationRequested]);
+
+  const progressStatus = () => {
+    if (error) return "bg-danger";
+    if (loading) return "bg-primary";
+    return "bg-success";
+  };
+  const progressPercent = () => {
+    if (loading) {
+      return 50;
+    } else {
+      return 100;
+    }
+  };
+  return (
+    <div
+      className="row bg-light mt-2 p-2 d-flex align-items-center"
+      onClick={handleClick}
+    >
+      <div className="col-sm-12 col-md-auto d-flex align-items-center">
+        <img
+          height="66px"
+          width="66px"
+          src={window?.URL.createObjectURL(file)}
+          alt="Original image"
+          className="me-2"
+        />
+        <div
+          className="d-flex align-items-center"
+          style={{ width: "150px", height: "100%" }}
+        >
+          <div>File: {file.name}</div>
+        </div>
+      </div>
+
+      <div
+        className="col-sm-12 d-flex align-items-center"
+        style={{ height: "66px", width: "120px" }}
+      >
+        {requestedTime ? (
+          <div id="prout" className="progress" style={{ width: "100%" }}>
+            <div
+              className={`progress-bar progress-bar-striped ${progressStatus()}`}
+              role="progressbar"
+              style={{ width: `${progressPercent()}%` }}
+              aria-valuenow={`${progressPercent()}`}
+              aria-valuemin="0"
+              aria-valuemax="100"
+            ></div>
+          </div>
+        ) : translatedFileUrl ? (
+          <a className="fw-bold" href={translatedFileUrl} download>
+            Download
+          </a>
+        ) : (
+          <SmartButton
+            text="Translate"
+            onClick={(e) => translate()}
+            className="m-0"
+          />
+        )}
+      </div>
+
+      <div className="col-12 col-md d-flex align-items-cente">
+        <div>Requested: {requestedTime}</div>
+      </div>
+
+      {error && (
+        <div className="col-12 col-md">error: {JSON.stringify(error)}</div>
+      )}
+
+      <div className="col-12 col-md d-flex align-items-cente">
+        <div>
+          <input
+            type="checkbox"
+            className="form-check-input"
+            id="exampleCheck1"
+          />
+          <label className="form-check-label ms-2" htmlFor="exampleCheck1">
+            Email
+          </label>
+        </div>
+      </div>
+    </div>
+  );
+};
+const Status = ({
+  className,
+  apiKey,
+  files,
+  targetLanguage,
+  translationModel,
+  deleteOnly,
+  translationRequested,
+  onTranslated,
+  onSelect,
+}) => {
+  return (
+    <ul className={"list-group " + className}>
+      {files.map((file, i) => {
+        return (
+          <StatusBar
+            key={i}
+            id={i}
+            file={file}
+            apiKey={apiKey}
+            targetLanguage={targetLanguage}
+            translationModel={translationModel}
+            deleteOnly={deleteOnly}
+            translationRequested={translationRequested}
+            onTranslated={onTranslated}
+            onSelect={onSelect}
+          />
+        );
+      })}
+    </ul>
+  );
+};
+
+const Trial = () => {
+  const remaining_credits_call = useFunction(server.get_remaining_credits);
+  const [apiKey, setApiKey] = useState("ADMIN_TOKEN_REDACTED"); //todo put back to null
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [files, setFiles] = useState([]);
+  const [selectedId, setSelectedId] = useState(0); // Holds the index, not the file
+  const [sourceFileUrl, setSourceFileUrl] = useState(null);
+  const [translatedFileUrl, setTranslatedFileUrl] = useState(null);
+  const [targetLanguage, setTargetLanguage] = useState("English");
+  const [translationModel, setTranslationModel] = useState("google");
+  const [deleteOnly, setDeleteOnly] = useState(false);
+  const [translationRequested, setTranslationRequested] = useState(false);
+
+  useEffect(() => {
+    if (apiKey) remaining_credits_call.launch(apiKey);
+  }, [apiKey]); // Only depend on `api`
+
+  const isImage = (file = null) => {
+    return ((file || files[selectedId])?.type || "").includes("image/");
+  };
+
   useEffect(() => {
     setTranslatedFileUrl(null);
     setError(null);
     setLoading(false);
-  }, [sourceFileName, targetLanguage, translationModel, sourceLanguage, api]);
+  }, [targetLanguage, translationModel, apiKey]);
+
   useEffect(() => {
     const queryParameters = new URLSearchParams(window.location.search);
     const key = queryParameters.get("key");
-    setApi(key);
+    if (key) setApiKey(key);
   }, []);
+
+  useEffect(() => {
+    if (files[selectedId]) {
+      let url = window.URL.createObjectURL(files[selectedId]);
+      setSourceFileUrl(url);
+    }
+  }, [selectedId, files]);
+
+  const handleDrop = (newFiles) => {
+    setFiles((prevFiles) => [...prevFiles, ...newFiles]);
+    if (newFiles.length > 0) {
+      setSelectedId(files.length);
+    }
+  };
+
   return (
     <>
       <section className="pb-0" />
-      <section className="section pb-0 ">
+      <section className="section pb-0">
         <div className="container section-title pb-0 mb-0" data-aos="fade-up">
           <h2>Demo</h2>
         </div>
@@ -133,44 +271,31 @@ const Trial = () => {
       <div className="mt-0 mb-3 row g-3 p-3 small">
         <div className="col-sm-3"></div>
         <div className="col-sm-6">
+          {/* Files uploader */}
           <FileUploader
             multiple={true}
             types={FILE_FORMATS}
             maxSize={FILE_MAX_SIZE}
-            onError={(errMsg) => setError(errMsg)}
-            onDrop={(files) => {
-              console.log(files);
-              setFiles((prevFiles) => prevFiles.concat(files));
-              if (files.length > 0 && files[0]) {
-                setSourceFileName(files[0].name);
-                setSourceFile(files[0]);
-                let url = window.URL.createObjectURL(files[0]);
-                setSourceFileUrl(url);
-              }
-            }}
+            onError={setError}
+            onDrop={handleDrop}
           />
-          {sourceFileName && (
-            <p className="fst-italic">File: {sourceFileName}</p>
-          )}
-          {isImage() && (
-            <div>
-              <div className="my-0 row g-3">
-                <div className="mx-2 form-check">
-                  <input
-                    type="checkbox"
-                    className="form-check-input"
-                    checked={deleteOnly}
-                    onChange={(e) => {
-                      setDeleteOnly(!deleteOnly);
-                    }}
-                  />
-                  <label className="form-check-label" htmlFor="exampleCheck1">
-                    Delete Text Only
-                  </label>
-                </div>
+          {/* Delete only */}
+          <div>
+            <div className="my-0 row g-3">
+              <div className="mx-2 form-check">
+                <input
+                  type="checkbox"
+                  className="form-check-input"
+                  checked={deleteOnly}
+                  onChange={() => setDeleteOnly(!deleteOnly)}
+                />
+                <label className="form-check-label" htmlFor="exampleCheck1">
+                  Delete Text Only
+                </label>
               </div>
             </div>
-          )}
+          </div>
+          {/* Translation model */}
           <div className="my-0 row g-3">
             <label className="col-sm-3 col-form-label">
               Translation model:
@@ -181,16 +306,15 @@ const Trial = () => {
                 className="form-select form-select-sm"
                 onChange={(e) => setTranslationModel(e.target.value)}
               >
-                {TRANSLATION_MODELS.map((model) => {
-                  return (
-                    <option key={model.serverName} value={model.serverName}>
-                      {model.browserName}
-                    </option>
-                  );
-                })}
-              </select>{" "}
+                {TRANSLATION_MODELS.map((model) => (
+                  <option key={model.serverName} value={model.serverName}>
+                    {model.browserName}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
+          {/* Target Language */}
           <div className="my-0 row g-3">
             <label className="col-sm-3 col-form-label">Target Language:</label>
             <div className="col-sm-3">
@@ -199,62 +323,27 @@ const Trial = () => {
                 className="form-select form-select-sm"
                 onChange={(e) => setTargetLanguage(e.target.value)}
               >
-                {js.data.map((l) => {
-                  if (l[translationModel] || translationModel == "openai") {
-                    return (
+                {js.data.map(
+                  (l) =>
+                    (l[translationModel] || translationModel === "openai") && (
                       <option key={l.language} value={l.language}>
                         {l.language}
                       </option>
-                    );
-                  }
-                })}
-              </select>{" "}
+                    )
+                )}
+              </select>
             </div>
           </div>
-          {false && (
-            <div className="my-0 row g-3">
-              <label className="col-sm-3 col-form-label">
-                Source Language:
-              </label>
-              <div className="col-sm-3">
-                <select
-                  value={sourceLanguage}
-                  className="form-select form-select-sm"
-                  onChange={(e) => setSourceLanguage(e.target.value)}
-                >
-                  {js.data.map((l) => (
-                    <option key={l.language} value={l.language}>
-                      {l.language}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <label className="col-sm-3 col-form-label">
-                Accuracy ({utils.formatAmount(accuracy * 100, 0)}%):
-              </label>
-              <div className="col-sm-3">
-                <input
-                  type="range"
-                  className="form-range"
-                  min="0"
-                  max="1"
-                  step="0.01"
-                  defaultValue={accuracy}
-                  onChange={(e) => setAccuracy(e.target.value)}
-                />
-              </div>
-            </div>
-          )}
+          {/* Api Key + Translate button */}
           <div className="my-0 row g-3">
             <div className="col-sm-3">
-              <label className="col-form-label ">Your Api Key: </label>
+              <label className="col-form-label">Your API Key:</label>
             </div>
-            <div className="col-sm-5 ">
+            <div className="col-sm-5">
               <input
                 type="text"
-                defaultValue={api}
-                onBlur={(e) => setApi(e.target.value)}
+                value={apiKey || ""}
+                onChange={(e) => setApiKey(e.target.value)}
                 className="form-control form-control-sm"
                 placeholder="..."
               />
@@ -264,12 +353,12 @@ const Trial = () => {
                 text="Translate"
                 loading={loading}
                 disabled={loading}
-                onClick={translate}
+                onClick={() => setTranslationRequested(true)}
               >
                 {remaining_credits_call.data ? (
                   <span
                     className={
-                      "position-absolute top-0 start-100 translate-middle  badge rounded-pill bg-" +
+                      "position-absolute top-0 start-100 translate-middle badge rounded-pill bg-" +
                       (remaining_credits_call.data.remaining_credits > 0
                         ? "success"
                         : "danger")
@@ -286,43 +375,49 @@ const Trial = () => {
               </SmartButton>
             </div>
           </div>
+          {/* Handle credit display */}
           {remaining_credits_call.data && (
             <div className="mt-0 row g-3 fst-italic">
-              {(remaining_credits_call.data.remaining_credits > 1 && (
+              {remaining_credits_call.data.remaining_credits > 1 ? (
                 <div>
                   With this key, you can access{" "}
                   {remaining_credits_call.data.remaining_credits} more
-                  translations before it expires
+                  translations before it expires.
                 </div>
-              )) ||
-                (remaining_credits_call.data.remaining_credits == 1 && (
-                  <div>
-                    With this key, you can access{" "}
-                    {remaining_credits_call.data.remaining_credits} more
-                    translation before it expires
-                  </div>
-                )) ||
-                (remaining_credits_call.data.remaining_credits == 0 && (
-                  <div>
-                    This key has been fully used. Please order another one.
-                  </div>
-                ))}
+              ) : remaining_credits_call.data.remaining_credits === 1 ? (
+                <div>
+                  With this key, you can access 1 more translation before it
+                  expires.
+                </div>
+              ) : (
+                <div>
+                  This key has been fully used. Please order another one.
+                </div>
+              )}
             </div>
           )}
           <SmartError error={error} additionalClasses="mt-3" />
-          <Status files={files} className="mt-3" />
-          {translatedFileUrl && (
-            <div className="mt-2 row g-3">
-              <div>
-                <a className="fw-bold" href={translatedFileUrl} download>
-                  Download translated document
-                </a>
-              </div>
-            </div>
-          )}
+          <Status
+            apiKey={apiKey}
+            files={files}
+            targetLanguage={targetLanguage}
+            translationModel={translationModel}
+            deleteOnly={deleteOnly}
+            translationRequested={translationRequested}
+            onSelect={(id, url) => {
+              setSelectedId(id);
+              setTranslatedFileUrl(url);
+            }}
+            onTranslated={(id, url) => {
+              console.log(selectedId, id, url);
+              if (selectedId == id) setTranslatedFileUrl(url);
+            }}
+          />
+
+          {/* Display images */}
           {isImage() && (
             <div className="my-2 row g-3">
-              <div className="col-sm-6 ">
+              <div className="col-sm-6">
                 <img
                   alt="Original image"
                   className="me-0 img-responsive"
@@ -330,7 +425,7 @@ const Trial = () => {
                   style={{ width: "100%", height: "100%" }}
                 />
               </div>
-              <div className="col-sm-6 ">
+              <div className="col-sm-6">
                 {translatedFileUrl && (
                   <img
                     alt="Translated image"
@@ -340,8 +435,6 @@ const Trial = () => {
                   />
                 )}
               </div>
-
-              {/* {data&&<div className="alert alert-success mt-3">Remaining uses: {data.remaining_uses}</div>} */}
             </div>
           )}
         </div>

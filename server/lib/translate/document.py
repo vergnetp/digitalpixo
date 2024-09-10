@@ -287,6 +287,7 @@ def translate_image(image_file_path: str, output_file_path: str, target_language
             box = segment[1]
             img_deleted = im.remove_text_from_box(img_deleted, box)
         pil_img = im.cv_to_pil(img_deleted)
+        print('#####')
         if not delete_only:
             for i, segment in enumerate(lines):
                 box = segment[1]
@@ -296,6 +297,7 @@ def translate_image(image_file_path: str, output_file_path: str, target_language
                     pil_img = im.add_text_in_box(pil_img, translated_text, box, color)
     else:
         pil_img = im.cv_to_pil(img)
+        print('[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]')
     im.save_pil(pil_img, output_file_path)
 
 def translate_document(input_file_path: str, output_file_path: str='', target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
