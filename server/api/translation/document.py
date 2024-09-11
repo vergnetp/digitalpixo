@@ -28,7 +28,8 @@ async def file_size_limit(file: UploadFile = File(...)) -> UploadFile:
 
 def check_api_key_and_return_doc_id(api_key:str):
     """
-    Check if the api key exist and if it still has some credit (raise )
+    Check if the api key exist and if it still has some credit (raise error otherwise)
+    Consume one credit.
     Returns a random doc id.
     
     Args:

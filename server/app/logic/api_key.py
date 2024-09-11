@@ -10,7 +10,7 @@ from lib.errors import Error, ApiKeyError
 from app.logic.errors import log_error
 
 
-def _get_key_info(api_key: str, store: any=None, decrement: bool=True):
+def _get_key_info(api_key: str, store: any=None, decrement: bool=True, increment: bool=False):
     try:
         if store is None:
             store = config.get_store()
@@ -21,20 +21,21 @@ def _get_key_info(api_key: str, store: any=None, decrement: bool=True):
         raise err  
     if order is None:
         raise ApiKeyError(f'This api key does not exist: {api_key}',"A key needs to be purchased")
-    try:
-        rem = int(order.get('remaining_uses', 0))
-        if not decrement:
-            return rem
-        if rem > 0:
-            order['remaining_uses'] = rem - 1
-            store.save_order(order)
+    rem = int(order.get('remaining_uses', 0))
+    if rem == 0 and decrement:
+        raise ApiKeyError('This Key has been fully used: {0}'.format(api_key),"A new key needs to be purchased.")
+    try:        
+        if decrement:
+            rem = max(0, rem - 1)
+        if increment:
+            rem = rem + 1 
+        order['remaining_uses'] = rem
+        store.save_order(order)          
     except Exception as e:
         err = Error(e)
         log_error(err)
         raise err      
-    if rem == 0:
-        raise ApiKeyError('This Key has been fully used: {0}'.format(api_key),"A new key needs to be purchased.")
-    return rem - 1
+    return rem
 
 def get_remaining_credits(api_key: str, store: any=None):
     """

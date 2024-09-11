@@ -171,7 +171,7 @@ const StatusBar = ({
             id="exampleCheck1"
           />
           <label className="form-check-label ms-2" htmlFor="exampleCheck1">
-            Email
+            Email to {emailAddress}
           </label>
         </div>
       </div>
