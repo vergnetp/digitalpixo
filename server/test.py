@@ -4,6 +4,7 @@ import cv2
 import base64, re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import lib.generate
 import lib.translate
 import lib.utils as utils
 
@@ -33,7 +34,42 @@ import lib.translate as trans
 
 import lib.stripe as stripe
 
+import requests
+import lib.secrets
+def test():
+    try:
+        lib.generate.call_chatGpt("Part of 'This is an important letter. My address is 20 Aldren Road London.', translate the following in French: 'My address is 20 Aldren Road London'")
+        print('2')
+        openAiUrl = "https://api.openai.com/v1/chat/completions"
+        res = requests.post(openAiUrl, 
+        json=
+        {
+        "model": "gpt-3.5-turbo",
+        "messages": [
+        {
+            "role": "system",
+            "content": "Part of 'This is an important letter. My address is 20 Aldren Road London.', translate the following in French: 'My address is 20 Aldren Road London'"
+        }      
+        ]
+        },
+        headers = 
+        {
+            "Content-Type": "application/json", 
+            "Authorization" : "Bearer {0}".format(lib.secrets.get_openAi_key())
+        })
+        if res.status_code == 200:
+            json = res.json()
+            print(json)
+        else:        
+            print(res.text)
+    except Exception as e:
+        print('Error:')
+        print(e)
 
+test()
+
+
+print('DONE')
 
 def test_ppt():
     target_dir = 'C:\\Users\\Phil\\Downloads'

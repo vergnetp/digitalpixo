@@ -63,7 +63,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google', 
         import lib.generate as openai
         prompt = f"Translate the following in {target_language}: '{text}'"    
         if context:
-            prompt = f"Part of {context}, translate the following in {target_language}: '{text}'"
+            prompt = f"Part of {context}, translate the following in {target_language}, keeping the | separator and returning the result directly: '{text}'"
         res = openai.call_chatGpt(prompt, logLevel)
         return res
 
@@ -134,10 +134,13 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
         except Exception as e:
             print(f"Error translating '{original}': {e}")
             return original  # Fallback to original text if translation fails
-
+    newWay = ['###'.join(sentences)]
     with multiprocessing.pool.ThreadPool(nb_threads) as pool:
-        res = pool.map(_translate, sentences)
-    
+        res = pool.map(_translate, newWay)
+        
     logger.log(f'Finished translating the {len(sentences)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
-
-    return res
+    newRes=res[0].split('###')
+    print(newRes)
+    print(sentences)
+    print(f'There are {len(sentences)} original sentences and {len(newRes)} translated ones.')
+    return newRes

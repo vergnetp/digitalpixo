@@ -166,6 +166,7 @@ def translate_docx(docx_file_path: str, output_file_path: str, target_language: 
     if 'Chinese' in target_language:
         sep = ''
     context = sep.join(cache)
+    #translation_model='openai' #todo delete
     res = translation.translate_sentences(cache, target_language, translation_model, delete_only, context)
     docx_replace_segments(doc, res, delete_only)
     doc.save(output_file_path)

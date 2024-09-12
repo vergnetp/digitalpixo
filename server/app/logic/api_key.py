@@ -62,7 +62,19 @@ def use_key(api_key: str, store: any=None):
         ApiKeyError: the key does not exist or no credit allocated for the api key anymore
     """    
     return _get_key_info(api_key, store, decrement=True)
-    
+
+def refund_credit(api_key: str, store: any=None):
+    """
+    Increment the number of times the key can still be used and returns the remaing limit.
+
+    Args:
+        api_key (str): the api key
+
+    Raises:
+        Error: Any connection or internal error   
+        ApiKeyError: the key does not exist or no credit allocated for the api key anymore
+    """    
+    return _get_key_info(api_key, store, decrement=False, increment=True)
     
 def process_order(order, store):
     """
