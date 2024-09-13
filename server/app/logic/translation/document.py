@@ -96,7 +96,8 @@ def translate_document(
     target_language: str = 'English', 
     translation_model: str = 'deepl', 
     document_model: str = 'digitalpixo',
-    delete_only: bool=False
+    delete_only: bool=False,
+    email: str=None
 ) -> str:
     """
     Translates a document file to the specified target language using the specified translation model.
@@ -113,6 +114,7 @@ def translate_document(
         translation_model (str, optional): The translation model to use ('deepl', 'google', etc.). Defaults to 'deepl'.
         document_model (str, optional): The document processing model to use ('digitalpixo', 'deepl', 'google'). Defaults to 'digitalpixo'.
         delete_only (bool): Wether to delete the text only. Defaults to False.
+        email (str): A csv list of email addresses to send the translated document to. Defaults to None.
 
     Returns:
         str: The path to the translated document.
@@ -147,6 +149,32 @@ def translate_document(
         if not os.path.exists(output_path):
             raise FileNotFoundError(f'{output_path} not found')
         
+        def _sendEmail(email, original_filename, file_path):
+            import lib.email as emailer     
+            import app.config as config                  
+            subject = f'DigitalPixo - Your translation of {original_filename}'
+            text = """Please find attached the translation of {original_filename}.\n\n
+            Warm regards,\n\n
+            The DigitalPixo Team\n"""
+            html = None
+            try:
+                with open(utils.build_path(utils.get_levels_up(__file__, 3), 'config', 'translation.html')) as f:
+                    html = f.read()
+                    html = html.replace('[filename]', original_filename).replace('[domain]', config.get_website_domain())
+            except:
+                pass
+            try:
+                emailer.send_email(subject, text=text, html=html, recipients=email.split(','))
+            except Exception as e:
+                try:
+                    logger.logError(Error(e, f'Could not send the email with the translation to the customer. Original {original_filename}'))
+                except:
+                    pass
+
+        if not email is None:
+            thread = threading.Thread(target=_sendEmail, args=[email, filename, output_path])
+            thread.start()
+
         return output_path
     
     except Exception as e:
