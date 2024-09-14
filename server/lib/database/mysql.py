@@ -1,7 +1,7 @@
 import time, os, json
 import mysql.connector
 from lib.errors import Error 
-from lib.log import debug, logError
+from lib.log import debug, logError, log
 import lib.utils.path as path
 import lib.database.config as config
 import lib.database.interface as interface
@@ -14,6 +14,7 @@ class MySqlDataBase(interface.Database):
         try:       
             super().__init__(config, env)           
             debug('Initializing db: {0}'.format(config))
+            self.placeholder = '%s'
             self.env = env
             self.alias = config['alias']   
             try:
@@ -36,7 +37,7 @@ class MySqlDataBase(interface.Database):
                 raise Exception('No password specified for the MySql {0} database, neither in the config nor as APP_MYSQL_PWD_{1} or APP_MYSQL_PWD env variables'.format(self.alias, env))
             try:
                 if connection_pool is None:
-                    debug('Creating a MySQL connection pool')
+                    log('Creating a MySQL connection pool')
                     connection_pool = mysql.connector.pooling.MySQLConnectionPool(
                     pool_name="mypool",
                     pool_size=5,  # Number of connections in the pool
@@ -55,8 +56,7 @@ class MySqlDataBase(interface.Database):
             raise TrackError(e)  
 
     def __del__(self):
-        try:
-            debug('destructing database {0}'.format(self.alias))
+        try:            
             self.close()
         except:
             pass

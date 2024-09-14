@@ -1,4 +1,6 @@
+import threading, json
 import lib.database.factory as factory
+import lib.log as logger
 from lib.errors import Error, TrackError
 
 class Store():
@@ -37,7 +39,107 @@ class Store():
         except Exception as e:
             raise TrackError(e)
 
-    #def safe_save(self, entity_name: str, entity, background: bool=True)
+    def save_entity(self, entity_name: str, entity, background: bool = True):
+        """
+        Save an entity to the database.
+
+        Args:
+            entity_name (str): The name of the entity type (e.g., 'users', 'products').
+            entity (dict): The entity data to be saved.
+            background (bool, optional): Whether to save the entity in a background thread. Defaults to True.
+
+        Raises:
+            TrackError: If saving fails and `background` is set to False.
+        """
+        if not background:
+            try:
+                self.__db.save_entity(entity_name, entity)
+            except Exception as e:
+                raise TrackError(e)
+        else:
+            def background_save(entity_name, entity):
+                try:
+                    self.__db.save_entity(entity_name, entity)
+                except Exception as e:
+                    logger.logError(Error(e, f"Could not save an entity to {entity_name}. Id: {entity.get('id', None)}"))
+
+            # Execute the save operation in a background thread
+            thread = threading.Thread(target=background_save, args=(entity_name, entity))
+            thread.start()
+
+    def get_entity(self, entity_name: str, entity_id: str, cast: bool = False, exception_safe: bool = True):
+        """
+        Retrieve an entity from the database by its ID.
+
+        Args:
+            entity_name (str): The name of the entity type.
+            entity_id (str): The unique identifier of the entity.
+            cast (bool, optional): Whether to cast the result into a specific format. Defaults to False.
+            exception_safe (bool, optional): Whether to catch exceptions and return None if errors occur. Defaults to True.
+
+        Returns:
+            dict or None: The entity data or None if not found or an error occurs (if `exception_safe` is True).
+
+        Raises:
+            TrackError: If retrieving the entity fails and `exception_safe` is set to False.
+        """
+        try:
+            return self.__db.get_entity(entity_name, entity_id, cast)
+        except Exception as e:
+            error = Error(e, f"Could not get entity {entity_id} from {entity_name}")
+            if exception_safe:
+                logger.logError(error)
+                return None
+            else:
+                raise TrackError(error)
+
+    def get_entity_by(self, entity_name: str, pattern, cast: bool = False, exception_safe: bool = True):
+        """
+        Retrieve an entity from the database by a matching pattern.
+
+        Args:
+            entity_name (str): The name of the entity type.
+            pattern (dict or object): The pattern used for matching entity records.
+            cast (bool, optional): Whether to cast the result into a specific format. Defaults to False.
+            exception_safe (bool, optional): Whether to catch exceptions and return None if errors occur. Defaults to True.
+
+        Returns:
+            dict or None: The matched entity data or None if not found or an error occurs (if `exception_safe` is True).
+
+        Raises:
+            TrackError: If retrieving the entity fails and `exception_safe` is set to False.
+        """
+        try:
+            # Ensure pattern is a dictionary
+            if not isinstance(pattern, dict):
+                pattern = pattern.__dict__
+
+            keys = list(pattern.keys())
+            where_clauses = []
+            values = []
+
+            for key in keys:
+                where_clauses.append(f"{key}={self.placeholder()}")
+                values.append(pattern[key])
+
+            where_clause = " and ".join(where_clauses)
+            query = f"SELECT id FROM {entity_name} WHERE {where_clause}"
+            ret = self.__db.execute_sql(query, tuple(values))
+
+            if ret:
+                entity_id = ret[0][0]
+                return self.get_entity(entity_name, entity_id, cast, exception_safe)
+            else:
+                raise Exception('No id found matching the pattern')
+        except Exception as e:
+            error = Error(e, f"Could not get entity by {json.dumps(pattern)} from {entity_name}")
+            if exception_safe:
+                logger.logError(error)
+                return None
+            else:
+                raise TrackError(e)
+
+
     def save_product(self, product): 
         try:
             self.__db.save_entity('products', product)

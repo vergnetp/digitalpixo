@@ -38,6 +38,12 @@ class Database:
     def type(self):
         return self.__type
 
+    def placeholder(self):
+        '''
+        Returns the sql placeholder for the given database (e.g. '?' for sqlite)
+        '''
+        pass
+
     def begin_transaction(self):
         """
           Begin the transaction 
@@ -101,7 +107,7 @@ class Database:
         The values are serialized (using str), worth bearing in mind in case of list or nested objects.
         The true type of each value is saved inb the db.
         '''
-        pl = '?' if self.type() == 'sqlite' else '%s'
+        pl = self.placeholder()
         try:
             self.begin_transaction()
             try:

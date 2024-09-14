@@ -50,7 +50,7 @@ def logError(msg, level=0):
     A timestamp is added to the messsage, which is indented based on level.  
 
     Args:
-        msg (any): The message (casted to a string)
+        msg (any): The message (will be casted to a string)
         level (int, optional): How many indents to add. Defaults to 0.       
     """
     return log('\n' + str(msg), level, isError=True)

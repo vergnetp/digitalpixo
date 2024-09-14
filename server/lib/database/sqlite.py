@@ -12,6 +12,7 @@ class SqliteDataBase(interface.Database):
         try:       
             super().__init__(config, env)           
             debug('Initializing db: {0}'.format(config))
+            self.placeholder = '?'
             self.env = env
             self.alias = config['alias']
             try:
