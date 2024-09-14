@@ -120,7 +120,7 @@ def translate_document(
 
 @router.post('/document/request_translation', tags=['document'])
 def request_document_translation(
-    file: UploadFile = Depends(file_size_limit), 
+    file: UploadFile = Depends(file_size_limit),
     api_key: str = Form(...), 
     target_language: str = Form(...), 
     translation_model: str = Form(...),

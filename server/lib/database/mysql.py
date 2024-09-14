@@ -7,13 +7,15 @@ import lib.database.config as config
 import lib.database.interface as interface
 from lib.errors import Error, TrackError
 
+connection_pool = None
+
 class MySqlDataBase(interface.Database):
     def __init__(self, config: config.MySqlDataBaseConfig, env='prod'): 
         try:       
             super().__init__(config, env)           
             debug('Initializing db: {0}'.format(config))
             self.env = env
-            self.alias = config['alias']
+            self.alias = config['alias']   
             try:
                 config_args = config['config'][str(env)]
             except:
@@ -33,7 +35,18 @@ class MySqlDataBase(interface.Database):
             if self.password is None:
                 raise Exception('No password specified for the MySql {0} database, neither in the config nor as APP_MYSQL_PWD_{1} or APP_MYSQL_PWD env variables'.format(self.alias, env))
             try:
-              self.__connection = mysql.connector.connect(host=self.host, port=self.port, database=self.database, user=self.username, password=self.password)
+                if connection_pool is None:
+                    debug('Creating a MySQL connection pool')
+                    connection_pool = mysql.connector.pooling.MySQLConnectionPool(
+                    pool_name="mypool",
+                    pool_size=5,  # Number of connections in the pool
+                    pool_reset_session=True,
+                    host=self.host,
+                    database=self.database,
+                    user=self.username,
+                    password=self.password
+                )         
+                self.__connection = connection_pool.get_connection()
             except Exception as e:
               raise Exception('Could not connect to {0}: {1}'.format(self.alias, str(e)))
             self.__connection.autocommit = False

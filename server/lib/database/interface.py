@@ -5,6 +5,7 @@ import time
 import lib.log as logger
 from dataclasses import dataclass
 from lib.errors import Error, TrackError
+import lib.utils as utils
 
 @dataclass
 class Entity:
@@ -92,6 +93,14 @@ class Database:
         return []
     
     def save_entity(self, entity_name:str, entity: Entity):
+        '''
+        Insert or replace an entity. It only needs to have an 'id' field.
+        NB. It will add a 'created' and an 'updated' fields, whcih are serialized timestamps ('updated' is updated every time the entity is modified)
+        For example, saving {'id':'5f5f-fef5', 'newField':'whatever'} will add the newField to any existing '5f5f-fef5' entity (or replace the value).
+        The entity can be a python object or a dictionary.
+        The values are serialized (using str), worth bearing in mind in case of list or nested objects.
+        The true type of each value is saved inb the db.
+        '''
         pl = '?' if self.type() == 'sqlite' else '%s'
         try:
             self.begin_transaction()
@@ -128,6 +137,9 @@ class Database:
                         self.execute_sql("insert into {0}_meta values ({1},{1})".format(entity_name, pl),(key, typ))
                         if not key == 'id':
                             self.execute_sql("ALTER TABLE {0} ADD {1} TEXT".format(entity_name, key))
+                    else:
+                        if dico[key] is not None and ret[0] == "<class 'NoneType'>":
+                            self.execute_sql("replace into {0}_meta values ({1},{1})".format(entity_name, pl),(key, typ))
                     values.append(str(dico[key]))
                     place_holders.append(pl) 
                 if len(place_holders) != len(values):
@@ -144,7 +156,7 @@ class Database:
         except Exception as e:
             raise TrackError(e)
 
-    def db_values_to_entity(self, values:list[str], entity_name:str, keys=None, types=None):
+    def db_values_to_entity(self, values:list[str], entity_name:str, keys=None, types=None, cast=False):
         try:
             if keys is None:
                 keys = self.execute_sql("select name from {0}_meta".format(entity_name),())
@@ -155,32 +167,55 @@ class Database:
             for i in range(len(values)):
                 key = keys[i][0]
                 value = values[i]
-                typ = types[i][0]
-                dico[key]=value #todo cast to typ
+                target_type = types[i][0]
+                dico[key]=value
+                if cast:
+                    dico[key] = utils.safe_deserialize(value, target_type)
             return dico
         except Exception as e:
             raise TrackError(e)
 
-    def get_entity(self, entity_name:str, id: str):
-        if id is None:
-            raise Error(None, 'Cannot get entity {0} as id is None'.format(entity_name))
+    def get_entity(self, entity_name:str, id: str, cast: bool=False):
+        '''
+        Returns the entity based on its id.
+        If it exist, it will return it as a python dictionary, with at least 3 fields ('id', 'created' and 'updated', with the latest 2 being timestamps).
+        If cast is True, the values will be casted to their original types (or remain serialized if the cast fails).
+        Otherwise, every field will remain serialized and the client code need to know how to handle it.
+        This is the default as it is more efficient and often the client only pass it through to a webservice, which use serialized objects anyway.
+        '''        
         try:
+            if id is None:
+                raise Exception('Cannot get entity {0} as id is None'.format(entity_name))
+        
+            # Create the 2 tables if needed:
+            self.execute_sql('create table if not exists {0}_meta (name varchar(255) {1}, type varchar(255))'.format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (name)'))
+            create_sql = "create table if not exists {0} (id VARCHAR(255) {1})".format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (id)')
+            self.execute_sql(create_sql)
+
             keys = self.execute_sql("select name from {0}_meta".format(entity_name))
             types = self.execute_sql("select type from {0}_meta".format(entity_name))
             sql = "select {0} from {1} where id='{2}'".format(','.join([item for sublist in keys for item in sublist]), entity_name, id)
             values = self.execute_sql(sql)
             self.commit_transaction()
             if len(values) == 0:                
-                raise Exception('No results found in the database for this query: {0}'.format(sql))
-            return self.db_values_to_entity(values[0], entity_name, keys, types)
+                raise Exception(f'No entity found in {entity_name} for id: {id}')
+            return self.db_values_to_entity(values[0], entity_name, keys, types, cast)
         except Exception as e:
             raise TrackError(e)
     
     def clear_all():
         pass
 
-    def get_entities(self, entity_name:str, filter:str=None): 
+    def get_entities(self, entity_name:str, filter:str=None, cast: bool=False):
+        '''
+        Return the list of all the entities (dictionary)
+        '''
         try:
+            # Create the 2 tables if needed:
+            self.execute_sql('create table if not exists {0}_meta (name varchar(255) {1}, type varchar(255))'.format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (name)'))
+            create_sql = "create table if not exists {0} (id VARCHAR(255) {1})".format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (id)')
+            self.execute_sql(create_sql)
+
             keys = self.execute_sql("select name from {0}_meta".format(entity_name))        
             types = self.execute_sql("select type from {0}_meta".format(entity_name))
             sql = "select {0} from {1}".format(','.join([item for sublist in keys for item in sublist]), entity_name)
@@ -190,7 +225,7 @@ class Database:
             self.commit_transaction()
             cache = []
             for row in rows:
-                cache.append(self.db_values_to_entity(row, entity_name))
+                cache.append(self.db_values_to_entity(row, entity_name, types, cast))
             return cache
         except Exception as e:
             raise TrackError(e)

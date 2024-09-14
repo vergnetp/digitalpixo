@@ -6,13 +6,12 @@ import { FileUploader } from "../../lib/drag/FileUploader";
 import { SmartError, SmartButton } from "../../smart";
 import * as utils from "../../utils";
 import js from "../../../config/languages.json";
-
 import {
   TRANSLATION_MODELS,
   POLL_LATENCY,
   FILE_FORMATS,
   FILE_MAX_SIZE,
-} from "../../config/index,js";
+} from "../../config";
 
 const StatusBar = ({
   id,

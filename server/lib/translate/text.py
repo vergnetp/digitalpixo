@@ -134,13 +134,21 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
         except Exception as e:
             print(f"Error translating '{original}': {e}")
             return original  # Fallback to original text if translation fails
-    newWay = ['###'.join(sentences)]
-    with multiprocessing.pool.ThreadPool(nb_threads) as pool:
-        res = pool.map(_translate, newWay)
-        
-    logger.log(f'Finished translating the {len(sentences)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
-    newRes=res[0].split('###')
-    print(newRes)
-    print(sentences)
-    print(f'There are {len(sentences)} original sentences and {len(newRes)} translated ones.')
-    return newRes
+    
+    useOld = True
+    if useOld:       
+        with multiprocessing.pool.ThreadPool(nb_threads) as pool:
+            res = pool.map(_translate, sentences)        
+        logger.log(f'Finished translating the {len(sentences)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
+        return res
+    else:
+        newWay = ['###'.join(sentences)]
+        with multiprocessing.pool.ThreadPool(nb_threads) as pool:
+            res = pool.map(_translate, newWay)
+            
+        logger.log(f'Finished translating the {len(newWay)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
+        newRes=res[0].split('###')
+        print(newRes)
+        print(sentences)
+        print(f'There are {len(sentences)} original sentences and {len(newRes)} translated ones.')
+        return newRes

@@ -2,6 +2,12 @@ import lib.database.factory as factory
 from lib.errors import Error, TrackError
 
 class Store():
+    '''
+    Wrap the logic to persist the entities (i.e any object/dictionary with at least an 'id' field).
+    Currently return them with their values serialized.
+    Currently, in the gets, if get by id is not found, raise a TrackError. If get by some field is not found, return None.
+    todo: add a option to deserialize    
+    '''
     def __init__(self, alias='default', env='prod'):
         try:
             self.alias = alias      
@@ -31,6 +37,7 @@ class Store():
         except Exception as e:
             raise TrackError(e)
 
+    #def safe_save(self, entity_name: str, entity, background: bool=True)
     def save_product(self, product): 
         try:
             self.__db.save_entity('products', product)
@@ -138,5 +145,17 @@ class Store():
     def get_customer(self, id):
         try:
             return self.__db.get_entity('customers', id)
+        except Exception as e:
+            raise TrackError(e)
+
+    def save_task(self, task):
+        try:
+            self.__db.save_entity('tasks', task)
+        except Exception as e:
+            raise TrackError(e)
+
+    def get_task(self, id):
+        try:
+            return self.__db.get_entity('tasks', id)
         except Exception as e:
             raise TrackError(e)
