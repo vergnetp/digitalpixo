@@ -56,7 +56,15 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         # Get some data from the Request
         route_name = request.scope["path"]
         method = request.method
-        client_ip = request.client.host 
+        client_ip = request.client.host
+        query_params = request.query_params
+        if query_params:
+            query_params =json.dumps(dict(query_params))      
+        body = None
+        if request.method in ["POST", "PUT"]:
+            body = await request.body()  
+            if body:
+                body = body.decode('utf-8')
 
         # Save the request info (background thread, exception safe)
         request_id = str(uuid.uuid4())
@@ -64,7 +72,9 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             'id': request_id, 
             'entry_point': route_name, 
             'start_time': start_time, 
-            'end_time': None
+            'end_time': None, 
+            'query_params': query_params,
+            'body': body
         }
         store = config.get_store()
         store.save_entity('requests', request_info, background=True)

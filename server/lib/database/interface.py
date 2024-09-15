@@ -153,7 +153,7 @@ class Database:
                     ret = self.execute_sql("select type from {0}_meta where name={1}".format(entity_name, pl),(key,))                
                     if (len(ret) == 0):
                         logger.info(f'A new column will be added to the {entity_name} table: {key}')
-                        self.execute_sql("insert {or_replace} into {0}_meta values ({1},{1}) {on_duplicate_meta}".format(entity_name, pl),(key, typ))
+                        self.execute_sql(f"insert {or_replace} into {entity_name}_meta values ({pl},{pl}) {on_duplicate_meta}".format(entity_name, pl),(key, typ))
                         if not key == 'id':
                             self.execute_sql("ALTER TABLE {0} ADD {1} TEXT".format(entity_name, key))
                     else:
