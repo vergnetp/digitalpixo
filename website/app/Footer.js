@@ -1,4 +1,5 @@
 "use client";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import * as server from "../server";
 import { useFunction } from "../server";
@@ -22,6 +23,7 @@ const get_build_time = () => {
 };
 
 export const Footer = (props) => {
+  const [year, setYear] = useState(new Date().getFullYear());
   const { data, serverError, serverWorking, launch, reset } = useFunction(
     async () => server.subscribe(form.email)
   );
@@ -35,6 +37,10 @@ export const Footer = (props) => {
   } = useForm({
     email: "",
   });
+  useEffect(() => {
+    // Update the year when the component mounts
+    setYear(new Date().getFullYear());
+  }, []);
   return (
     <footer id="footer" className="footer">
       <div className="footer-newsletter">
@@ -158,9 +164,9 @@ export const Footer = (props) => {
         <p>Version: {process.env.NEXT_PUBLIC_APP_VERSION}</p>
         <p>Build time: {get_build_time()}</p>
         <p>
-          © <span>Copyright</span>{" "}
+          © <span>{year}</span>{" "}
           <strong className="px-1 sitename">DigitaPixo</strong>{" "}
-          <span>All Rights Reserved</span>
+          <span> All Rights Reserved</span>
         </p>
       </div>
     </footer>

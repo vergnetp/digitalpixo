@@ -108,11 +108,11 @@ def process_order(order, store):
         if email is not None:            
             subject = 'Your order with DigitalPixo'
             text = """Dear {name},\n\n
-            Thank you for choosing DigitalPixo\n\n
-            We're delighted to have you as a customer and excited for you to enjoy your new purchase.\n\n
+            Thank you for choosing DigitalPixo.\n\n
+            We're delighted to have you with us and excited for you to experience your new product.\n\n
             Your API Key: {api_key}\n\n
             You can read the <a href="{domain}/instructions">instructions</a> or <a href="{domain}/trial?key={api_key}">try it online</a> . If you have any questions, feel free to contact our friendly support team.\n\n
-            We hope you enjoy your purchase!\n\n
+            We hope you enjoy translating with us!\n\n
             Warm regards,\n\n
             The DigitalPixo Team\n""".format(name=name, api_key=api_key, domain=config.get_website_domain())
             html = None
@@ -123,7 +123,7 @@ def process_order(order, store):
             except:
                 pass
             try:
-                emailer.send_email(subject, text=text, html=html, recipients=[email, 'vergnetp@yahoo.fr'])
+                emailer.send_email(subject, text=text, html=html, recipients=[email])
                 emailer.send_email('An order was made', text=text, html=html, recipients=config.get_support_emails()) 
             except Exception as e:
                 try:
