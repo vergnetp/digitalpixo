@@ -6,7 +6,7 @@ import uvicorn
 from typing import Union
 import lib.utils as utils
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException
 
 import api.translation.document as document
 import api.payment.order as order
@@ -41,7 +41,14 @@ app.add_middleware(
 )
 
 class LoggingMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
+    """
+    Middleware for logging request information and processing errors.
+
+    This middleware logs the start and end time of each request, the request method, route, client IP, and any errors encountered.
+    It also fetches geolocation data based on the client IP and stores all relevant information asynchronously.
+    """
+
+    async def dispatch(self, request: Request, call_next):       
         start_time = time.time()
 
         # Get some data from the Request
@@ -50,31 +57,64 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         client_ip = request.client.host 
 
         # Save the request info (background thread, exception safe)
-        request_id= uuid.uuid4()
-        request_info = {'id': request_id, 'entry_point': route_name, 'start_time': start_time, 'end_time': None }       
+        request_id = str(uuid.uuid4())
+        request_info = {
+            'id': request_id, 
+            'entry_point': route_name, 
+            'start_time': start_time, 
+            'end_time': None
+        }
         store = config.get_store()
         store.save_entity('requests', request_info, background=True)
 
         # Process request
-        response = await call_next(request)
-        
+        try:
+            response = await call_next(request)
+            error = response.headers.get('error', None)
+        except Exception as e:
+            error = str(e)       
+
         # Log and save more data (background thread, exception safe)
         end_time = time.time()
-        def log_request(start_time, end_time, method, route_name, client_ip, request_id):    
+
+        def log_request(start_time, end_time, method, route_name, client_ip, request_id, error):           
             process_time = end_time - start_time
-            formatted_process_time = '{:.2f}'.format(process_time * 1000)
-            msg = f"Request {method} {route_name} completed in {formatted_process_time} ms"                     
+            formatted_process_time = '{:.2f}'.format(process_time * 1000)  # Convert to milliseconds
+
+            msg = f"Request {method} {route_name} completed in {formatted_process_time} ms"
+
+            # Fetch geolocation data
             response = requests.get(f'http://ipinfo.io/{client_ip}/json')
             geolocation_data = response.json() if response.status_code == 200 else {}
-            logger.log(f'{msg} by:\n{json.dumps(geolocation_data)}')
+
+            # Log request details
+            logger.info(f'{msg} by: {json.dumps(geolocation_data)}', truncate=False)
+            if error:
+                logger.error(f'Error: {error}')
+   
+            # Save request info to the store
+            request_info = {
+                'id': request_id, 
+                'end_time': time.time(), 
+                'run_time': float(formatted_process_time),
+                'error': error, 
+                **geolocation_data
+            }
             store = config.get_store()
-            request_info = {'id': request_id, 'end_time': time.time(), 'run_time': float(formatted_process_time), **geolocation_data }  
-            store.save_entity('requests', request_info)            
-        thread = threading.Thread(target=log_request, args=[start_time, end_time, method, route_name, client_ip, request_id])
+            store.save_entity('requests', request_info)
+
+        thread = threading.Thread(
+            target=log_request, 
+            args=[start_time, end_time, method, route_name, client_ip, request_id, error]
+        )
         thread.start()
-        
-        # Return the response to the client of the API
+
+        # Clear the error header to avoid leaking information
+        response.headers['error'] = '' if error is None else 'Internal Error' 
+
+        # Return the response to the client
         return response
+
 
 app.add_middleware(LoggingMiddleware)
 
@@ -86,20 +126,29 @@ app.include_router(users.router)
 
 @app.get("/")
 def read_root(): 
-    msg = "Environment: {0}\nVersion: {1}\nBuilt: {2}\nProcess id: {3}".format(config.get_app_env(), config.get_version(), config.get_build_time(), os.getpid())
-    return PlainTextResponse(msg)
+    try:
+        msg = "Environment: {0}\nVersion: {1}\nBuilt: {2}\nProcess id: {3}".format(config.get_app_env(), config.get_version(), config.get_build_time(), os.getpid())
+        return PlainTextResponse(msg)
+    except Exception as e:
+        raise HTTPException(500, 'Internal Error')
 
 @app.get("/shutdown")
 def shutdown():
-    os.kill(os.getpid(), signal.SIGTERM)
-    return 'Server shutting down...'
+    try:
+        os.kill(os.getpid(), signal.SIGTERM)
+        return 'Server shutting down...'
+    except Exception as e:
+        raise HTTPException(500, 'Internal Error')
 
 @app.get("/test")
 def test():
-    logger.log()
-    fonts_path = utils.path.build_relative_path('fonts')
-    print(os.path.exists(fonts_path))
-    return fonts_path
+    try:
+        logger.info()
+        fonts_path = utils.path.build_relative_path('fonts')
+        print(os.path.exists(fonts_path))
+        return fonts_path
+    except Exception as e:
+        raise HTTPException(500, 'Internal Error')
 
 if __name__ == '__main__':
     uvicorn.run("main:app", host='0.0.0.0', port=1000,reload=True)

@@ -61,7 +61,7 @@ def safe_log_error(message: str):
     If logging fails, it is silently handled to avoid further disruption.
     """
     try:
-        logger.logError(message)
+        logger.error(message)
     except Exception as log_error:
         print(f"Logging failed: {log_error}, Original message: {message}")
 

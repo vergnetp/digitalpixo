@@ -58,10 +58,10 @@ class Store():
                 raise TrackError(e)
         else:
             def background_save(entity_name, entity):
-                try:
-                    self.__db.save_entity(entity_name, entity)
-                except Exception as e:
-                    logger.logError(Error(e, f"Could not save an entity to {entity_name}. Id: {entity.get('id', None)}"))
+                try:                    
+                    self.__db.save_entity(entity_name, entity)                    
+                except Exception as e:                   
+                    logger.error(Error(e, f"Could not save an entity to {entity_name}. Id: {entity.get('id', None)}"))
 
             # Execute the save operation in a background thread
             thread = threading.Thread(target=background_save, args=(entity_name, entity))
@@ -88,7 +88,7 @@ class Store():
         except Exception as e:
             error = Error(e, f"Could not get entity {entity_id} from {entity_name}")
             if exception_safe:
-                logger.logError(error)
+                logger.error(error)
                 return None
             else:
                 raise TrackError(error)
@@ -134,7 +134,7 @@ class Store():
         except Exception as e:
             error = Error(e, f"Could not get entity by {json.dumps(pattern)} from {entity_name}")
             if exception_safe:
-                logger.logError(error)
+                logger.error(error)
                 return None
             else:
                 raise TrackError(e)

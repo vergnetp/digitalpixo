@@ -152,17 +152,17 @@ class Database:
                     typ = str(type(dico[key]))
                     ret = self.execute_sql("select type from {0}_meta where name={1}".format(entity_name, pl),(key,))                
                     if (len(ret) == 0):
-                        logger.log(f'A new column will be added to the {entity_name} table: {key}')
-                        self.execute_sql("insert into {0}_meta values ({1},{1})".format(entity_name, pl),(key, typ))
+                        logger.info(f'A new column will be added to the {entity_name} table: {key}')
+                        self.execute_sql("insert {or_replace} into {0}_meta values ({1},{1}) {on_duplicate_meta}".format(entity_name, pl),(key, typ))
                         if not key == 'id':
                             self.execute_sql("ALTER TABLE {0} ADD {1} TEXT".format(entity_name, key))
                     else:
-                        if dico[key] is not None and ret[0] == "<class 'NoneType'>":
+                        if dico[key] is not None and ret[0][0] == "<class 'NoneType'>":
                             self.execute_sql(f"insert {or_replace} into {entity_name}_meta values ({pl},{pl}) {on_duplicate_meta}",(key, typ))
                     values.append(str(dico[key]))
                     place_holders.append(pl) 
                 if len(place_holders) != len(values):
-                    logger.logError('Place holders have {0} items and the object has {1} fields'.format(len(place_holders), len(keys)))   
+                    logger.error('Place holders have {0} items and the object has {1} fields'.format(len(place_holders), len(keys)))   
                 if not on_duplicate == '':
                     on_duplicate = f'{on_duplicate} {','.join(duplicates)}'    
                 insert_sql = f"insert {or_replace} into {entity_name} ({','.join(keys)}) values ({','.join(place_holders)}) {on_duplicate}"                

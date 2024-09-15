@@ -1,7 +1,7 @@
 import time, os, json
 import sqlite3
 from lib.errors import Error 
-from lib.log import debug, logError
+from lib.log import debug, error
 import lib.utils.path as path
 import lib.database.config as config
 import lib.database.interface as interface

@@ -1,67 +1,72 @@
 from datetime import datetime
 import lib.utils as utils
-VerboseLevel=10
 
-def log(msg, level=0, isError=False, isDebug=False):
+# Verbose level to control the amount of logging
+VERBOSE_LEVEL = 10
+
+def info(msg, level=0, truncate=True, is_debug=False):
     """
-    Print msg to stdout and to /server/resources/files/logs/yyyy_mm_dd.log (if isDebug is False)
-    A timestamp is added to the messsage, which is indented based on level. 
+    Print a message to stdout and optionally to a log file.
 
     Args:
-        msg (any): The message (casted to a string)
-        level (int, optional): How many indents to add. Defaults to 0.
-        isError (bool, optional): If False, only output the 100  first characters of msg. Defaults to False.
-        isDebug (bool, optional): If False, also dump into a log file. Defaults to False.
+        msg (str): The message to print.
+        level (int, optional): Indentation level for the message. Defaults to 0.
+        truncate (bool, optional): Whether to truncate the message to 100 characters. Defaults to True.
+        is_debug (bool, optional): If True, only print to stdout. Defaults to False.
     """
     msg = str(msg)
-    if level > VerboseLevel:
+    if level > VERBOSE_LEVEL:
         return
-    indent = ''
-    for i in range(0, level):
-        indent = "    {0}".format(indent)
-    time = utils.get_now()
-    msg = "{0}: {1}{2}\n".format(time, indent, msg if isError else (msg[:100] + '..' if len(msg) > 100 else msg))
-    print(msg)
-    if not isDebug:
+
+    indent = '    ' * level
+    timestamp = utils.get_now()
+    truncated_msg = msg[:100] + '..' if len(msg) > 100 and truncate else msg
+    formatted_msg = f"{timestamp}: {indent}{truncated_msg}\n"
+
+    # Print to stdout
+    print(formatted_msg)
+
+    # Log to file if not in debug mode
+    if not is_debug:
         try:
-            log_file = get_log_path()
-            with open(log_file, 'a') as f:
-                f.write(msg)
-        except:
-            pass
+            log_file_path = get_log_path()
+            with open(log_file_path, 'a') as log_file:
+                log_file.write(formatted_msg)
+        except IOError:
+            print(f'Cannot log to the file as the file path cannot be found: {log_file_path}')
 
 def get_log_path(date=None):
     """
+    Generate the path to the log file based on the date.
+
     Args:
-        date (str, optional): yyyy_mm_dd format. Defaults to today.
+        date (str, optional): Date in yyyy_mm_dd format. Defaults to today.
 
     Returns:
-        str: The path to the log file
-    """    
-    if date is None:
-        now = datetime.now()        
-        date = now.strftime("%Y_%m_%d") 
-    log_file = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'logs', '{0}.log'.format(date))
-    return log_file
-
-def logError(msg, level=0):
+        str: The path to the log file.
     """
-    Print msg to stdout and to /server/resources/files/logs/yyyy_mm_dd.log
-    A timestamp is added to the messsage, which is indented based on level.  
+    if date is None:
+        date = datetime.now().strftime("%Y_%m_%d")
+    return utils.build_path(
+        utils.get_root(), 'server', 'resources', 'files', 'logs', f'{date}.log'
+    )
+
+def error(msg, level=0):
+    """
+    Log an error message.
 
     Args:
-        msg (any): The message (will be casted to a string)
-        level (int, optional): How many indents to add. Defaults to 0.       
+        msg (str): The error message to log.
+        level (int, optional): Indentation level for the message. Defaults to 0.
     """
-    return log('\n' + str(msg), level, isError=True)
+    return info(f'\n{msg}', level, truncate=False)
 
 def debug(msg, level=0):
     """
-    Print msg to stdout
-    A timestamp is added to the messsage, which is indented based on level.  
+    Log a debug message to stdout.
 
     Args:
-        msg (any): The message (casted to a string)
-        level (int, optional): How many indents to add. Defaults to 0.       
+        msg (str): The debug message to log.
+        level (int, optional): Indentation level for the message. Defaults to 0.
     """
-    log('DEBUG: {0}'.format(msg), level=level, isError=True, isDebug=True)
+    info(f'DEBUG: {msg}', level, truncate=False, is_debug=True)

@@ -168,7 +168,7 @@ def translate_document(
                 emailer.send_email(subject, text=text, html=html, recipients=email.split(','))
             except Exception as e:
                 try:
-                    logger.logError(Error(e, f'Could not send the email with the translation to the customer. Original {original_filename}'))
+                    logger.error(Error(e, f'Could not send the email with the translation to the customer. Original {original_filename}'))
                 except:
                     pass
 

@@ -195,11 +195,11 @@ def run():
                        
         status = app.admin.check_systems()
         if status is True:
-            logger.log('Systems are all up and running.')
+            logger.info('Systems are all up and running.')
             app.admin.delete_app()
             app.admin.prepare_app(True)
         else:
-            logger.log('Cannot launch the app as all systems are not up and running.')
+            logger.info('Cannot launch the app as all systems are not up and running.')
         return 
         (order_url, order_id) = app.logic.payment.create_checkout('Business Pack')
         webbrowser.open(order_url)    

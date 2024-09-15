@@ -15,7 +15,7 @@ def log_error(error: Exception, subject='CRITICAL ERROR'):
         subject (str, optional): The subject of the email sent to Support. Defaults to 'CRITICAL ERROR'.
     """        
     try:
-        logger.logError(str(error))
+        logger.error(str(error))
     except:
         pass
     if type(error) == type(Error()) and error.critical is True:
@@ -23,6 +23,6 @@ def log_error(error: Exception, subject='CRITICAL ERROR'):
             emailer.send_email(subject, str(error), config.get_support_emails())
         except Exception as err:
             try:
-                logger.logError('Cannot send email to support due to: {0}'.format(str(err)))
+                logger.error('Cannot send email to support due to: {0}'.format(str(err)))
             except:
                 pass

@@ -120,7 +120,7 @@ def get_config():
                 logger.debug('APP_ENV not found in environment variables, reverting to "dev"')               
     json_file = utils.build_path(utils.get_file_parent_folder(__file__), 'config_{0}.json'.format(env))
     if not os.path.exists(json_file):
-        logger.log('WARNING: {0} does not exist'.format(json_file))
+        logger.info('WARNING: {0} does not exist'.format(json_file))
         config = App_Config()
     else:
         with open(json_file, 'r') as f:

@@ -52,14 +52,14 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
             if config.test_error():
                 raise Exception('TEST: Cannot save created order in app store')  
             store.save_order(checkout)
-            logger.log('Order {0} saved in store by the background task'.format(checkout.get('id', None)))
+            logger.info('Order {0} saved in store by the background task'.format(checkout.get('id', None)))
         except Exception as e:            
             err = Error(e, 'INCONSISTENT STATE: While creating the order, in the background_task, could not save order {0} in the app store\n'.format(checkout.get('id', None)), 'If it is paid, please process/create it manually', True)           
             log_error(err, 'CRITICAL- Cannot save order {0}'.format(checkout.get('id', None)))  
     try:
         try: 
             logger.debug('START')
-            logger.log('Creating an order of {0} "{1}"'.format(quantity, price_nickname))
+            logger.info('Creating an order of {0} "{1}"'.format(quantity, price_nickname))
             store = get_store()
             logger.debug('Store created')        
             if config.test_error():
@@ -73,7 +73,7 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
                 raise Exception('TEST: Cannot create Stripe order')            
             checkout = stripe.create_checkout_session(price_id, quantity, customer_id, customer_email, shipping_countries, config.get_website_domain())
             logger.debug('Order created in Stripe')
-            logger.log('Order created in Stripe')            
+            logger.info('Order created in Stripe')            
             url = checkout.get('url', None)
             order = _stripe_order_to_dic(checkout)            
             order['product_id'] = price.get('product', None) 
@@ -134,7 +134,7 @@ def finalize_order(order_id, process_order=None):
         if config.test_error():
             raise Exception('TEST: Cannot log') 
         try: 
-            logger.log('Finalizing order {0}'.format(order_id))
+            logger.info('Finalizing order {0}'.format(order_id))
         except:
             pass
         if config.test_error():

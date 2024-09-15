@@ -1,7 +1,7 @@
 import time, os, json
 import mysql.connector
 from lib.errors import Error 
-from lib.log import debug, logError, log
+from lib.log import debug, error, info
 import lib.utils.path as path
 import lib.database.config as config
 import lib.database.interface as interface
@@ -38,7 +38,7 @@ class MySqlDataBase(interface.Database):
                 raise Exception('No password specified for the MySql {0} database, neither in the config nor as APP_MYSQL_PWD_{1} or APP_MYSQL_PWD env variables'.format(self.alias, env))
             try:
                 if connection_pool is None:
-                    log('Creating a MySQL connection pool')
+                    info('Creating a MySQL connection pool')
                     connection_pool = mysql.connector.pooling.MySQLConnectionPool(
                     pool_name="mypool",
                     pool_size=5,  # Number of connections in the pool
@@ -49,6 +49,8 @@ class MySqlDataBase(interface.Database):
                     password=self.password
                 )         
                 self.__connection = connection_pool.get_connection()
+                if self.__connection is None or not self.__connection.is_connected():
+                    raise Exception('The MySql connection is not working')
             except Exception as e:
               raise Exception('Could not connect to {0}: {1}'.format(self.alias, str(e)))
             self.__connection.autocommit = False

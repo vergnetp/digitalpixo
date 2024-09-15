@@ -125,11 +125,11 @@ def process_order(order, store):
                 emailer.send_email('An order was made', text=text, html=html, recipients=config.get_support_emails()) 
             except Exception as e:
                 try:
-                    logger.logError(Error(e, 'Could not send the email with the key to the customer', 'Please send it manually, for order {0}'.format(order.get('id','unknown'))))
+                    logger.error(Error(e, 'Could not send the email with the key to the customer', 'Please send it manually, for order {0}'.format(order.get('id','unknown'))))
                 except:
                     pass
         else:
-            logger.logError(Error(None, 'No email found for this customer', 'Please check Stripe and try and send it manually, for order {0}'.format(order.get('id','unknown'))))
+            logger.error(Error(None, 'No email found for this customer', 'Please check Stripe and try and send it manually, for order {0}'.format(order.get('id','unknown'))))
 
     order_id = order.get('id', None)
     logger.debug('processing order {0}'.format(order_id) )

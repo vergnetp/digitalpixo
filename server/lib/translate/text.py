@@ -31,7 +31,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google', 
     details = utils.get_language_details(target_language)
     
     if model == 'google':
-        logger.log(f'--- Calling Google Translate, asking to translate: {text}', logLevel)
+        logger.info(f'--- Calling Google Translate, asking to translate: {text}', logLevel)
         abr = details.get('google', None)
         if abr is None:
             raise Exception(f"--- Error in Google Translate, the target language is not supported ({target_language})")
@@ -52,7 +52,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google', 
             try:
                 output = str(jsn['data']['translations'][0]['translatedText'])
                 output= html.unescape(output)
-                logger.log(f'--- Calling Google Translate, output: {output}', logLevel)
+                logger.info(f'--- Calling Google Translate, output: {output}', logLevel)
                 return output
             except Exception as e:
                 raise Exception(f"--- Error in Google Translate, the call worked but the result is not in the expected format. More details: {str(e)}")
@@ -68,7 +68,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google', 
         return res
 
     if model == 'deepl':  # Use DeepL for translation
-        logger.log(f'--- Calling DeepL, asking to translate: {text}', logLevel)
+        logger.info(f'--- Calling DeepL, asking to translate: {text}', logLevel)
         abr = details.get('deepl', None)
         if abr is None:
             raise Exception(f"--- Error in DeepL, the target language is not supported ({target_language})")
@@ -89,7 +89,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google', 
             try:
                 output = str(jsn['translations'][0]['text'])
                 output= html.unescape(output)
-                logger.log(f'--- Calling DeepL, output: {output}', logLevel)
+                logger.info(f'--- Calling DeepL, output: {output}', logLevel)
                 return output
             except Exception as e:
                 raise Exception(f"--- Error in DeepL, the call worked but the result is not in the expected format. More details: {str(e)}")
@@ -118,7 +118,7 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
     """
     start = utils.get_now()
     profiler = utils.Pofiler()
-    logger.log(f'Starting translating {len(sentences)} sentences at {start}')
+    logger.info(f'Starting translating {len(sentences)} sentences at {start}')
     wait_time = 100  # Estimated wait time for an external API call in milliseconds
     compute_time = 10  # Estimated computation time for each translation in milliseconds
     nb_threads = max(1, int(os.cpu_count() * (1 + wait_time / compute_time)))
@@ -139,14 +139,14 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
     if useOld:       
         with multiprocessing.pool.ThreadPool(nb_threads) as pool:
             res = pool.map(_translate, sentences)        
-        logger.log(f'Finished translating the {len(sentences)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
+        logger.info(f'Finished translating the {len(sentences)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
         return res
     else:
         newWay = ['###'.join(sentences)]
         with multiprocessing.pool.ThreadPool(nb_threads) as pool:
             res = pool.map(_translate, newWay)
             
-        logger.log(f'Finished translating the {len(newWay)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
+        logger.info(f'Finished translating the {len(newWay)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
         newRes=res[0].split('###')
         print(newRes)
         print(sentences)

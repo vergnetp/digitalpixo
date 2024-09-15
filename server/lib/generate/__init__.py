@@ -1,12 +1,12 @@
 import requests
 import lib.secrets as secrets
-from lib.log import log
+from lib.log import info
 
 OpenAiKey = secrets.get_openAi_key()
 OpenAiModel = "gpt-4"
 
 def call_chatGpt(message, logLevel=2):
-    log('*** Calling ChatGPT, asking: {0}'.format(message), logLevel)
+    info('*** Calling ChatGPT, asking: {0}'.format(message), logLevel)
     openAiUrl = "https://api.openai.com/v1/chat/completions"
     res = requests.post(openAiUrl, 
     json=
@@ -28,7 +28,7 @@ def call_chatGpt(message, logLevel=2):
         json = res.json()
         try:
             output = str(json["choices"][0]["message"]["content"])
-            log('*** Calling ChatGPT, output: {0}'.format(output), logLevel)
+            info('*** Calling ChatGPT, output: {0}'.format(output), logLevel)
             return output
         except Exception as e:
             raise Exception("*** Error in ChatGPT, the call worked but the result is in the expected format. More details: {0}".format(str(e)))
