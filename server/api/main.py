@@ -59,14 +59,22 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         method = request.method
         origin = request.headers.get('origin')
         client_ip = request.client.host
-        query_params = request.query_params
-        if query_params:
-            query_params =json.dumps(dict(query_params))      
         body = None
-        if request.method in ["POST", "PUT"]:
-            body = await request.body()  
-            if body:
-                body = body.decode('utf-8')
+        query_params = None
+        content_type = request.headers.get("content-type", "")
+        if not "multipart/form-data" in content_type:
+            try:
+                query_params = request.query_params
+                if query_params:
+                    query_params =json.dumps(dict(query_params))      
+                
+                if request.method in ["POST", "PUT"]:
+                    body = await request.body()  
+                    request = Request(request.scope, receive=lambda: {"type": "http.request", "body": body})
+                    if body:
+                        body = body.decode('utf-8')
+            except:
+                pass
 
         # Save the request info (background thread, exception safe)
         request_id = str(uuid.uuid4())
@@ -96,7 +104,10 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             errorResponse = JSONResponse(status_code=403, content={'detail':err.description})            
         except Exception as e:
             error = e      
-        errorResponse.headers={'Access-Control-Allow-Credentials': 'true','Access-Control-Allow-Origin': origin,'Access-Control-Allow-Headers':'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS'}
+        errorResponse.headers['Access-Control-Allow-Credentials'] = 'true'
+        errorResponse.headers['Access-Control-Allow-Origin'] = origin
+        errorResponse.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
+        errorResponse.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
         
         # Log and save more data (background thread, exception safe)
         end_time = time.time()

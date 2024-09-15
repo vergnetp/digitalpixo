@@ -8,9 +8,11 @@ import lib.email as emailer
 import lib.log as logger
 from lib.errors import Error, ApiKeyError
 from app.logic.errors import log_error
-
+import app.config
 
 def _get_key_info(api_key: str, store: any=None, decrement: bool=True, increment: bool=False):
+    if api_key == app.config.get_admin_token():
+        return 1000
     try:
         if store is None:
             store = config.get_store()

@@ -41,8 +41,9 @@ class MySqlDataBase(interface.Database):
                     info('Creating a MySQL connection pool')
                     connection_pool = mysql.connector.pooling.MySQLConnectionPool(
                     pool_name="mypool",
-                    pool_size=5,  # Number of connections in the pool
+                    pool_size=10,  # Number of connections in the pool
                     pool_reset_session=True,
+                    connection_timeout=10,  # Wait for 10 seconds for an available connection
                     host=self.host,
                     database=self.database,
                     user=self.username,
@@ -83,8 +84,9 @@ class MySqlDataBase(interface.Database):
                 self.__connection.close()
                 self.__connection = None
                 self.__cursor = None
+                debug('Cleaning done')
         except:
-            pass
+            debug('Cleaning failed')
 
     def clear_all(self):
         try:            
