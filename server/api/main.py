@@ -74,7 +74,8 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             'start_time': start_time, 
             'end_time': None, 
             'query_params': query_params,
-            'body': body
+            'body': body,
+            'ip': client_ip
         }
         store = config.get_store()
         store.save_entity('requests', request_info, background=True)
