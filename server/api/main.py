@@ -8,6 +8,7 @@ import lib.utils as utils
 
 from fastapi import FastAPI, Request, HTTPException
 
+
 import api.translation.document as document
 import api.payment.order as order
 import api.email.contact as emailer
@@ -20,7 +21,7 @@ import lib.log as logger
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, JSONResponse, Response
 
 app = FastAPI()
 
@@ -48,7 +49,8 @@ class LoggingMiddleware(BaseHTTPMiddleware):
     It also fetches geolocation data based on the client IP and stores all relevant information asynchronously.
     """
 
-    async def dispatch(self, request: Request, call_next):       
+    async def dispatch(self, request: Request, call_next):  
+      
         start_time = time.time()
 
         # Get some data from the Request
@@ -68,9 +70,14 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         store.save_entity('requests', request_info, background=True)
 
         # Process request
+        error=None
         try:
+            start_time = time.perf_counter()
             response = await call_next(request)
-            error = response.headers.get('error', None)
+            process_time = time.perf_counter() - start_time
+            formatted_process_time = '{:.2f} ms'.format(process_time * 1000)
+            response.headers["X-Process-Time"] = formatted_process_time
+            #error = response.headers.get('error', None)
         except Exception as e:
             error = str(e)       
 
@@ -109,10 +116,15 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         )
         thread.start()
 
-        # Clear the error header to avoid leaking information
-        response.headers['error'] = '' if error is None else 'Internal Error' 
+        if error is not None:
+            origin = request.headers.get('origin')           
+            return JSONResponse(
+                status_code=500,
+                content={'detail':'Internal Error. Please try again later.'},
+                headers={'Access-Control-Allow-Credentials': 'true','Access-Control-Allow-Origin': origin,'Access-Control-Allow-Headers':'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS'}
+            )  
 
-        # Return the response to the client
+        # Return the response to the client       
         return response
 
 

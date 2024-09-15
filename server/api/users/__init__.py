@@ -20,11 +20,7 @@ class User(BaseModel):
     password: str=None
 
 @router.post("/users/subscribe",tags=["users"])
-def subscribe(user: User): 
-    try:        
-        email = user.email
-        #raise Error(None, 'This is a test error')
-        app.users.subscribe(email)
-        return 'Thank you for your subscription.'
-    except Exception as e:        
-        raise HTTPException(500, "An internal error occured. Please try again later.", headers={'error':str(e)})
+def subscribe(user: User):        
+    email = user.email    
+    app.users.subscribe(email)
+    return 'Thank you for your subscription.'   

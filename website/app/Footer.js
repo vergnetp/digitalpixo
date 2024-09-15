@@ -9,7 +9,7 @@ import {
   BiTwitterX,
   BiFacebook,
   BiInstagram,
-} from '../smart/SmartIcons'
+} from "../smart/SmartIcons";
 
 const get_build_time = () => {
   let t = process.env.NEXT_PUBLIC_APP_BUILD_TIME;
