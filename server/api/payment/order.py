@@ -6,7 +6,7 @@ import lib.log as logger
 import app.logic.payment
 import app.logic.api_key
 import app.admin
-from lib.errors import ApiKeyError
+from lib.errors import Error
 
 from fastapi import APIRouter
 
@@ -20,53 +20,37 @@ class Order(BaseModel):
 
 
 @router.get("/api/get_remaining_credits",tags=["api"])
-def dummy_use(api_key: str):    
-    try:
-        remaining_credits = app.logic.api_key.get_remaining_credits(api_key)
-        return {"remaining_credits": remaining_credits}
-    except ApiKeyError as err: 
-        print(err.description)
-        raise HTTPException(status_code=500, detail=err.description)   
-    except Exception as e:
-        raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
-
+def get_remaining_credits(api_key: str): 
+    remaining_credits = app.logic.api_key.get_remaining_credits(api_key)
+    return {"remaining_credits": remaining_credits}
 
 @router.post("/payment/create_trial",tags=["payment"])
 def create_trial(order:Order): 
     quantity = order.quantity
     product_name = order.product_name
     customer_id = order.customer_id
-    customer_email = order.customer_email
-    try:        
-        #app.admin.check_systems()
-        message = app.logic.payment.create_trial(product_name, customer_id, customer_email, app.logic.api_key.process_order)
-        return message
-    except ApiKeyError as err:
-        raise HTTPException(status_code=403, detail=err.description)
-    except Exception as e:          
-        raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
+    customer_email = order.customer_email    
+    message = app.logic.payment.create_trial(product_name, customer_id, customer_email, app.logic.api_key.process_order)
+    return message   
     
 @router.post("/payment/create_checkout",tags=["payment"])
 def create_checkout(order:Order): 
     quantity = order.quantity
     product_name = order.product_name
     customer_id = order.customer_id
-    customer_email = order.customer_email
-    try:
-        #app.admin.check_systems()
-        url, order_id = app.logic.payment.create_checkout(product_name, quantity, customer_id, customer_email)
-        return {"url": url, "order_id": order_id}
-    except Exception as e:          
-        raise HTTPException(status_code=500, detail="An internal error occured. Please try again later.")
+    customer_email = order.customer_email   
+    url, order_id = app.logic.payment.create_checkout(product_name, quantity, customer_id, customer_email)
+    return {"url": url, "order_id": order_id}   
 
 @router.get("/payment/finalize_order",tags=["payment"])
 def finalize_order(order_id: str):  
     try:  
         order = app.logic.payment.finalize_order(order_id, app.logic.api_key.process_order)
         return order
-    except:
-        raise HTTPException(status_code=500, detail="An internal error occured. Please contact us to get your order or request a refund.")
+    except Exception as e:
+        raise Error(e, "An internal error occured. Please contact us to get your order or request a refund.")
 
+# Not used. Keeping that as template if webhook is needed one day
 @router.get("/payment/webhook",tags=["payment"])
 def webhook(request_data: Request): 
     print(request_data)   

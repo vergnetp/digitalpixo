@@ -18,6 +18,7 @@ import api.users as users
 import app.config as config
 
 import lib.log as logger
+from lib.errors import ApiKeyError
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.middleware.cors import CORSMiddleware
@@ -56,6 +57,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         # Get some data from the Request
         route_name = request.scope["path"]
         method = request.method
+        origin = request.headers.get('origin')
         client_ip = request.client.host
         query_params = request.query_params
         if query_params:
@@ -82,16 +84,20 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
         # Process request
         error=None
+        errorResponse = JSONResponse(status_code=500, content={'detail':'Internal Error. Please try again later.'})
         try:
             start_time = time.perf_counter()
             response = await call_next(request)
             process_time = time.perf_counter() - start_time
             formatted_process_time = '{:.2f} ms'.format(process_time * 1000)
             response.headers["X-Process-Time"] = formatted_process_time
-            #error = response.headers.get('error', None)
+        except ApiKeyError as err:
+            error = err
+            errorResponse = JSONResponse(status_code=403, content={'detail':err.description})            
         except Exception as e:
-            error = str(e)       
-
+            error = e      
+        errorResponse.headers={'Access-Control-Allow-Credentials': 'true','Access-Control-Allow-Origin': origin,'Access-Control-Allow-Headers':'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS'}
+        
         # Log and save more data (background thread, exception safe)
         end_time = time.time()
 
@@ -115,7 +121,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                 'id': request_id, 
                 'end_time': time.time(), 
                 'run_time': float(formatted_process_time),
-                'error': error, 
+                'error': str(error), 
                 **geolocation_data
             }
             store = config.get_store()
@@ -127,13 +133,8 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         )
         thread.start()
 
-        if error is not None:
-            origin = request.headers.get('origin')           
-            return JSONResponse(
-                status_code=500,
-                content={'detail':'Internal Error. Please try again later.'},
-                headers={'Access-Control-Allow-Credentials': 'true','Access-Control-Allow-Origin': origin,'Access-Control-Allow-Headers':'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS'}
-            )  
+        if error is not None:                
+            return errorResponse
 
         # Return the response to the client       
         return response

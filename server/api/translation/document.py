@@ -112,11 +112,11 @@ def translate_document(
         media_type = utils.get_mime_type(output_path)
         return FileResponse(output_path, media_type=media_type)
     except ApiKeyError as err:
-        raise HTTPException(status_code=403, detail=err.description)
+        raise err
     except Exception as e:
         safe_log_error(f"Translation error: {e}")
         safe_refund_credit(api_key)
-        raise HTTPException(status_code=500, detail="An internal error occurred. Please try again later.")
+        raise e
 
 @router.post('/document/request_translation', tags=['document'])
 def request_document_translation(
@@ -150,11 +150,11 @@ def request_document_translation(
         )
         return {'document_id': doc_id}
     except ApiKeyError as err:
-        raise HTTPException(status_code=403, detail=err.description)
+        raise err
     except Exception as e:
         safe_log_error(f"Request translation error: {e}")
         safe_refund_credit(api_key)
-        raise HTTPException(status_code=500, detail="An internal error occurred. Please try again later.")
+        raise e
 
 @router.post('/document/get_translation', tags=['document'])
 def get_translation_status(document_id: str) -> dict:
@@ -169,16 +169,12 @@ def get_translation_status(document_id: str) -> dict:
 
     Raises:
         HTTPException: If the status retrieval fails or an internal error occurs.
-    """
-    try:
-        response = translation.get_translated_document(document_id)
-        if response.get('status') == 'done':
-            file_path = response.get('result')
-            if not file_path:
-                raise Error(None, f"Could not find the translated document {document_id}")
-            media_type = utils.get_mime_type(file_path)
-            return FileResponse(file_path, media_type=media_type)
-        return {'status': 'in progress'}
-    except Exception as e:
-        safe_log_error(f"Get translation status error: {e}")
-        raise HTTPException(status_code=500, detail="An internal error occurred. Please try again later.")
+    """   
+    response = translation.get_translated_document(document_id)
+    if response.get('status') == 'done':
+        file_path = response.get('result')
+        if not file_path:
+            raise Error(None, f"Could not find the translated document {document_id}")
+        media_type = utils.get_mime_type(file_path)
+        return FileResponse(file_path, media_type=media_type)
+    return {'status': 'in progress'}  
