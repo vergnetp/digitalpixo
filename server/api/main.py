@@ -60,7 +60,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         
         # Log and save more data (background thread, exception safe)
         end_time = time.time()
-        def log_request(end_time, method, route_name, client_ip, request_id):    
+        def log_request(start_time, end_time, method, route_name, client_ip, request_id):    
             process_time = end_time - start_time
             formatted_process_time = '{:.2f}'.format(process_time * 1000)
             msg = f"Request {method} {route_name} completed in {formatted_process_time} ms"                     
@@ -68,9 +68,9 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             geolocation_data = response.json() if response.status_code == 200 else {}
             logger.log(f'{msg} by:\n{json.dumps(geolocation_data)}')
             store = config.get_store()
-            request_info = {'id': request_id, 'end_time': time.time(), **geolocation_data }  
+            request_info = {'id': request_id, 'end_time': time.time(), 'run_time': float(formatted_process_time), **geolocation_data }  
             store.save_entity('requests', request_info)            
-        thread = threading.Thread(target=log_request, args=[end_time, method, route_name, client_ip, request_id])
+        thread = threading.Thread(target=log_request, args=[start_time, end_time, method, route_name, client_ip, request_id])
         thread.start()
         
         # Return the response to the client of the API

@@ -5,6 +5,7 @@ from lib.errors import Error, ApiKeyError
 import lib.secrets as secrets
 import lib.utils as utils
 import lib.translate as translation
+import app.config as config
 
 # Wether to clean the input/output files:
 CLEAN_FILES = False

@@ -11,10 +11,11 @@ connection_pool = None
 
 class MySqlDataBase(interface.Database):
     def __init__(self, config: config.MySqlDataBaseConfig, env='prod'): 
+        global connection_pool
         try:       
             super().__init__(config, env)           
-            debug('Initializing db: {0}'.format(config))
-            self.placeholder = '%s'
+            debug('Initializing db: {0}'.format(config))            
+            self.__placeholder = '%s'
             self.env = env
             self.alias = config['alias']   
             try:
@@ -55,6 +56,9 @@ class MySqlDataBase(interface.Database):
         except Exception as e:
             raise TrackError(e)  
 
+    def placeholder(self):
+        return self.__placeholder
+    
     def __del__(self):
         try:            
             self.close()

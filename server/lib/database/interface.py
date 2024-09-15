@@ -108,6 +108,14 @@ class Database:
         The true type of each value is saved inb the db.
         '''
         pl = self.placeholder()
+        or_replace = ''
+        on_duplicate_meta = ''
+        on_duplicate = ''
+        if self.type() == 'sqlite':
+            or_replace = 'or replace'
+        else:
+            on_duplicate_meta = 'ON DUPLICATE KEY UPDATE name=COALESCE(VALUES(name),name),type=COALESCE(VALUES(type),type)'
+            on_duplicate = 'ON DUPLICATE KEY UPDATE '
         try:
             self.begin_transaction()
             try:
@@ -121,9 +129,10 @@ class Database:
                 if isinstance(entity, dict):
                     dico = entity
                 else:
-                    dico = entity.__dict__               
-                keys = list(dico.keys())
-                keys.sort()
+                    dico = entity.__dict__ 
+                dico = {key: dico[key] for key in sorted(dico)}
+
+                keys = list(dico.keys())                
 
                 # Add useful data:          
                 if 'id' not in keys:
@@ -136,21 +145,27 @@ class Database:
                 keys = list(dico.keys())            
                 values = []
                 place_holders = []
+                duplicates = []
                 for key in keys:
+                    if not on_duplicate == '':
+                        duplicates.append(f'{key}=COALESCE(VALUES({key}),{key})')                        
                     typ = str(type(dico[key]))
                     ret = self.execute_sql("select type from {0}_meta where name={1}".format(entity_name, pl),(key,))                
                     if (len(ret) == 0):
+                        logger.log(f'A new column will be added to the {entity_name} table: {key}')
                         self.execute_sql("insert into {0}_meta values ({1},{1})".format(entity_name, pl),(key, typ))
                         if not key == 'id':
                             self.execute_sql("ALTER TABLE {0} ADD {1} TEXT".format(entity_name, key))
                     else:
                         if dico[key] is not None and ret[0] == "<class 'NoneType'>":
-                            self.execute_sql("replace into {0}_meta values ({1},{1})".format(entity_name, pl),(key, typ))
+                            self.execute_sql(f"insert {or_replace} into {entity_name}_meta values ({pl},{pl}) {on_duplicate_meta}",(key, typ))
                     values.append(str(dico[key]))
                     place_holders.append(pl) 
                 if len(place_holders) != len(values):
-                    logger.logError('Place holders have {0} items and the object has {1} fields'.fromat(len(place_holders), len(keys)))       
-                insert_sql = "replace into {0} ({1}) values ({2})".format(entity_name, ','.join(keys), ','.join(place_holders))
+                    logger.logError('Place holders have {0} items and the object has {1} fields'.format(len(place_holders), len(keys)))   
+                if not on_duplicate == '':
+                    on_duplicate = f'{on_duplicate} {','.join(duplicates)}'    
+                insert_sql = f"insert {or_replace} into {entity_name} ({','.join(keys)}) values ({','.join(place_holders)}) {on_duplicate}"                
                 self.execute_sql(insert_sql, tuple(values))
 
                 # Commit:

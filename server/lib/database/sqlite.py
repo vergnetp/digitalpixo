@@ -12,7 +12,7 @@ class SqliteDataBase(interface.Database):
         try:       
             super().__init__(config, env)           
             debug('Initializing db: {0}'.format(config))
-            self.placeholder = '?'
+            self.__placeholder = '?'
             self.env = env
             self.alias = config['alias']
             try:
@@ -29,6 +29,9 @@ class SqliteDataBase(interface.Database):
         except Exception as e:
             raise TrackError(e)  
 
+    def placeholder(self):
+        return self.__placeholder
+    
     def __del__(self):
         debug('destructing database {0}'.format(self.alias))
         self.close()
