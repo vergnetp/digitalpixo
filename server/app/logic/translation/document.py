@@ -106,6 +106,7 @@ def translate_document(
     Notes:
     * If all goes well, the output is dumped as temp/{document_id}.{utils.get_file_extension(filename)}.
     * Any error will be logged into temp/{document_id}_error.log and raised again.
+    * Status and error are also persisted inthe store, in background thread (not blocking, exception safe)
 
     Args:
         file_content (bytes): The binary content of the file to be translated.
@@ -121,62 +122,62 @@ def translate_document(
         str: The path to the translated document.
     """
     try:
-        # Determine file extension and prepare file paths
-        ext = utils.get_file_extension(filename)
-        file_name = f'{document_id}_input.{ext}'
-        input_path = utils.save_temp_file(file_content, file_name)
+        with config.get_store():
 
-        # Convert PDF to DOCX for processing
-        if ext.lower() == 'pdf':
-            ext = 'docx'
-        
-        # Define output path
-        temp_folder = utils.get_temp_folder()
-        output_path = utils.build_path(temp_folder, f'{document_id}.{ext}')
+            # Determine file extension and prepare file paths
+            ext = utils.get_file_extension(filename)
+            file_name = f'{document_id}_input.{ext}'
+            input_path = utils.save_temp_file(file_content, file_name)
 
-        # Get language code
-        language_code = translation.get_language_code(target_language, translation_model)
+            # Convert PDF to DOCX for processing
+            if ext.lower() == 'pdf':
+                ext = 'docx'
+            
+            # Define output path
+            temp_folder = utils.get_temp_folder()
+            output_path = utils.build_path(temp_folder, f'{document_id}.{ext}')
 
-        # Translate the document using the specified model
-        if document_model == 'digitalpixo':
-            translation.translate_document(input_path, output_path, target_language, translation_model, delete_only)
-        elif document_model == 'deepl':
-            deepl_translate_document(input_path, output_path, language_code, delete_only)            
-        elif document_model == 'google':
-            google_translate_document(input_path, output_path, language_code, delete_only)            
-        else:
-            raise ValueError(f"Unsupported document model: {document_model}")
-        
-        if not os.path.exists(output_path):
-            raise FileNotFoundError(f'{output_path} not found')
-        
-        def _sendEmail(email, original_filename, file_path):
-            import lib.email as emailer     
-            import app.config as config                  
-            subject = f'DigitalPixo - Your translation of {original_filename}'
-            text = """Please find attached the translation of {original_filename}.\n\n
-            Warm regards,\n\n
-            The DigitalPixo Team\n"""
-            html = None
-            try:
-                with open(utils.build_path(utils.get_levels_up(__file__, 3), 'config', 'translation.html')) as f:
-                    html = f.read()
-                    html = html.replace('[filename]', original_filename).replace('[domain]', config.get_website_domain())
-            except:
-                pass
-            try:
-                emailer.send_email(subject, text=text, html=html, recipients=email.split(','))
-            except Exception as e:
+            # Get language code
+            language_code = translation.get_language_code(target_language, translation_model)
+
+            # Translate the document using the specified model
+            if document_model == 'digitalpixo':
+                translation.translate_document(input_path, output_path, target_language, translation_model, delete_only)
+            elif document_model == 'deepl':
+                deepl_translate_document(input_path, output_path, language_code, delete_only)            
+            elif document_model == 'google':
+                google_translate_document(input_path, output_path, language_code, delete_only)            
+            else:
+                raise ValueError(f"Unsupported document model: {document_model}")
+            
+            if not os.path.exists(output_path):
+                raise FileNotFoundError(f'{output_path} not found')
+            
+            def _sendEmail(email, original_filename, file_path):
+                import lib.email as emailer     
+                import app.config as config                  
+                subject = f'DigitalPixo - Your translation of "{original_filename}"'
+                text = f"""Please find attached the translation of "{original_filename}".\n\n
+                Warm regards,\n\n
+                The DigitalPixo Team\n"""
+                html = None
                 try:
-                    logger.error(Error(e, f'Could not send the email with the translation to the customer. Original {original_filename}'))
+                    with open(utils.build_path(utils.get_root(), 'server', 'app', 'config', 'translation.html')) as f:
+                        html = f.read()
+                        html = html.replace('[filename]', original_filename).replace('[domain]', config.get_website_domain())
                 except:
                     pass
+                try:
+                    emailer.send_email(subject, text=text, html=html, recipients=email.split(','), attached_file_path=file_path)
+                except Exception as e:             
+                    logger.error(Error(e, f'Could not send the email with the translation to the customer. Original {original_filename}'))
+            
 
-        if not email is None:
-            thread = threading.Thread(target=_sendEmail, args=[email, filename, output_path])
-            thread.start()
+            if not email is None:
+                thread = threading.Thread(target=_sendEmail, args=[email, filename, output_path])
+                thread.start()
 
-        return output_path
+            return output_path
     
     except Exception as e:
         # Log the error to a file

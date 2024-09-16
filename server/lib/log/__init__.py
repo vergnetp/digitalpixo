@@ -29,7 +29,7 @@ def log(msg, level=0, truncate=True, is_debug=False):
     Args:
         msg (str): The message to print.
         level (int, optional): Indentation level for the message. Defaults to 0.
-        truncate (bool, optional): Whether to truncate the message to 100 characters. Defaults to True.
+        truncate (bool, optional): Whether to truncate the message to 200 characters. Defaults to True.
         is_debug (bool, optional): If True, only print to stdout. Defaults to False.
     """
     msg = str(msg)
@@ -38,7 +38,7 @@ def log(msg, level=0, truncate=True, is_debug=False):
 
     indent = '    ' * level
     timestamp = utils.get_now()
-    truncated_msg = msg[:100] + '..' if len(msg) > 100 and truncate else msg
+    truncated_msg = msg[:200] + '..' if len(msg) > 200 and truncate else msg
     formatted_msg = f"{timestamp}: {indent}{truncated_msg}\n"
 
     # Print to stdout

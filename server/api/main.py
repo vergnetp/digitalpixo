@@ -105,7 +105,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         except Exception as e:
             error = e      
         errorResponse.headers['Access-Control-Allow-Credentials'] = 'true'
-        errorResponse.headers['Access-Control-Allow-Origin'] = origin
+        errorResponse.headers['Access-Control-Allow-Origin'] = origin if origin else ''
         errorResponse.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
         errorResponse.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
         

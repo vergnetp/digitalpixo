@@ -85,7 +85,8 @@ def translate_document(
     api_key: str = Form(...), 
     target_language: str = Form(...), 
     translation_model: str = Form(...),
-    delete_only: bool = Form(...)
+    delete_only: bool = Form(...),
+    email_addresses: str = Form(...)
 ) -> dict:
     """
     Translate a document file to the specified target language.
@@ -96,6 +97,7 @@ def translate_document(
         target_language (str): The target language for translation.
         translation_model (str): The model to use for translation.
         delete_only (bool): Whether to delete the text only without full translation.
+        email_addresses (str): Email addresses (csv) to send the translated document to.
 
     Returns:
         FileResponse: The translated document as a file response.
@@ -107,7 +109,7 @@ def translate_document(
         doc_id = check_api_key_and_return_doc_id(api_key)
         output_path = translation.translate_document(
             file.file.read(), file.filename, doc_id, target_language, translation_model, 
-            document_model='digitalpixo', delete_only=delete_only
+            document_model='digitalpixo', delete_only=delete_only, email=email_addresses
         )
         media_type = utils.get_mime_type(output_path)
         return FileResponse(output_path, media_type=media_type)
