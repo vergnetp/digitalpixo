@@ -1,6 +1,7 @@
 import os
 import uuid
 import glob
+from typing import Callable
 import numpy as np
 import lib.image as im
 import lib.translate as translation
@@ -12,7 +13,7 @@ from docx import Document # docx
 import zipfile # pptx
 from openpyxl import load_workbook # xlsx
 
-def translate_xlsx(xlsx_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False):
+def translate_xlsx(xlsx_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False, onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%")) -> None:
     """
     Translates the content of a XLSX file to the specified target language.
 
@@ -22,9 +23,11 @@ def translate_xlsx(xlsx_file_path: str, output_file_path: str, target_language: 
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
         delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
+        onProgressChanged (Callable[[int], None]): Callback function to be called with progress updates (percentage). Defaults to a lambda that prints progress.
     """
     cache = [] 
     wb = load_workbook(xlsx_file_path, read_only=False, keep_vba=True, keep_links=True, rich_text=True)
+    onProgressChanged(20)
     for sheet_name in wb.sheetnames:
         ws = wb[sheet_name]
         for row in ws.iter_rows():
@@ -33,7 +36,9 @@ def translate_xlsx(xlsx_file_path: str, output_file_path: str, target_language: 
                     cache.append(cell.value)
                 if cell.comment:
                     cache.append(cell.comment.text)
+    onProgressChanged(30)
     res = translation.translate_sentences(cache, target_language, translation_model, delete_only)
+    onProgressChanged(80)
     for sheet_name in wb.sheetnames:
         ws = wb[sheet_name]
         for row in ws.iter_rows():
@@ -82,7 +87,7 @@ def pptx_to_xml(pptx_file_path: str, output_dir: str) -> None:
     with zipfile.ZipFile(pptx_file_path, 'r') as pptx:
         pptx.extractall(output_dir)
 
-def translate_pptx(pptx_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
+def translate_pptx(pptx_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False, onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%")) -> None:
     """
     Translates the content of a PPTX file to the specified target language.
 
@@ -92,6 +97,7 @@ def translate_pptx(pptx_file_path: str, output_file_path: str, target_language: 
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
         delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
+        onProgressChanged (Callable[[int], None]): Callback function to be called with progress updates (percentage). Defaults to a lambda that prints progress.
     """
     temp_xml = utils.build_path(utils.get_temp_folder(), f'{uuid.uuid4()}.xml') # will be a folder
     pptx_to_xml(pptx_file_path, temp_xml)
@@ -148,7 +154,7 @@ def docx_replace_segments(doc_obj, cache=[], delete_only: bool=False) -> None:
                 docx_replace_segments(cell, cache)
 
 
-def translate_docx(docx_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
+def translate_docx(docx_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False, onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%")) -> None:
     """
     Translates the content of a DOCX file to the specified target language.
 
@@ -158,6 +164,7 @@ def translate_docx(docx_file_path: str, output_file_path: str, target_language: 
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
         delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
+        onProgressChanged (Callable[[int], None]): Callback function to be called with progress updates (percentage). Defaults to a lambda that prints progress.
     """    
     doc = Document(docx_file_path)
     cache = []
@@ -166,13 +173,15 @@ def translate_docx(docx_file_path: str, output_file_path: str, target_language: 
     if 'Chinese' in target_language:
         sep = ''
     context = sep.join(cache)
+    onProgressChanged(40)
     #translation_model='openai' #todo delete
     res = translation.translate_sentences(cache, target_language, translation_model, delete_only, context)
+    onProgressChanged(80)
     docx_replace_segments(doc, res, delete_only)
     doc.save(output_file_path)
 
 
-def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
+def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False, onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%")) -> None:
     """
     Translates the content of a PDF file to the specified target language.
 
@@ -182,14 +191,16 @@ def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: st
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
         delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
+        onProgressChanged (Callable[[int], None]): Callback function to be called with progress updates (percentage). Defaults to a lambda that prints progress.
     """    
     docx_file_name = f'{str(uuid.uuid4())}_temp.docx'
     docx_file_path = utils.build_path(utils.get_temp_folder(), docx_file_name)
-    convert_pdf_to_docx(pdf_file_path, docx_file_path)    
+    convert_pdf_to_docx(pdf_file_path, docx_file_path) 
+    onProgressChanged(20)   
     translate_docx(docx_file_path, output_file_path, target_language, translation_model, delete_only)    
     os.remove(docx_file_path)
 
-def translate_txt(txt_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
+def translate_txt(txt_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False, onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%")) -> None:
     """
     Translates the content of a TXT file to the specified target language.
 
@@ -199,6 +210,7 @@ def translate_txt(txt_file_path: str, output_file_path: str, target_language: st
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
         delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
+        onProgressChanged (Callable[[int], None]): Callback function to be called with progress updates (percentage). Defaults to a lambda that prints progress.
     """
     with open(txt_file_path, 'r', encoding="utf8") as f:
         original = f.read()
@@ -206,10 +218,11 @@ def translate_txt(txt_file_path: str, output_file_path: str, target_language: st
         final_content = ''
     else:
         final_content = translation.translate_text(str(original), target_language, logLevel=100, model=translation_model)
+    onProgressChanged(80)
     with open(output_file_path, 'w') as f:
         f.write(final_content)
 
-def translate_xml(xml_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
+def translate_xml(xml_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False, onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%")) -> None:
     """
     Translates the content of an XML file to the specified target language.
 
@@ -219,19 +232,22 @@ def translate_xml(xml_file_path: str, output_file_path: str, target_language: st
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
         delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
+        onProgressChanged (Callable[[int], None]): Callback function to be called with progress updates (percentage). Defaults to a lambda that prints progress.
     """
     tree = ET.parse(xml_file_path)
     cache = []
     for node in tree.iter():
         cache.append(node.text)
+    onProgressChanged(30)
     res = translation.translate_sentences(cache, target_language, translation_model, delete_only)
+    onProgressChanged(80)
     for node in tree.iter():
         final_text = res.pop(0)
         node.text = final_text
     tree.write(output_file_path)
 
 
-def translate_html(html_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:    
+def translate_html(html_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False, onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%")) -> None:    
     """
     Translates the content of an HTML file to the specified target language.
 
@@ -241,19 +257,22 @@ def translate_html(html_file_path: str, output_file_path: str, target_language: 
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
         delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
+        onProgressChanged (Callable[[int], None]): Callback function to be called with progress updates (percentage). Defaults to a lambda that prints progress.
     """
     page = HTML.parse(html_file_path)
     doc = page.getroot()
     cache = []
     for node in doc.iter():
         cache.append(node.text)
+    onProgressChanged(30)
     res = translation.translate_sentences(cache, target_language, translation_model, delete_only)
+    onProgressChanged(80)
     for node in doc.iter():
         final_text = res.pop(0)       
         node.text = final_text
     page.write(output_file_path)
 
-def translate_image(image_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:    
+def translate_image(image_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False, onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%")) -> None:    
     """
     Translates the text content within an image file to the specified target language.
 
@@ -263,6 +282,7 @@ def translate_image(image_file_path: str, output_file_path: str, target_language
         target_language (str): Language to translate the content into. Defaults to 'English'.
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
         delete_only (bool): If True, only removes text without adding the translation. Defaults to False.
+        onProgressChanged (Callable[[int], None]): Callback function to be called with progress updates (percentage). Defaults to a lambda that prints progress.
 
     Returns:
         None: The translated image is saved to the specified output file path.
@@ -271,6 +291,7 @@ def translate_image(image_file_path: str, output_file_path: str, target_language
     img = im.read(image_file_path)
     img_deleted = np.copy(img)
     segments = im.MODELS.get_segments(img, im.MODELS.GOOGLEOCR)
+    onProgressChanged(30)
     if len(segments) > 0:
         locale = segments[0][-1]
         segments = segments[1:]
@@ -283,7 +304,9 @@ def translate_image(image_file_path: str, output_file_path: str, target_language
                 sentences.append(refined_sentence)
         else:
             sentences = [line[0] for line in lines]
-        translated_sentences = translation.translate_sentences(sentences, target_language, translation_model) 
+        onProgressChanged(40)
+        translated_sentences = translation.translate_sentences(sentences, target_language, translation_model)
+        onProgressChanged(70) 
         for i, segment in enumerate(lines):
             box = segment[1]
             img_deleted = im.remove_text_from_box(img_deleted, box)
@@ -299,21 +322,32 @@ def translate_image(image_file_path: str, output_file_path: str, target_language
     else:
         pil_img = im.cv_to_pil(img)
         print('[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]')
+    onProgressChanged(80)
     im.save_pil(pil_img, output_file_path)
 
-def translate_document(input_file_path: str, output_file_path: str='', target_language: str='English', translation_model: str='google', delete_only: bool=False) -> None:
+
+def translate_document(
+    input_file_path: str,
+    output_file_path: str = '',
+    target_language: str = 'English',
+    translation_model: str = 'google',
+    delete_only: bool = False,
+    onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%")
+) -> None:
     """
-    Translates the content of a document (PDF, DOCX, XML, HTML, TXT or images) to the specified target language.
+    Translates a document from an input file to a target language and saves the result to an output file.
+    Optionally reports progress through a callback function.
 
     Args:
-        input_file_path (str): Path to the document to be translated.
-        output_file_path (str): Path where the translated document will be saved. If not provided, it will be generated based on the input file path.
-        target_language (str): Language to translate the content into. Defaults to 'English'.
-        translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
-        delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
-
-    Raises:
-        Exception: If the file format is not supported.
+        input_file_path (str): Path to the input file containing the document to be translated.
+        output_file_path (str): Path to save the translated document. Defaults to an empty string.
+        target_language (str): The target language for translation. Defaults to 'English'.
+        translation_model (str): The model to use for translation. Defaults to 'google'.
+        delete_only (bool): Flag indicating if only deletion should be performed (not implemented in this example).
+        onProgressChanged (Callable[[int], None]): Callback function to be called with progress updates (percentage). Defaults to a lambda that prints progress.
+    
+    Returns:
+        None
     """
     ext = os.path.splitext(input_file_path)[-1]    
     if not output_file_path:
@@ -321,20 +355,20 @@ def translate_document(input_file_path: str, output_file_path: str='', target_la
         output_file_path = input_file_path.replace(f'{ext}', f'_{target_language}{extra}')
     
     if ext == '.xlsx':
-        return translate_xlsx(input_file_path, output_file_path, target_language, translation_model, delete_only)
+        return translate_xlsx(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
     if ext == '.pptx':
-        return translate_pptx(input_file_path, output_file_path, target_language, translation_model, delete_only)
+        return translate_pptx(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
     if ext == '.pdf':
-        return translate_pdf(input_file_path, output_file_path, target_language, translation_model, delete_only)
+        return translate_pdf(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
     if ext == '.docx':
-        return translate_docx(input_file_path, output_file_path, target_language, translation_model, delete_only)
+        return translate_docx(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
     if ext == '.xml':
-        return translate_xml(input_file_path, output_file_path, target_language, translation_model, delete_only)
+        return translate_xml(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
     if ext == '.html':
         return translate_html(input_file_path, output_file_path, target_language, translation_model, delete_only)
     if ext == '.txt':
-        return translate_txt(input_file_path, output_file_path, target_language, translation_model, delete_only)
+        return translate_txt(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
     if ext in ['.png', '.jpg', '.jpeg', '.tiff', '.bmp', '.gif']:
-        return translate_image(input_file_path, output_file_path, target_language, translation_model, delete_only)
+        return translate_image(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
     
     raise Exception(f'{ext} is not supported.')

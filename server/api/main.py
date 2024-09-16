@@ -23,8 +23,22 @@ from lib.errors import ApiKeyError
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, JSONResponse, Response
+from contextlib import asynccontextmanager
 
-app = FastAPI()
+
+
+# Define a lifespan event
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # This will run when the service starts
+    logger.info("FastAPI service has started!")
+    yield
+    # This will run when the service shuts down
+    logger.info("FastAPI service is shutting down.")
+
+# Create the FastAPI application with the lifespan context manager
+app = FastAPI(lifespan=lifespan)
+
 
 origins = [  
     "http://localhost",
@@ -50,10 +64,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
     It also fetches geolocation data based on the client IP and stores all relevant information asynchronously.
     """
 
-    async def dispatch(self, request: Request, call_next):  
-      
-        start_time = time.time()
-
+    async def dispatch(self, request: Request, call_next):        
         # Get some data from the Request
         route_name = request.scope["path"]
         method = request.method
@@ -78,6 +89,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
         # Save the request info (background thread, exception safe)
         request_id = str(uuid.uuid4())
+        start_time = time.perf_counter()
         request_info = {
             'id': request_id, 
             'entry_point': route_name, 
@@ -93,10 +105,10 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         # Process request
         error=None
         errorResponse = JSONResponse(status_code=500, content={'detail':'Internal Error. Please try again later.'})
-        try:
-            start_time = time.perf_counter()
+        try:            
             response = await call_next(request)
-            process_time = time.perf_counter() - start_time
+            end_time = time.perf_counter()
+            process_time = end_time - start_time
             formatted_process_time = '{:.2f} ms'.format(process_time * 1000)
             response.headers["X-Process-Time"] = formatted_process_time
         except ApiKeyError as err:
@@ -108,10 +120,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         errorResponse.headers['Access-Control-Allow-Origin'] = origin if origin else ''
         errorResponse.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
         errorResponse.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
-        
-        # Log and save more data (background thread, exception safe)
-        end_time = time.time()
-
+                
         def log_request(start_time, end_time, method, route_name, client_ip, request_id, error):           
             process_time = end_time - start_time
             formatted_process_time = '{:.2f}'.format(process_time * 1000)  # Convert to milliseconds

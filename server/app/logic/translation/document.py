@@ -1,4 +1,4 @@
-import json
+import json, time, uuid
 import threading, os
 import lib.log as logger
 from lib.errors import Error, ApiKeyError
@@ -93,12 +93,12 @@ def deepl_translate_document(input_path: str, output_path: str, language_code: s
 def translate_document(
     file_content: bytes, 
     filename: str,
-    document_id: str = None, 
+    document_id: str=None, 
     target_language: str = 'English', 
     translation_model: str = 'deepl', 
     document_model: str = 'digitalpixo',
     delete_only: bool=False,
-    email: str=None
+    email_addresses: str=None
 ) -> str:
     """
     Translates a document file to the specified target language using the specified translation model.
@@ -116,13 +116,26 @@ def translate_document(
         translation_model (str, optional): The translation model to use ('deepl', 'google', etc.). Defaults to 'deepl'.
         document_model (str, optional): The document processing model to use ('digitalpixo', 'deepl', 'google'). Defaults to 'digitalpixo'.
         delete_only (bool): Wether to delete the text only. Defaults to False.
-        email (str): A csv list of email addresses to send the translated document to. Defaults to None.
+        email_addresses (str): A csv list of email addresses to send the translated document to. Defaults to None.
 
     Returns:
         str: The path to the translated document.
     """
-    try:
-        with config.get_store():
+    with config.get_store() as store:
+        try:       
+
+            if document_id is None:
+                import uuid
+                document_id = str(uuid.uuid4())
+
+            translation_status={'id': document_id, 'file_name': filename, 'target_language': target_language, 'translation_model': translation_model, 'output_path': None, 'error': None, 'start_time': utils.get_now(), 'end_time': None, 'status': 'started', 'progress': 1, 'email_addresses': email_addresses, 'email_status': None}
+            store.save_entity('translations', translation_status, background=False)
+
+            def handleProgressChanged(percent, status=None, error=None):
+                translation_status['progress'] = percent                
+                translation_status['status'] = status
+                translation_status['error'] = error
+                store.save_entity('translations', translation_status)
 
             # Determine file extension and prepare file paths
             ext = utils.get_file_extension(filename)
@@ -133,6 +146,8 @@ def translate_document(
             if ext.lower() == 'pdf':
                 ext = 'docx'
             
+            handleProgressChanged(10)
+
             # Define output path
             temp_folder = utils.get_temp_folder()
             output_path = utils.build_path(temp_folder, f'{document_id}.{ext}')
@@ -142,7 +157,7 @@ def translate_document(
 
             # Translate the document using the specified model
             if document_model == 'digitalpixo':
-                translation.translate_document(input_path, output_path, target_language, translation_model, delete_only)
+                translation.translate_document(input_path, output_path, target_language, translation_model, delete_only, onProgressChanged=handleProgressChanged)
             elif document_model == 'deepl':
                 deepl_translate_document(input_path, output_path, language_code, delete_only)            
             elif document_model == 'google':
@@ -150,6 +165,8 @@ def translate_document(
             else:
                 raise ValueError(f"Unsupported document model: {document_model}")
             
+            handleProgressChanged(90)
+
             if not os.path.exists(output_path):
                 raise FileNotFoundError(f'{output_path} not found')
             
@@ -173,21 +190,23 @@ def translate_document(
                     logger.error(Error(e, f'Could not send the email with the translation to the customer. Original {original_filename}'))
             
 
-            if not email is None:
-                thread = threading.Thread(target=_sendEmail, args=[email, filename, output_path])
+            if not email_addresses is None:
+                thread = threading.Thread(target=_sendEmail, args=[email_addresses, filename, output_path])
                 thread.start()
+
+            handleProgressChanged(100)
 
             return output_path
     
-    except Exception as e:
-        # Log the error to a file
-        error_name = f'{document_id}_error.log'
-        error_path = utils.build_path(utils.get_temp_folder(), error_name)
-        with open(error_path, 'w') as f:
-            f.write(f"Error translating document: {str(e)}")
-        
-        # Re-raise the exception for the calling function to handle
-        raise e
+        except Exception as e:
+            # Log the error to a file
+            error_name = f'{document_id}_error.log'
+            error_path = utils.build_path(utils.get_temp_folder(), error_name)
+            with open(error_path, 'w') as f:
+                f.write(f"Error translating document: {str(e)}")
+            handleProgressChanged(100, ' error', str(e))
+            # Re-raise the exception for the calling function to handle
+            raise Error(e, f'Error translating document for {filename}, and id {document_id}')
 
 def request_translate_document(
     file_content: bytes, 
@@ -196,7 +215,8 @@ def request_translate_document(
     target_language: str = 'English', 
     translation_model: str = 'deepl', 
     document_model: str = 'digitalpixo',
-    delete_only: bool=False
+    delete_only: bool=False,
+    email_addresses: str=None
 ) -> None:
     """
     Asynchronously requests the translation of a document by running the translation process in a separate thread.
@@ -214,11 +234,12 @@ def request_translate_document(
         translation_model (str, optional): The translation model. Defaults to 'deepl'.
         document_model (str, optional): The document processing model. Defaults to 'digitalpixo'.
         delete_only (bool): Wether to delete the text only. Defaults to False.
+        email_addresses (str): A csv list of email addresses to send the translated document to. Defaults to None.
     """
     # Create and start a new thread for document translation
     thread = threading.Thread(
         target=translate_document, 
-        args=(file_content, filename, document_id, target_language, translation_model, document_model, delete_only)
+        args=(file_content, filename, document_id, target_language, translation_model, document_model, delete_only, email_addresses)
     )
     thread.start()
 

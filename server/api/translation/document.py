@@ -109,7 +109,7 @@ def translate_document(
         doc_id = check_api_key_and_return_doc_id(api_key)
         output_path = translation.translate_document(
             file.file.read(), file.filename, doc_id, target_language, translation_model, 
-            document_model='digitalpixo', delete_only=delete_only, email=email_addresses
+            document_model='digitalpixo', delete_only=delete_only, email_addresses=email_addresses
         )
         media_type = utils.get_mime_type(output_path)
         return FileResponse(output_path, media_type=media_type)
