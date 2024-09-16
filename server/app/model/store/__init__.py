@@ -1,20 +1,26 @@
-import threading, json
+import threading, json, queue, atexit
 import lib.database.factory as factory
 import lib.log as logger
 from lib.errors import Error, TrackError
 
 class Store():
     '''
-    Wrap the logic to persist the entities (i.e any object/dictionary with at least an 'id' field).
-    Currently return them with their values serialized.
-    Currently, in the gets, if get by id is not found, raise a TrackError. If get by some field is not found, return None.
-    todo: add a option to deserialize    
+    Wrap the logic to persist the entities (i.e., any object/dictionary with at least an 'id' field).
+    Currently returns them with their values serialized.
+    In the 'get' methods, if 'get by id' is not found, raise a TrackError. 
+    If 'get by some field' is not found, return None.
+    TODO: add an option to deserialize.
     '''
     def __init__(self, alias='default', env='prod'):
         try:
             self.alias = alias      
             self.env = env
             self.__db = factory.get_database(self.alias, self.env)
+            self.__queue = queue.Queue()
+            self.__thread = threading.Thread(target=self.worker)
+            self.__thread.start()
+            # Register the close method to be called on exit
+            atexit.register(self.close)
         except Exception as e:
             raise TrackError(e)
 
@@ -29,15 +35,41 @@ class Store():
 
     def close(self):
         try:
+            if self.__thread.is_alive():
+                self.__queue.put(None)
+                self.__queue.join()
+                self.__thread.join()
             self.__db.close()
-        except:
-            pass
+        except Exception as e:
+            print(f"Error during close of the store: {e}")
 
     def clear_all(self):
+        '''
+        Delete the entire store (e.g. will delete all tables of a database)
+
+        USE WITH CAUTION
+        '''
         try:
             self.__db.clear_all()
         except Exception as e:
-            raise TrackError(e)
+            raise TrackError(e)        
+
+    def worker(self):
+        try:
+            while True:
+                record = self.__queue.get()
+                if record is None:  # Sentinel to shut down the thread
+                    break
+                self.background_save(record.get('entity_name', 'No_entity_name_provided'), record.get('entity', None))
+                self.__queue.task_done()
+        except Exception as e:
+            logger.error(Error(e, f"Unexpected error in worker thread"))
+
+    def background_save(self, entity_name, entity):
+        try:                    
+            self.__db.save_entity(entity_name, entity)                    
+        except Exception as e:                   
+            logger.error(Error(e, f"Could not save an entity to {entity_name}. Id: {entity.get('id', None)}"))
 
     def save_entity(self, entity_name: str, entity, background: bool = True):
         """
@@ -46,7 +78,7 @@ class Store():
         Args:
             entity_name (str): The name of the entity type (e.g., 'users', 'products').
             entity (dict): The entity data to be saved.
-            background (bool, optional): Whether to save the entity in a background thread. Defaults to True.
+            background (bool, optional): Whether to save the entity in a background thread. Defaults to True, but should be used only if you don't expect to retrieve the entity any time soon, or don't care about potential failure.
 
         Raises:
             TrackError: If saving fails and `background` is set to False.
@@ -57,15 +89,8 @@ class Store():
             except Exception as e:
                 raise TrackError(e)
         else:
-            def background_save(entity_name, entity):
-                try:                    
-                    self.__db.save_entity(entity_name, entity)                    
-                except Exception as e:                   
-                    logger.error(Error(e, f"Could not save an entity to {entity_name}. Id: {entity.get('id', None)}"))
+           self.__queue.put({'entity_name': entity_name, 'entity': entity})
 
-            # Execute the save operation in a background thread
-            thread = threading.Thread(target=background_save, args=(entity_name, entity))
-            thread.start()
 
     def get_entity(self, entity_name: str, entity_id: str, cast: bool = False, exception_safe: bool = True):
         """
