@@ -156,11 +156,16 @@ def get_translation_status(document_id: str) -> dict:
     Raises:
         HTTPException: If the status retrieval fails or an internal error occurs.
     """   
-    response = translation.get_translated_document(document_id)
-    if response.get('status') == 'done':
-        file_path = response.get('result')
-        if not file_path:
-            raise Error(None, f"Could not find the translated document {document_id}")
-        media_type = utils.get_mime_type(file_path)
-        return FileResponse(file_path, media_type=media_type)
-    return response
+    try:
+        response = translation.get_translated_document(document_id)
+        if response.get('status') == 'done':
+            file_path = response.get('result')
+            print(file_path)
+            if file_path is None:
+                raise Error(None, f"Could not find the translated document {document_id}")
+            media_type = utils.get_mime_type(file_path)
+            return FileResponse(file_path, media_type=media_type)
+        return response
+    except Exception as e:
+        print(f'Damned: {e}')
+        raise e

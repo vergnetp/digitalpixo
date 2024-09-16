@@ -199,6 +199,7 @@ class Database:
     def get_entity(self, entity_name:str, id: str, cast: bool=False):
         '''
         Returns the entity based on its id.
+        If it i snot found, it returns None.
         If it exist, it will return it as a python dictionary, with at least 3 fields ('id', 'created' and 'updated', with the latest 2 being timestamps).
         If cast is True, the values will be casted to their original types (or remain serialized if the cast fails).
         Otherwise, every field will remain serialized and the client code need to know how to handle it.
@@ -219,7 +220,7 @@ class Database:
             values = self.execute_sql(sql)
             self.commit_transaction()
             if len(values) == 0:                
-                raise Exception(f'No entity found in {entity_name} for id: {id}')
+                return None
             return self.db_values_to_entity(values[0], entity_name, keys, types, cast)
         except Exception as e:
             raise TrackError(e)

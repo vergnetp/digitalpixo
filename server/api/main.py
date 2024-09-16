@@ -86,6 +86,8 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                         body = body.decode('utf-8')
             except:
                 pass
+        
+        error=None
 
         # Save the request info (background thread, exception safe)
         request_id = str(uuid.uuid4())
@@ -99,11 +101,13 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             'body': body,
             'ip': client_ip
         }
-        store = config.get_store()
-        store.save_entity('requests', request_info, background=True)
+        try:
+            with config.get_store() as store:
+                store.save_entity('requests', request_info, background=True)
+        except Exception as e:
+            error = e
 
-        # Process request
-        error=None
+        # Process request        
         errorResponse = JSONResponse(status_code=500, content={'detail':'Internal Error. Please try again later.'})
         try:            
             response = await call_next(request)
@@ -120,33 +124,39 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         errorResponse.headers['Access-Control-Allow-Origin'] = origin if origin else ''
         errorResponse.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
         errorResponse.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
-                
-        def log_request(start_time, end_time, method, route_name, client_ip, request_id, error):           
-            process_time = end_time - start_time
-            formatted_process_time = '{:.2f}'.format(process_time * 1000)  # Convert to milliseconds
 
-            msg = f"Request {method} {route_name} completed in {formatted_process_time} ms"
+        print(f'########### {error}')
 
-            # Fetch geolocation data
-            response = requests.get(f'http://ipinfo.io/{client_ip}/json')
-            geolocation_data = response.json() if response.status_code == 200 else {}
+        def log_request(start_time, end_time, method, route_name, client_ip, request_id, error): 
+            try:          
+                process_time = end_time - start_time
+                formatted_process_time = '{:.2f}'.format(process_time * 1000)  # Convert to milliseconds
 
-            # Log request details
-            logger.info(f'{msg} by: {json.dumps(geolocation_data)}', truncate=False)
-            if error:
-                logger.error(f'Error: {error}')
-   
-            # Save request info to the store
-            request_info = {
-                'id': request_id, 
-                'end_time': time.time(), 
-                'run_time': float(formatted_process_time),
-                'error': str(error), 
-                **geolocation_data
-            }
-            store = config.get_store()
-            store.save_entity('requests', request_info)
+                msg = f"Request {method} {route_name} completed in {formatted_process_time} ms"
 
+                # Fetch geolocation data
+                response = requests.get(f'http://ipinfo.io/{client_ip}/json')
+                geolocation_data = response.json() if response.status_code == 200 else {}
+
+                # Log request details
+                logger.info(f'{msg} by: {json.dumps(geolocation_data)}', truncate=False)
+                if error:
+                    logger.error(f'Error: {error}')
+    
+                # Save request info to the store
+                request_info = {
+                    'id': request_id, 
+                    'end_time': end_time, 
+                    'run_time': float(formatted_process_time),
+                    'error': str(error), 
+                    **geolocation_data
+                }
+                with config.get_store() as store:
+                    store.save_entity('requests', request_info)
+            except Exception as e:
+                logger.error(f'Error in the FastAPI middleware background logging of the request: {e}')
+
+        end_time = time.perf_counter()
         thread = threading.Thread(
             target=log_request, 
             args=[start_time, end_time, method, route_name, client_ip, request_id, error]

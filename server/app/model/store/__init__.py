@@ -1,4 +1,4 @@
-import threading, json, queue, atexit
+import threading, uuid, json, queue, atexit
 import lib.database.factory as factory
 import lib.log as logger
 from lib.errors import Error, TrackError
@@ -13,6 +13,8 @@ class Store():
     '''
     def __init__(self, alias='default', env='prod'):
         try:
+            self.__id = str(uuid.uuid4())
+            print(f'Store {self.__id} created.')
             self.alias = alias      
             self.env = env
             self.__db = factory.get_database(self.alias, self.env)
@@ -35,13 +37,19 @@ class Store():
 
     def close(self):
         try:
+            print(f'Closing the store {self.__id}...')
+            print(f'Thread alive: {str(self.__thread.is_alive())}')
             if self.__thread.is_alive():
                 self.__queue.put(None)
-                self.__queue.join()
+                print('1')
+                #self.__queue.join()
+                print('2')
                 self.__thread.join()
+                print('3')
             self.__db.close()
+            print(f'Store {self.__id} closed.')
         except Exception as e:
-            print(f"Error during close of the store: {e}")
+            print(f"Error during close of the store {self.__id}: {e}")
 
     def clear_all(self):
         '''
@@ -59,7 +67,9 @@ class Store():
             while True:
                 record = self.__queue.get()
                 if record is None:  # Sentinel to shut down the thread
+                    print('Breaking the worker thread')
                     break
+                print(f'Calling background save on {record.get('entity_name', 'No_entity_name_provided')}')
                 self.background_save(record.get('entity_name', 'No_entity_name_provided'), record.get('entity', None))
                 self.__queue.task_done()
         except Exception as e:

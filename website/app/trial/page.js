@@ -31,6 +31,7 @@ const StatusBar = ({
   const [error, setError] = useState(null);
   const [requestedTime, setRequestedTime] = useState(null);
   const [translatedFileUrl, setTranslatedFileUrl] = useState(null);
+  const [translationStatus, setTranslationStatus] = useState(null);
 
   const handleClick = (e) => {
     onSelect(id, translatedFileUrl);
@@ -48,6 +49,7 @@ const StatusBar = ({
       let ret = null;
       try {
         ret = await server.document_get_translation(document_id);
+        setTranslationStatus(JSON.stringify(ret));
         if (ret?.status == "done") {
           setLoading(false);
           let blob = ret.result;
@@ -154,15 +156,16 @@ const StatusBar = ({
         )}
       </div>
 
-      <div className="col-12 col-md d-flex align-items-cente">
+      <div className="col-12 col-md d-flex align-items-center">
         <div>Requested: {requestedTime}</div>
       </div>
+      <div>status: {translationStatus}</div>
 
       {error && (
         <div className="col-12 col-md">error: {JSON.stringify(error)}</div>
       )}
 
-      <div className="col-12 col-md d-flex align-items-cente">
+      <div className="col-12 col-md d-flex align-items-center">
         <div>
           <input
             type="checkbox"
