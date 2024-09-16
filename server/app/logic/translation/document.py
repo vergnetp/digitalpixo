@@ -128,7 +128,7 @@ def translate_document(
                 import uuid
                 document_id = str(uuid.uuid4())
 
-            translation_status={'id': document_id, 'file_name': filename, 'target_language': target_language, 'translation_model': translation_model, 'output_path': None, 'error': None, 'start_time': utils.get_now(), 'end_time': None, 'status': 'started', 'progress': 1, 'email_addresses': email_addresses, 'email_status': None}
+            translation_status={'id': document_id, 'file_name': filename, 'target_language': target_language, 'translation_model': translation_model, 'result': None, 'error': None, 'start_time': utils.get_now(), 'end_time': None, 'status': 'in progress', 'progress': 1, 'email_addresses': email_addresses, 'email_status': None}
             store.save_entity('translations', translation_status, background=False)
 
             def handleProgressChanged(percent, status=None, error=None):
@@ -194,7 +194,7 @@ def translate_document(
                 thread = threading.Thread(target=_sendEmail, args=[email_addresses, filename, output_path])
                 thread.start()
 
-            handleProgressChanged(100)
+            handleProgressChanged(100, 'done')
 
             return output_path
     
@@ -255,23 +255,9 @@ def get_translated_document(document_id: str = None) -> dict:
     Returns:
         dict: A dictionary containing the status and result (if completed).
     """
-    # Check for error log
-    error_name = f'{document_id}_error.log'
-    error_path = utils.build_path(utils.get_temp_folder(), error_name)
-
-    if os.path.exists(error_path):
-        with open(error_path, 'r') as f:
-            error = f.read()
-            raise Exception(f"Error during translation: {error}")
-
-    # Check if translation is complete
-    output_path = utils.get_temp_file_by_id(document_id)
-    
-    if output_path is None:
-        return {'status': 'in progress'}
-    
-    # Optionally clean up files after translation is done
-    if CLEAN_FILES:
-        utils.launch_files_cleaning(document_id)
-    
-    return {'status': 'done', 'result': output_path}
+    with config.get_store() as store:
+        translation_status = store.get_entity('translations', document_id)
+        status = translation_status.get('status', None)
+        if status == 'done' and CLEAN_FILES:
+            utils.launch_files_cleaning(document_id)
+        return status

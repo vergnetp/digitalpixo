@@ -51,20 +51,6 @@ def check_api_key_and_return_doc_id(api_key: str) -> str:
         app.logic.api_key.use_key(api_key)
     return str(uuid.uuid4())
 
-def safe_log_error(message: str):
-    """
-    Log an error message, ensuring no failure interrupts the main process.
-
-    Args:
-        message (str): The error message to log.
-
-    If logging fails, it is silently handled to avoid further disruption.
-    """
-    try:
-        logger.error(message)
-    except Exception as log_error:
-        print(f"Logging failed: {log_error}, Original message: {message}")
-
 def safe_refund_credit(api_key: str):
     """
     Attempt to refund credit, logging any failure.
@@ -77,7 +63,7 @@ def safe_refund_credit(api_key: str):
     try:
         app.logic.api_key.refund_credit(api_key)
     except Exception as refund_error:
-        safe_log_error(f"Failed to refund credit for API key {api_key}: {refund_error}")
+        logger.error(f"Failed to refund credit for API key {api_key}: {refund_error}")
 
 @router.post('/document/translate', tags=['document'])
 def translate_document(
@@ -115,8 +101,7 @@ def translate_document(
         return FileResponse(output_path, media_type=media_type)
     except ApiKeyError as err:
         raise err
-    except Exception as e:
-        safe_log_error(f"Translation error: {e}")
+    except Exception as e:       
         safe_refund_credit(api_key)
         raise e
 
@@ -153,8 +138,7 @@ def request_document_translation(
         return {'document_id': doc_id}
     except ApiKeyError as err:
         raise err
-    except Exception as e:
-        safe_log_error(f"Request translation error: {e}")
+    except Exception as e:        
         safe_refund_credit(api_key)
         raise e
 
@@ -179,4 +163,4 @@ def get_translation_status(document_id: str) -> dict:
             raise Error(None, f"Could not find the translated document {document_id}")
         media_type = utils.get_mime_type(file_path)
         return FileResponse(file_path, media_type=media_type)
-    return {'status': 'in progress'}  
+    return response
