@@ -1,14 +1,30 @@
 from datetime import datetime
+import queue, threading
 import lib.utils as utils
 
-# Verbose level to control the amount of logging
+# Verbose level to control the amount of logging ( if level is higher, nothing is logged)
 VERBOSE_LEVEL = 10
 
-def info(msg, level=0, truncate=True, is_debug=False):
+log_queue = queue.Queue()
+
+def log_worker():
+    while True:
+        record = log_queue.get()
+        if record is None:  # Sentinel to shut down the thread
+            break
+        log(record.get('message',''), record.get('level', 0), record.get('truncate', True), record.get('is_debug', False))
+        log_queue.task_done()
+
+log_thread = threading.Thread(target=log_worker)
+log_thread.daemon = True  # thread will shut down with the program
+log_thread.start()
+
+   
+def log(msg, level=0, truncate=True, is_debug=False):
     """
     Print a message to stdout and optionally to a log file.
 
-    EXCEPTION SAFE.
+    EXCEPTION SAFE. ON THE MAIN THREAD.
 
     Args:
         msg (str): The message to print.
@@ -55,11 +71,27 @@ def get_log_path(date=None):
         utils.get_root(), 'server', 'resources', 'files', 'logs', f'{date}.log'
     )
 
+
+def info(msg, level=0, truncate=True, is_debug=False):
+    """
+    Print a message to stdout and optionally to a log file.
+
+    EXCEPTION SAFE. BACKGROUND THREAD.
+
+    Args:
+        msg (str): The message to print.
+        level (int, optional): Indentation level for the message. Defaults to 0.
+        truncate (bool, optional): Whether to truncate the message to 100 characters. Defaults to True.
+        is_debug (bool, optional): If True, only print to stdout. Defaults to False.
+    """
+    log_queue.put({'message':msg, 'level':level, 'truncate':truncate, 'is_debug':is_debug})
+
+
 def error(msg, level=0):
     """
     Log an error message.
 
-    EXCEPTION SAFE.
+    EXCEPTION SAFE. BACKGROUND THREAD.
 
     Args:
         msg (str): The error message to log.
@@ -71,10 +103,11 @@ def debug(msg, level=0):
     """
     Log a debug message to stdout.
 
-    EXCEPTION SAFE.
+    EXCEPTION SAFE. BACKGROUND THREAD.
 
     Args:
         msg (str): The debug message to log.
         level (int, optional): Indentation level for the message. Defaults to 0.
     """
     info(f'DEBUG: {msg}', level, truncate=False, is_debug=True)
+ 
