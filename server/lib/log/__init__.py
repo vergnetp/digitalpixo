@@ -8,6 +8,8 @@ def info(msg, level=0, truncate=True, is_debug=False):
     """
     Print a message to stdout and optionally to a log file.
 
+    EXCEPTION SAFE.
+
     Args:
         msg (str): The message to print.
         level (int, optional): Indentation level for the message. Defaults to 0.
@@ -34,6 +36,8 @@ def info(msg, level=0, truncate=True, is_debug=False):
                 log_file.write(formatted_msg)
         except IOError:
             print(f'Cannot log to the file as the file path cannot be found: {log_file_path}')
+        except Exception as e:
+            print(f'Cannot log due to an unknown error: {e}')
 
 def get_log_path(date=None):
     """
@@ -55,6 +59,8 @@ def error(msg, level=0):
     """
     Log an error message.
 
+    EXCEPTION SAFE.
+
     Args:
         msg (str): The error message to log.
         level (int, optional): Indentation level for the message. Defaults to 0.
@@ -64,6 +70,8 @@ def error(msg, level=0):
 def debug(msg, level=0):
     """
     Log a debug message to stdout.
+
+    EXCEPTION SAFE.
 
     Args:
         msg (str): The debug message to log.
