@@ -8,13 +8,20 @@ class Store():
     Wrap the logic to persist the entities (i.e., any object/dictionary with at least an 'id' field).
     Currently returns them with their values serialized.
     In the 'get' methods, if 'get by id' is not found, raise a TrackError. 
-    If 'get by some field' is not found, return None.
+    If 'get by some field' is not found, return None.    
     TODO: add an option to deserialize.
     '''
-    def __init__(self, alias='default', env='prod'):
+    def __init__(self, alias='default', env='prod', id=None):
         try:
-            self.__id = str(uuid.uuid4())
-            print(f'Store {self.__id} created.')
+            self.__id = id            
+            if self.__id is None:
+                import inspect
+                frame = inspect.currentframe()       
+                caller_frame = frame.f_back       
+                caller_info = f'{caller_frame.f_code.co_filename}.{caller_frame.f_code.co_name} (line {caller_frame.f_lineno})'
+                self.__id = caller_info
+            self.__id = f'server{self.__id.split('server')[-1]}'
+            logger.debug(f'Store "{self.__id}" created.')
             self.alias = alias      
             self.env = env
             self.__db = factory.get_database(self.alias, self.env)
@@ -35,22 +42,6 @@ class Store():
     def __del__(self):
         self.close()
 
-    def close(self):
-        try:
-            print(f'Closing the store {self.__id}...')
-            print(f'Thread alive: {str(self.__thread.is_alive())}')
-            if self.__thread.is_alive():
-                self.__queue.put(None)
-                print('1')
-                #self.__queue.join()
-                print('2')
-                self.__thread.join()
-                print('3')
-            self.__db.close()
-            print(f'Store {self.__id} closed.')
-        except Exception as e:
-            print(f"Error during close of the store {self.__id}: {e}")
-
     def clear_all(self):
         '''
         Delete the entire store (e.g. will delete all tables of a database)
@@ -61,25 +52,47 @@ class Store():
             self.__db.clear_all()
         except Exception as e:
             raise TrackError(e)        
+        
+    def close(self):
+        try:
+            if self.__thread.is_alive():
+                logger.debug('Worker thread is alive, asking to stop it...')
+                
+                self.__queue.put(None)  # Send sentinel to stop the worker
+                logger.debug('Sentinel put in queue, waiting for queue to join...')
+                
+                self.__queue.join()  # Wait for all tasks to be processed
+                logger.debug('Queue joined, now joining thread...')
+                
+                self.__thread.join()  # Ensure the thread is finished
+                logger.debug('Thread successfully joined')
+            
+            logger.debug('Closing the database...')
+            self.__db.close()
+            logger.debug(f'Store "{self.__id}" properly closed.')
+        except Exception as e:
+            logger.debug(f"Error during close of the store {self.__id}: {e}")
 
     def worker(self):
-        try:
-            while True:
-                record = self.__queue.get()
-                if record is None:  # Sentinel to shut down the thread
-                    print('Breaking the worker thread')
-                    break
-                print(f'Calling background save on {record.get('entity_name', 'No_entity_name_provided')}')
-                self.background_save(record.get('entity_name', 'No_entity_name_provided'), record.get('entity', None))
-                self.__queue.task_done()
-        except Exception as e:
-            logger.error(Error(e, f"Unexpected error in worker thread"))
+        while True:
+            task = self.__queue.get()
+            logger.debug(f"Worker received task: {task}")
+            try:
+                if task is None:
+                    logger.debug("None received, exiting worker thread.")
+                    break  # Exit the loop, expect the thread to stop
+                # Process the task         
+                self.__db.save_entity(
+                    task.get('entity_name', 'No_entity_name_provided'),
+                    task.get('entity', None)
+                )
+            except Exception as e:
+                logger.error(f"Unexpected error in worker thread: {e}")
+            finally:
+                logger.debug("Marking task as done")
+                self.__queue.task_done()  # Always mark the task as done
+        logger.debug("Worker thread loop exited")
 
-    def background_save(self, entity_name, entity):
-        try:                    
-            self.__db.save_entity(entity_name, entity)                    
-        except Exception as e:                   
-            logger.error(Error(e, f"Could not save an entity to {entity_name}. Id: {entity.get('id', None)}"))
 
     def save_entity(self, entity_name: str, entity, background: bool = True):
         """
@@ -143,33 +156,33 @@ class Store():
 
         Raises:
             TrackError: If retrieving the entity fails and `exception_safe` is set to False.
-        """
+        """        
         try:
-            # Ensure pattern is a dictionary
+            # Ensure pattern is a dictionary            
             if not isinstance(pattern, dict):
                 pattern = pattern.__dict__
-
+           
             keys = list(pattern.keys())
             where_clauses = []
             values = []
-
+            
             for key in keys:
-                where_clauses.append(f"{key}={self.placeholder()}")
+                where_clauses.append(f"{key}={self.__db.placeholder()}")
                 values.append(pattern[key])
 
             where_clause = " and ".join(where_clauses)
             query = f"SELECT id FROM {entity_name} WHERE {where_clause}"
+            
             ret = self.__db.execute_sql(query, tuple(values))
-
+            
             if ret:
                 entity_id = ret[0][0]
                 return self.get_entity(entity_name, entity_id, cast, exception_safe)
             else:
                 raise Exception('No id found matching the pattern')
         except Exception as e:
-            error = Error(e, f"Could not get entity by {json.dumps(pattern)} from {entity_name}")
-            if exception_safe:
-                logger.error(error)
+            logger.debug(f"Could not get entity by {json.dumps(pattern)} from {entity_name}")
+            if exception_safe:                
                 return None
             else:
                 raise TrackError(e)

@@ -131,11 +131,12 @@ def translate_document(
             translation_status={'id': document_id, 'file_name': filename, 'target_language': target_language, 'translation_model': translation_model, 'result': None, 'error': None, 'start_time': utils.get_now(), 'end_time': None, 'status': 'in progress', 'progress': 1, 'email_addresses': email_addresses, 'email_status': None}
             store.save_entity('translations', translation_status, background=False)
 
-            def handleProgressChanged(percent, status=None, error=None, result=None):
+            def handleProgressChanged(percent, status=None, error=None, result=None, end_time=None):
                 translation_status['progress'] = percent                
                 translation_status['status'] = status
                 translation_status['error'] = error
                 translation_status['result'] = result
+                translation_status['end_time'] = end_time
                 store.save_entity('translations', translation_status)
 
             # Determine file extension and prepare file paths
@@ -195,7 +196,7 @@ def translate_document(
                 thread = threading.Thread(target=_sendEmail, args=[email_addresses, filename, output_path])
                 thread.start()
 
-            handleProgressChanged(100, 'done', result=output_path)
+            handleProgressChanged(100, 'done', result=output_path, end_time=utils.get_now())
 
             return output_path
     
@@ -205,7 +206,7 @@ def translate_document(
             error_path = utils.build_path(utils.get_temp_folder(), error_name)
             with open(error_path, 'w') as f:
                 f.write(f"Error translating document: {str(e)}")
-            handleProgressChanged(100, ' error', str(e))
+            handleProgressChanged(100, ' error', str(e), end_time=utils.get_now())
             # Re-raise the exception for the calling function to handle
             raise Error(e, f'Error translating document for {filename}, and id {document_id}')
 

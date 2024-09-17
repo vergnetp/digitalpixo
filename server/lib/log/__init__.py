@@ -7,19 +7,31 @@ VERBOSE_LEVEL = 10
 
 log_queue = queue.Queue()
 
+
+
 def log_worker():
     while True:
-        record = log_queue.get()
-        if record is None:  # Sentinel to shut down the thread
-            break
-        log(record.get('message',''), record.get('level', 0), record.get('truncate', True), record.get('is_debug', False))
-        log_queue.task_done()
+        try:
+            record = log_queue.get()
+            if record is None:  # Sentinel to shut down the thread
+                break
+            log(record.get('message',''), record.get('level', 0), record.get('truncate', True), record.get('is_debug', False))
+        finally:
+            log_queue.task_done()
 
 log_thread = threading.Thread(target=log_worker)
 log_thread.daemon = True  # thread will shut down with the program
 log_thread.start()
 
-   
+def close():  
+    global log_queue
+    global log_thread    
+    if log_thread.is_alive():
+        log_queue.put(None)  # Send sentinel to stop the worker 
+        log_queue.join()  # Wait for all tasks to be processed        
+        log_thread.join()  # Ensure the thread is finished  
+    print('logger properly closed.')      
+
 def log(msg, level=0, truncate=True, is_debug=False):
     """
     Print a message to stdout and optionally to a log file.
@@ -72,7 +84,7 @@ def get_log_path(date=None):
     )
 
 
-def info(msg, level=0, truncate=True, is_debug=False):
+def queue_msg(msg, level=0, truncate=True, is_debug=False):
     """
     Print a message to stdout and optionally to a log file.
 
@@ -86,6 +98,19 @@ def info(msg, level=0, truncate=True, is_debug=False):
     """
     log_queue.put({'message':msg, 'level':level, 'truncate':truncate, 'is_debug':is_debug})
 
+def info(msg, level=0, truncate=True):
+    """
+    Print a message to stdout and optionally to a log file.
+
+    EXCEPTION SAFE. BACKGROUND THREAD.
+
+    Args:
+        msg (str): The message to print.
+        level (int, optional): Indentation level for the message. Defaults to 0.
+        truncate (bool, optional): Whether to truncate the message to 100 characters. Defaults to True.        
+    """
+    queue_msg(f'INFO: {msg}', level, truncate=truncate)
+
 
 def error(msg, level=0):
     """
@@ -97,7 +122,7 @@ def error(msg, level=0):
         msg (str): The error message to log.
         level (int, optional): Indentation level for the message. Defaults to 0.
     """
-    return info(f'\n{msg}', level, truncate=False)
+    queue_msg(f'ERROR:\n{msg}', level, truncate=False)
 
 def debug(msg, level=0):
     """
@@ -109,5 +134,5 @@ def debug(msg, level=0):
         msg (str): The debug message to log.
         level (int, optional): Indentation level for the message. Defaults to 0.
     """
-    info(f'DEBUG: {msg}', level, truncate=False, is_debug=True)
+    queue_msg(f'DEBUG: {msg}', level, truncate=False, is_debug=True)
  

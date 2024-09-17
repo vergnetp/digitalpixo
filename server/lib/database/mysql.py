@@ -7,17 +7,18 @@ import lib.database.config as config
 import lib.database.interface as interface
 from lib.errors import Error, TrackError
 
+DEBUG_LEVEL = 2
 connection_pool = None
 
 class MySqlDataBase(interface.Database):
     def __init__(self, config: config.MySqlDataBaseConfig, env='prod'): 
         global connection_pool
         try:       
-            super().__init__(config, env)           
-            debug('Initializing db: {0}'.format(config))            
+            super().__init__(config, env)
             self.__placeholder = '%s'
             self.env = env
-            self.alias = config['alias']   
+            self.alias = config.get('alias', 'NoAliasProvided')
+            debug('Initializing db: {0}'.format(config), DEBUG_LEVEL) 
             try:
                 config_args = config['config'][str(env)]
             except:
@@ -49,13 +50,10 @@ class MySqlDataBase(interface.Database):
                     user=self.username,
                     password=self.password
                 )         
-                self.__connection = connection_pool.get_connection()
-                if self.__connection is None or not self.__connection.is_connected():
-                    raise Exception('The MySql connection is not working')
+                self.reset_connection()
             except Exception as e:
               raise Exception('Could not connect to {0}: {1}'.format(self.alias, str(e)))
-            self.__connection.autocommit = False
-            self.__cursor = self.__connection.cursor()
+            
         except Exception as e:
             raise TrackError(e)  
 
@@ -72,21 +70,30 @@ class MySqlDataBase(interface.Database):
         return self
 
     def __exit__(self,a,b,c):
-        debug('exiting database {0}'.format(self.alias))
         self.close()
         pass
+    
+    def reset_connection(self):
+        self.close()
+        self.__connection = connection_pool.get_connection()
+        if self.__connection is None or not self.__connection.is_connected():
+            raise Exception('The MySql connection is not working')
+        self.__connection.autocommit = False
+        self.__cursor = self.__connection.cursor()
 
     def close(self):
         try:
             if self.__connection is not None and self.__connection.is_connected():
-                debug('Cleaning db {0}'.format(self.alias))                
+                debug('Cleaning db {0}'.format(self.alias), DEBUG_LEVEL)                               
                 self.__cursor.close()
+                debug('Cursor closed', DEBUG_LEVEL)                
                 self.__connection.close()
+                debug('Connection closed', DEBUG_LEVEL)
                 self.__connection = None
                 self.__cursor = None
-                debug('Cleaning done')
+                debug('Cleaning done', DEBUG_LEVEL)
         except:
-            debug('Cleaning failed')
+            debug('Cleaning failed', DEBUG_LEVEL)
 
     def clear_all(self):
         try:            

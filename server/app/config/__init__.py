@@ -5,6 +5,7 @@ from lib.errors import Error
 import lib.log as logger
 import lib.utils as utils
 import app.model as model
+import inspect
 
 class Store_Env(Enum):
     DEV = 'dev'
@@ -215,14 +216,27 @@ def get_store_env():
 def get_store_alias():
     return get_config().store_alias
 
+_store=None
+try:
+    _store = model.Store(get_store_alias(), get_store_env(), 'MainStore')
+except:
+    pass
+
 def get_store():
     """
     Returns:
         Store: an object that enable to save_order, get_customer etc
+        Is created once upon loading of this module, so that changes in config (new database) woudl not be picked up (need an app restart)
     """
-    try:       
-        store = model.Store(get_store_alias(), get_store_env())        
-        return store
+    try: 
+        global _store        
+        if _store is None:
+            import inspect
+            frame = inspect.currentframe()       
+            caller_frame = frame.f_back       
+            caller_info = f'{caller_frame.f_code.co_filename}.{caller_frame.f_code.co_name} (line {caller_frame.f_lineno})'
+            _store = model.Store(get_store_alias(), get_store_env(), caller_info)        
+        return _store
     except Error as e:          
         raise Error(e, 'Error while creating the Store')
        

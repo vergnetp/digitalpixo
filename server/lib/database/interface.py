@@ -101,7 +101,7 @@ class Database:
     def save_entity(self, entity_name:str, entity: Entity):
         '''
         Insert or replace an entity. It only needs to have an 'id' field.
-        NB. It will add a 'created' and an 'updated' fields, whcih are serialized timestamps ('updated' is updated every time the entity is modified)
+        NB. It will add a 'created' and an 'updated' fields, which are serialized timestamps ('updated' is updated every time the entity is modified)
         For example, saving {'id':'5f5f-fef5', 'newField':'whatever'} will add the newField to any existing '5f5f-fef5' entity (or replace the value).
         The entity can be a python object or a dictionary.
         The values are serialized (using str), worth bearing in mind in case of list or nested objects.
@@ -138,8 +138,12 @@ class Database:
                 if 'id' not in keys:
                     dico['id'] = uuid.uuid4()
                 if 'created' not in keys:
-                    dico['created'] = time.time()                
-                dico['updated'] = time.time()
+                    dico['created'] = utils.get_now()               
+                dico['updated'] = utils.get_now()
+                day, month, year = utils.get_current_date()
+                dico['Updated_day'] = day
+                dico['Updated_month'] = month
+                dico['Updated_year'] = year
 
                 # Add the entity fields to the 2 tables:
                 keys = list(dico.keys())            
