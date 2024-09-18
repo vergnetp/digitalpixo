@@ -69,20 +69,23 @@ app.add_middleware(
 
 
 def get_device_info(request):
-    user_agent_str = request.headers.get('user-agent')
-    user_agent = user_agents.parse(user_agent_str)
-    device_info = {
-        "browser": user_agent.browser.family,     # e.g. 'Chrome'
-        "browser_version": user_agent.browser.version_string,  # e.g. '86.0'
-        "os": user_agent.os.family,               # e.g. 'Windows', 'iOS'
-        "os_version": user_agent.os.version_string, # e.g. '10'
-        "device": user_agent.device.family,       # e.g. 'iPhone'
-        "is_mobile": user_agent.is_mobile,        # True/False
-        "is_tablet": user_agent.is_tablet,        # True/False
-        "is_pc": user_agent.is_pc,                # True/False
-        "is_bot": user_agent.is_bot,              # True/False
-    }
-    return device_info
+    try:
+        user_agent_str = request.headers.get('user-agent')
+        user_agent = user_agents.parse(user_agent_str)
+        device_info = {
+            "browser": user_agent.browser.family,     # e.g. 'Chrome'
+            "browser_version": user_agent.browser.version_string,  # e.g. '86.0'
+            "os": user_agent.os.family,               # e.g. 'Windows', 'iOS'
+            "os_version": user_agent.os.version_string, # e.g. '10'
+            "device": user_agent.device.family,       # e.g. 'iPhone'
+            "is_mobile": user_agent.is_mobile,        # True/False
+            "is_tablet": user_agent.is_tablet,        # True/False
+            "is_pc": user_agent.is_pc,                # True/False
+            "is_bot": user_agent.is_bot,              # True/False
+        }
+        return device_info
+    except Exception as e:
+        return {'error': str(e)}
 
 class LoggingMiddleware(BaseHTTPMiddleware):
     """
