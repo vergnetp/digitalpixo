@@ -120,95 +120,88 @@ def translate_document(
 
     Returns:
         str: The path to the translated document.
-    """
-    with config.get_store() as store:
-        try:       
+    """    
+    try:       
+        store = config.get_store()
+        if document_id is None:
+            import uuid
+            document_id = str(uuid.uuid4())
 
-            if document_id is None:
-                import uuid
-                document_id = str(uuid.uuid4())
+        translation_status={'id': document_id, 'file_name': filename, 'target_language': target_language, 'translation_model': translation_model, 'result': None, 'error': None, 'start_time': utils.get_now(), 'end_time': None, 'status': 'in progress', 'progress': 1, 'email_addresses': email_addresses, 'email_status': None}
+        store.save_entity('translations', translation_status, background=False)
 
-            translation_status={'id': document_id, 'file_name': filename, 'target_language': target_language, 'translation_model': translation_model, 'result': None, 'error': None, 'start_time': utils.get_now(), 'end_time': None, 'status': 'in progress', 'progress': 1, 'email_addresses': email_addresses, 'email_status': None}
-            store.save_entity('translations', translation_status, background=False)
+        def handleProgressChanged(percent, status=None, error=None, result=None, end_time=None):
+            translation_status['progress'] = percent                
+            translation_status['status'] = status
+            translation_status['error'] = error
+            translation_status['result'] = result
+            translation_status['end_time'] = end_time
+            store.save_entity('translations', translation_status)
 
-            def handleProgressChanged(percent, status=None, error=None, result=None, end_time=None):
-                translation_status['progress'] = percent                
-                translation_status['status'] = status
-                translation_status['error'] = error
-                translation_status['result'] = result
-                translation_status['end_time'] = end_time
-                store.save_entity('translations', translation_status)
+        # Determine file extension and prepare file paths
+        ext = utils.get_file_extension(filename)
+        file_name = f'{document_id}_input.{ext}'
+        input_path = utils.save_temp_file(file_content, file_name)
 
-            # Determine file extension and prepare file paths
-            ext = utils.get_file_extension(filename)
-            file_name = f'{document_id}_input.{ext}'
-            input_path = utils.save_temp_file(file_content, file_name)
+        # Convert PDF to DOCX for processing
+        if ext.lower() == 'pdf':
+            ext = 'docx'
+        
+        handleProgressChanged(10)
 
-            # Convert PDF to DOCX for processing
-            if ext.lower() == 'pdf':
-                ext = 'docx'
-            
-            handleProgressChanged(10)
+        # Define output path
+        temp_folder = utils.get_temp_folder()
+        output_path = utils.build_path(temp_folder, f'{document_id}.{ext}')
 
-            # Define output path
-            temp_folder = utils.get_temp_folder()
-            output_path = utils.build_path(temp_folder, f'{document_id}.{ext}')
+        # Get language code
+        language_code = translation.get_language_code(target_language, translation_model)
 
-            # Get language code
-            language_code = translation.get_language_code(target_language, translation_model)
+        # Translate the document using the specified model
+        if document_model == 'digitalpixo':
+            translation.translate_document(input_path, output_path, target_language, translation_model, delete_only, onProgressChanged=handleProgressChanged)
+        elif document_model == 'deepl':
+            deepl_translate_document(input_path, output_path, language_code, delete_only)            
+        elif document_model == 'google':
+            google_translate_document(input_path, output_path, language_code, delete_only)            
+        else:
+            raise ValueError(f"Unsupported document model: {document_model}")
+        
+        handleProgressChanged(90)
 
-            # Translate the document using the specified model
-            if document_model == 'digitalpixo':
-                translation.translate_document(input_path, output_path, target_language, translation_model, delete_only, onProgressChanged=handleProgressChanged)
-            elif document_model == 'deepl':
-                deepl_translate_document(input_path, output_path, language_code, delete_only)            
-            elif document_model == 'google':
-                google_translate_document(input_path, output_path, language_code, delete_only)            
-            else:
-                raise ValueError(f"Unsupported document model: {document_model}")
-            
-            handleProgressChanged(90)
+        if not os.path.exists(output_path):
+            raise FileNotFoundError(f'{output_path} not found')
+        
+        def _sendEmail(email, original_filename, file_path):
+            import lib.email as emailer     
+            import app.config as config                  
+            subject = f'DigitalPixo - Your translation of "{original_filename}"'
+            text = f"""Please find attached the translation of "{original_filename}".\n\n
+            Warm regards,\n\n
+            The DigitalPixo Team\n"""
+            html = None
+            try:
+                with open(utils.build_path(utils.get_root(), 'server', 'app', 'config', 'translation.html')) as f:
+                    html = f.read()
+                    html = html.replace('[filename]', original_filename).replace('[domain]', config.get_website_domain())
+            except:
+                pass
+            try:
+                emailer.send_email(subject, text=text, html=html, recipients=email.split(','), attached_file_path=file_path)
+            except Exception as e:             
+                logger.error(Error(e, f'Could not send the email with the translation to the customer. Original {original_filename}'))
+        
 
-            if not os.path.exists(output_path):
-                raise FileNotFoundError(f'{output_path} not found')
-            
-            def _sendEmail(email, original_filename, file_path):
-                import lib.email as emailer     
-                import app.config as config                  
-                subject = f'DigitalPixo - Your translation of "{original_filename}"'
-                text = f"""Please find attached the translation of "{original_filename}".\n\n
-                Warm regards,\n\n
-                The DigitalPixo Team\n"""
-                html = None
-                try:
-                    with open(utils.build_path(utils.get_root(), 'server', 'app', 'config', 'translation.html')) as f:
-                        html = f.read()
-                        html = html.replace('[filename]', original_filename).replace('[domain]', config.get_website_domain())
-                except:
-                    pass
-                try:
-                    emailer.send_email(subject, text=text, html=html, recipients=email.split(','), attached_file_path=file_path)
-                except Exception as e:             
-                    logger.error(Error(e, f'Could not send the email with the translation to the customer. Original {original_filename}'))
-            
+        if not email_addresses is None:
+            thread = threading.Thread(target=_sendEmail, args=[email_addresses, filename, output_path])
+            thread.start()
 
-            if not email_addresses is None:
-                thread = threading.Thread(target=_sendEmail, args=[email_addresses, filename, output_path])
-                thread.start()
+        handleProgressChanged(100, 'done', result=output_path, end_time=utils.get_now())
 
-            handleProgressChanged(100, 'done', result=output_path, end_time=utils.get_now())
-
-            return output_path
+        return output_path
     
-        except Exception as e:
-            # Log the error to a file
-            error_name = f'{document_id}_error.log'
-            error_path = utils.build_path(utils.get_temp_folder(), error_name)
-            with open(error_path, 'w') as f:
-                f.write(f"Error translating document: {str(e)}")
-            handleProgressChanged(100, ' error', str(e), end_time=utils.get_now())
-            # Re-raise the exception for the calling function to handle
-            raise Error(e, f'Error translating document for {filename}, and id {document_id}')
+    except Exception as e:        
+        handleProgressChanged(100, ' error', str(e), end_time=utils.get_now())        
+        raise Error(e, f'Error translating document for {filename}, and id {document_id}')
 
 def request_translate_document(
     file_content: bytes, 
@@ -257,11 +250,11 @@ def get_translated_document(document_id: str = None) -> dict:
     Returns:
         dict: A dictionary containing the status and result (if completed).
     """
-    with config.get_store() as store:
-        translation_status = store.get_entity('translations', document_id)
-        if translation_status is None:
-            return {'status':'not started'}
-        status = translation_status.get('status', None)
-        if status == 'done' and CLEAN_FILES:
-            utils.launch_files_cleaning(document_id)
-        return translation_status
+    store = config.get_store()
+    translation_status = store.get_entity('translations', document_id)
+    if translation_status is None:
+        return {'status':'not started'}
+    status = translation_status.get('status', None)
+    if status == 'done' and CLEAN_FILES:
+        utils.launch_files_cleaning(document_id)
+    return translation_status

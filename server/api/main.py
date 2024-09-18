@@ -1,7 +1,7 @@
 import os, sys, signal, time, requests, json, threading, uuid
 pth = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.append(pth)
-
+import user_agents
 import uvicorn
 from typing import Union
 import lib.utils as utils
@@ -67,6 +67,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+def get_device_info(request):
+    user_agent_str = request.headers.get('user-agent')
+    user_agent = user_agents.parse(user_agent_str)
+    device_info = {
+        "browser": user_agent.browser.family,     # e.g. 'Chrome'
+        "browser_version": user_agent.browser.version_string,  # e.g. '86.0'
+        "os": user_agent.os.family,               # e.g. 'Windows', 'iOS'
+        "os_version": user_agent.os.version_string, # e.g. '10'
+        "device": user_agent.device.family,       # e.g. 'iPhone'
+        "is_mobile": user_agent.is_mobile,        # True/False
+        "is_tablet": user_agent.is_tablet,        # True/False
+        "is_pc": user_agent.is_pc,                # True/False
+        "is_bot": user_agent.is_bot,              # True/False
+    }
+    return device_info
+
 class LoggingMiddleware(BaseHTTPMiddleware):
     """
     Middleware for logging request information and processing errors.
@@ -88,12 +105,13 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             return errorResponse
                  
         start_time = utils.get_now()        
-        ignored_routes = ['/docs', '/openapi.json', '/shutdown'] # entry points we don't want to save in store
+        ignored_routes = ['/', '/test', '/docs', '/openapi.json', '/shutdown'] # entry points we don't want to save in store
         route_name = request.scope["path"]
         route_name = request.scope["path"]        
         method = request.method                
         client_ip = request.client.host
         request_id = str(uuid.uuid4())
+        device_info = get_device_info(request)
         if not route_name in ignored_routes:
             # Get some data from the Request            
             body = None
@@ -121,6 +139,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                     'query_params': query_params,
                     'body': body,
                     'ip': client_ip,
+                    'device_info': json.dumps(device_info),
                     'error': None
                 }
                 store = config.get_store()
@@ -191,15 +210,15 @@ app.include_router(admin.router)
 app.include_router(users.router)
 
 @app.get("/")
-def read_root(): 
-    try:
-        msg = "Environment: {0}\nVersion: {1}\nBuilt: {2}\nProcess id: {3}".format(config.get_app_env(), config.get_version(), config.get_build_time(), os.getpid())
-        return PlainTextResponse(msg)
-    except Exception as e:
-        raise HTTPException(500, 'Internal Error')
+def read_root():
+    msg = "Environment: {0}\nVersion: {1}\nBuilt: {2}\nProcess id: {3}".format(config.get_app_env(), config.get_version(), config.get_build_time(), os.getpid())
+    return PlainTextResponse(msg)
+    
 
 @app.get("/shutdown")
-async def shutdown():
+async def shutdown(token: str):
+    if not config.get_admin_token() == token:
+        raise Exception("Unauthorized admin action. {0} is not correct.".format(token))
     global shutdown_requested  
     shutdown_requested = True 
     logger.info('Shutdown requested')

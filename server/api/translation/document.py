@@ -87,9 +87,6 @@ def translate_document(
 
     Returns:
         FileResponse: The translated document as a file response.
-
-    Raises:
-        HTTPException: If the translation fails or an internal error occurs.
     """
     try:
         doc_id = check_api_key_and_return_doc_id(api_key)
@@ -125,9 +122,6 @@ def request_document_translation(
 
     Returns:
         dict: A dictionary containing the document ID.
-
-    Raises:
-        HTTPException: If the translation request fails or an internal error occurs.
     """
     try:
         doc_id = check_api_key_and_return_doc_id(api_key)
@@ -152,20 +146,14 @@ def get_translation_status(document_id: str) -> dict:
 
     Returns:
         dict/FileResponse: A dictionary with the translation status or the translated file if completed.
-
-    Raises:
-        HTTPException: If the status retrieval fails or an internal error occurs.
-    """   
-    try:
-        response = translation.get_translated_document(document_id)
-        if response.get('status') == 'done':
-            file_path = response.get('result')
-            print(file_path)
-            if file_path is None:
-                raise Error(None, f"Could not find the translated document {document_id}")
-            media_type = utils.get_mime_type(file_path)
-            return FileResponse(file_path, media_type=media_type)
-        return response
-    except Exception as e:
-        print(f'Damned: {e}')
-        raise e
+   
+    """      
+    response = translation.get_translated_document(document_id)
+    if response.get('status') == 'done':
+        file_path = response.get('result')            
+        if file_path is None:
+            raise Error(None, f"Could not find the translated document {document_id}")
+        media_type = utils.get_mime_type(file_path)
+        return FileResponse(file_path, media_type=media_type)
+    return response
+    

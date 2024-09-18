@@ -21,14 +21,11 @@ def check_systems():
         logger.debug(Error(e))
 
 
-def get_log(token, date):
-    try:
-        if not config.get_admin_token() == token:
-            raise Exception("Unauthorized admin action. {0} is not correct.".format(token))
-        return logger.get_log_path()
-    except Exception as e:
-        logger.debug(Error(e))
-        raise Error(e)
+def get_log(token, date):    
+    if not config.get_admin_token() == token:
+        raise Exception("Unauthorized admin action. {0} is not correct.".format(token))
+    return logger.get_log_path()
+    
    
 def delete_app(token):
     """
@@ -45,8 +42,8 @@ def delete_app(token):
     try:
         if not config.get_admin_token() == token:
             raise Exception("Unauthorized admin action. {0} is not correct.".format(token))
-        with config.get_store() as store: 
-            store.clear_all()
+        store = config.get_store()
+        store.clear_all()
         return
         obs = stripe.get_customers()
         for ob in obs:
@@ -69,8 +66,7 @@ def delete_app(token):
                 stripe.delete_product(ob)
             except Exception as e:
                 logger.debug(e)
-    except Exception as e:
-        logger.debug(Error(e))
+    except Exception as e:        
         raise Error(e)
 
 def prepare_app(token, save_in_stripe=True):
@@ -95,23 +91,22 @@ def prepare_app(token, save_in_stripe=True):
         def get_json(file_name):
             root = utils.get_levels_up(__file__, 4)
             return utils.build_path(root, 'config', file_name)
-        with config.get_store() as store:        
-            with open(get_json('products.json')) as f:
-                js = json.load(f)           
-                for product in js['data']:
-                    if save_in_stripe:
-                        stripe_product = stripe.save_product(product)                        
-                    print('saving product: {0}'.format(product['name']))                
-                    store.save_product(product)
-            with open(get_json('prices.json')) as f:
-                js = json.load(f)
-                for price in js['data']:                    
-                    stripe_price = stripe.save_price(price)
-                    price['id'] = stripe_price.get('id', None)
-                    print('saving price: {0}'.format(price['nickname']))
-                    store.save_price(price)    
-    except Exception as e:
-        logger.debug(Error(e))
+        store = config.get_store()     
+        with open(get_json('products.json')) as f:
+            js = json.load(f)           
+            for product in js['data']:
+                if save_in_stripe:
+                    stripe_product = stripe.save_product(product)                        
+                print('saving product: {0}'.format(product['name']))                
+                store.save_product(product)
+        with open(get_json('prices.json')) as f:
+            js = json.load(f)
+            for price in js['data']:                    
+                stripe_price = stripe.save_price(price)
+                price['id'] = stripe_price.get('id', None)
+                print('saving price: {0}'.format(price['nickname']))
+                store.save_price(price)    
+    except Exception as e:        
         raise Error(e)
 
 def check_resources_folder():
@@ -128,8 +123,6 @@ def check_resources_folder():
     if not os.path.exists(resources):
         for folder in folders:
             os.mkdir(folder)        
-    else:
-        logger.debug('resources folder does exist')
-
+   
 check_resources_folder()
 check_systems()
