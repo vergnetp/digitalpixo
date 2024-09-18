@@ -29,6 +29,7 @@ class MySqlDataBase(interface.Database):
               self.port = config_args['port']
               self.database = config_args['database']              
               self.password = config.get('password', None)
+              self.__connection = None
             except:                
                 raise Exception('The config for MySql requires database, username, host and port and some were not provided for {0}'.format(self.alias))
             if self.password is None:
@@ -92,8 +93,8 @@ class MySqlDataBase(interface.Database):
                 self.__connection = None
                 self.__cursor = None
                 debug('Cleaning done', DEBUG_LEVEL)
-        except:
-            debug('Cleaning failed', DEBUG_LEVEL)
+        except Exception as e:
+            debug(f'Cleaning failed: {e}', DEBUG_LEVEL)
 
     def clear_all(self):
         try:            
