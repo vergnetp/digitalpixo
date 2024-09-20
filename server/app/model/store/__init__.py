@@ -49,7 +49,7 @@ class Store:
                 import inspect
                 frame = inspect.currentframe()       
                 caller_frame = frame.f_back       
-                id = f'server{caller_frame.f_code.co_filename.split('server')[-1]}.{caller_frame.f_code.co_name} (line {caller_frame.f_lineno})'
+                id = f"server{caller_frame.f_code.co_filename.split('server')[-1]}.{caller_frame.f_code.co_name} (line {caller_frame.f_lineno})"
             self.__id = id or f'{uuid.uuid4()}'            
             self.alias = alias
             self.env = env
