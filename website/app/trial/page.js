@@ -12,7 +12,7 @@ import {
   FILE_FORMATS,
   FILE_MAX_SIZE,
 } from "../../config";
-import { Register } from "../Register";
+//import { Register } from "../Register";
 
 const StatusBar = ({
   id,
