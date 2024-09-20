@@ -1,6 +1,5 @@
 google-cloud-vision
 google-cloud-translate
-deepl
 python-multipart
 pdf2docx
 python-docx
