@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { BiList
-  
- } from "../smart/SmartIcons";
+import { BiList } from "../smart/SmartIcons";
 export const Menu = (props) => {
   return (
     <header id="header" className="header d-flex align-items-center fixed-top">
@@ -17,11 +15,7 @@ export const Menu = (props) => {
         <nav id="navmenu" className="navmenu">
           <ul>
             <li>
-              <Link
-                href="/"
-               
-                title="Link to the website landing page"
-              >
+              <Link href="/" title="Link to the website landing page">
                 Home
               </Link>
             </li>
@@ -94,7 +88,7 @@ export const Menu = (props) => {
           href="/register"
           title="Link to the Register page"
         >
-          Try
+          Translate
         </a>
       </div>
     </header>

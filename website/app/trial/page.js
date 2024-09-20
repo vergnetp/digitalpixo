@@ -12,6 +12,7 @@ import {
   FILE_FORMATS,
   FILE_MAX_SIZE,
 } from "../../config";
+import { Register } from "../Register";
 
 const StatusBar = ({
   id,
@@ -266,7 +267,7 @@ const Trial = () => {
       <section className="pb-0" />
       <section className="section pb-0">
         <div className="container section-title pb-0 mb-0" data-aos="fade-up">
-          <h2>Demo</h2>
+          <h2>Translate</h2>
         </div>
       </section>
 
