@@ -29,7 +29,7 @@ def profiled_function(is_entry: bool=False):
                 stack = inspect.stack()
                 for frame in stack: 
                     frame_info = frame.frame
-                    key = f'{frame_info.f_code.co_filename.split('server')[-1]} {frame_info.f_code.co_name}'
+                    key = f"{frame_info.f_code.co_filename.split('server')[-1]} {frame_info.f_code.co_name}"
                     #print(f'{key} vs {cache.keys()}')
                     if key in cache.keys():
                         found = True
