@@ -3,7 +3,7 @@ export const TRANSLATION_MODELS = [
   { serverName: "deepl", browserName: "DeepL" },
 ]; // {serverName:'openai',browserName:'ChatGPT'}
 export const POLL_LATENCY =
-  process.env.NEXT_PUBLIC_APP_ENV == "prod" ? 1000 : 4000;
+  process.env.NEXT_PUBLIC_APP_ENV == "prod" ? 1000 : 2000;
 const ALL_FORMATS = [
   "jpg",
   "jpeg",

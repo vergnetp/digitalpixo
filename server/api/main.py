@@ -22,7 +22,8 @@ from lib.errors import ApiKeyError, Error
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse, JSONResponse, Response
+from fastapi.responses import PlainTextResponse, JSONResponse, Response, FileResponse
+
 from contextlib import asynccontextmanager
 import asyncio
 
@@ -89,123 +90,121 @@ def get_device_info(request):
 
 class LoggingMiddleware(BaseHTTPMiddleware):
     """
-    Middleware for logging request information and processing errors.
-
-    This middleware logs the start and end time of each request, the request method, route, client IP, and any errors encountered.
-    It also fetches geolocation data based on the client IP and stores all relevant information asynchronously.
+    Middleware for logging request information, handling errors, and performing request lifecycle timing.
+    Optimized to handle file responses without modifying their content.
     """
 
     async def dispatch(self, request: Request, call_next):
         global shutdown_requested
         client_ip = request.headers.get('x-forwarded-for', request.client.host)
-        origin = request.headers.get('origin')
-        logger.debug(f'Request recieved from {origin} (ip: {client_ip}) at {utils.get_now()}')
-        errorResponse = JSONResponse(status_code=500, content={'detail':'Internal Error. Please try again later.'})
-         
-        if shutdown_requested: 
-            print('Cannot process any request as a shutdown has beeen requested')  
-            return errorResponse
-                 
-        start_time = utils.get_now()        
-        ignored_routes = ['/', '/test', '/docs', '/openapi.json', '/shutdown'] # entry points we don't want to save in store
+        origin = request.headers.get('origin', 'Unknown')
+        logger.debug(f"Request received from {origin} (IP: {client_ip}) at {utils.get_now()}")
+
+        error_response = JSONResponse(status_code=500, content={'detail': 'Internal Error. Please try again later.'})
+
+        # Handle server shutdown scenario
+        if shutdown_requested:
+            logger.warning("Shutdown requested, cannot process any more requests.")
+            return error_response
+
+        start_time = utils.get_now()
         route_name = request.scope["path"]
-        route_name = request.scope["path"]        
         method = request.method
         request_id = str(uuid.uuid4())
         device_info = get_device_info(request)
-        if not route_name in ignored_routes:
-            # Get some data from the Request            
-            body = None
-            query_params = None
-            content_type = request.headers.get("content-type", "")
-            if not "multipart/form-data" in content_type:
-                try:
-                    query_params = request.query_params
-                    if query_params:
-                        query_params =json.dumps(dict(query_params))      
-                    
-                    if request.method in ["POST", "PUT"]:
-                        body = await request.body()  
-                        request = Request(request.scope, receive=lambda: {"type": "http.request", "body": body})
-                        if body:
-                            body = body.decode('utf-8')
-                except:
-                    pass   
-                request_info = {
-                    'id': request_id, 
-                    'entry_point': route_name,
-                    'start_time': start_time,
-                    'end_time': None, 
-                    'run_time': None,
-                    'query_params': query_params,
-                    'body': body,
-                    'ip': client_ip,
-                    'origin': origin,
-                    'device_info': json.dumps(device_info),
-                    'error': None
-                }
-                store = config.get_store()
-                store.launch_save_entity('requests', request_info) 
-               
-        error=None
+
+        # Define routes that should be ignored by logging and data storage
+        ignored_routes = ['/', '/test', '/docs', '/openapi.json', '/shutdown']
+        should_log = route_name not in ignored_routes
+
+        # Initialize response variable
+        response = None
+        error = None
         formatted_process_time = None
- 
-        try:  
-            perf_start_time = time.perf_counter() 
-            response = await call_next(request)           
-            
-            #raise Exception('test')
+
+        if should_log:
+            body, query_params = None, None
+            content_type = request.headers.get("content-type", "")
+            if "multipart/form-data" not in content_type:
+                try:
+                    query_params = json.dumps(dict(request.query_params)) if request.query_params else None
+                    if method in ["POST", "PUT"]:
+                        body = await request.body()
+                        body = body.decode('utf-8') if body else None
+                except Exception as e:
+                    logger.error(f"Error processing request body or query params: {e}")
+
+            request_info = {
+                'id': request_id,
+                'entry_point': route_name,
+                'start_time': start_time,
+                'end_time': None,
+                'run_time': None,
+                'query_params': query_params,
+                'body': body,
+                'ip': client_ip,
+                'origin': origin,
+                'device_info': json.dumps(device_info),
+                'error': None,
+            }
+            store = config.get_store()
+            store.launch_save_entity('requests', request_info)
+
+        try:
+            perf_start_time = time.perf_counter()
+            response = await call_next(request)
+            perf_end_time = time.perf_counter()
+            process_time = perf_end_time - perf_start_time
+            formatted_process_time = f'{process_time * 1000:.2f} ms'
         except ApiKeyError as err:
             error = err
-            errorResponse = JSONResponse(status_code=403, content={'detail':err.description})            
+            response = JSONResponse(status_code=403, content={'detail': err.description})
         except Exception as e:
-            error = e      
-        
-        perf_end_time = time.perf_counter()
-        process_time = perf_end_time - perf_start_time
-        formatted_process_time = '{:.2f} ms'.format(process_time * 1000)        
+            error = e
 
-        def log_request(): 
-            try:   
-                # Fetch geolocation data
-                response = requests.get(f'http://ipinfo.io/{client_ip}/json')
-                geolocation_data = response.json() if response.status_code == 200 else {}
+        # If the response is a file, don't alter its content
+        if isinstance(response, FileResponse):
+            logger.debug(f"File response detected for {route_name}, skipping content modification.")
 
-                # Log request details                
-                msg = f"Request {method} {route_name} completed in {formatted_process_time} ms"
-                logger.info(f'{msg} by: {json.dumps(geolocation_data)}', truncate=False)
-                if error:
-                    logger.error(f'Error: {error}')
-    
-                # Save request info to the store
-                if not route_name in ignored_routes:
+        if should_log:
+            def log_request():
+                try:
+                    geolocation_data = {}
+                    try:
+                        response = requests.get(f'http://ipinfo.io/{client_ip}/json')
+                        if response.status_code == 200:
+                            geolocation_data = response.json()
+                    except Exception as geo_err:
+                        logger.error(f"Error fetching geolocation data: {geo_err}")
+
+                    logger.info(f"Request {method} {route_name} completed in {formatted_process_time} ms from {json.dumps(geolocation_data)}")
+                    if error:
+                        logger.error(f"Error encountered: {error}")
+
                     request_info = {
-                        'id': request_id,                         
-                        'end_time': utils.get_now(), 
-                        'run_time': formatted_process_time,                        
-                        'error': str(error), 
-                        'geolocation_data': json.dumps(geolocation_data)
+                        'id': request_id,
+                        'end_time': utils.get_now(),
+                        'run_time': formatted_process_time,
+                        'error': str(error),
+                        'geolocation_data': json.dumps(geolocation_data),
                     }
-                    #store = config.get_store()
                     store.save_entity('requests', request_info)
-            except Exception as e:
-                logger.error(f'Error in the FastAPI middleware background logging of the request: {e}')
-        
-        thread = threading.Thread(
-            target=log_request            
-        )
-        thread.start()
-       
-        # Return the response to the client
-        if error is not None:      
-            errorResponse.headers['Access-Control-Allow-Credentials'] = 'true'
-            errorResponse.headers['Access-Control-Allow-Origin'] = origin if origin else ''
-            errorResponse.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
-            errorResponse.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS' 
-            errorResponse.headers["X-Process-Time"] = formatted_process_time         
-            return errorResponse
-        else:     
-            response.headers["X-Process-Time"] = formatted_process_time             
+                except Exception as log_err:
+                    logger.error(f"Error in background logging: {log_err}")
+
+            threading.Thread(target=log_request).start()
+
+        if error:
+            error_response.headers.update({
+                'Access-Control-Allow-Credentials': 'true',
+                'Access-Control-Allow-Origin': origin if origin else '',
+                'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+                'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+                "X-Process-Time": formatted_process_time,
+            })
+            return error_response
+        else:
+            response.headers["X-Process-Time"] = formatted_process_time
             return response
 
 

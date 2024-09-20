@@ -122,13 +122,17 @@ def translate_document(
         str: The path to the translated document.
     """    
     try:       
-        store = config.get_store()
+        pro = utils.Pofiler()
+        pro.start_profiling()
         if document_id is None:
             import uuid
             document_id = str(uuid.uuid4())
 
         translation_status={'id': document_id, 'file_name': filename, 'target_language': target_language, 'translation_model': translation_model, 'result': None, 'error': None, 'start_time': utils.get_now(), 'end_time': None, 'status': 'in progress', 'progress': 1, 'email_addresses': email_addresses, 'email_status': None}
-        store.launch_save_entity(store.translation, translation_status)
+        store = config.get_store()
+        #store.launch_save_entity(store.translation, translation_status)
+        store.save_entity(store.translation, translation_status)
+        print(pro.report('Save 1%'))
 
         def handleProgressChanged(percent, status=None, error=None, result=None, end_time=None):
             translation_status['progress'] = percent                
@@ -136,7 +140,8 @@ def translate_document(
             translation_status['error'] = error
             translation_status['result'] = result
             translation_status['end_time'] = end_time
-            store.launch_save_entity(store.translation, translation_status)
+            #store.launch_save_entity(store.translation, translation_status)
+            store.save_entity(store.translation, translation_status)
 
         # Determine file extension and prepare file paths
         ext = utils.get_file_extension(filename)
@@ -148,6 +153,7 @@ def translate_document(
             ext = 'docx'
         
         handleProgressChanged(10)
+        print(pro.report('Save 10%'))
 
         # Define output path
         temp_folder = utils.get_temp_folder()
@@ -165,8 +171,9 @@ def translate_document(
             google_translate_document(input_path, output_path, language_code, delete_only)            
         else:
             raise ValueError(f"Unsupported document model: {document_model}")
-        
+        print(pro.report('Translated'))
         handleProgressChanged(90)
+        print(pro.report('Save 90%'))
 
         if not os.path.exists(output_path):
             raise FileNotFoundError(f'{output_path} not found')
@@ -196,7 +203,7 @@ def translate_document(
             thread.start()
 
         handleProgressChanged(100, 'done', result=output_path, end_time=utils.get_now())
-
+        print(pro.report('Save 100%'))
         return output_path
     
     except Exception as e:        

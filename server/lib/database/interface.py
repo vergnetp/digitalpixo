@@ -232,7 +232,7 @@ class Database:
             cast (bool, optional): Whether to cast values to their original types. Defaults to False.
 
         Returns:
-            Optional[List[Dict[str, Any]]]: List of entities as dictionaries, or a single entity if `single` is True.
+            Optional[List[Dict[str, Any]]]: List of entities as dictionaries, or a single entity if `single` is True (can be None)
 
         Raises:
             TrackError: If there is an error while converting values or retrieving metadata from the database.
@@ -244,7 +244,9 @@ class Database:
             where_clause = f"WHERE {filter}" if filter else ''
             sql = f"SELECT {','.join(keys)} FROM {entity_name} {where_clause}"
             rows = self.execute_sql(sql)
-            results = [self._db_values_to_entity(entity_name, row, keys, types, cast) for row in rows]
+            results = [self._db_values_to_entity(entity_name, row, keys, types, cast) for row in rows]            
+            if single and len(results) == 0:
+                return None
             return results[0] if single and results else results
         except Exception as e:
             raise TrackError(e)
