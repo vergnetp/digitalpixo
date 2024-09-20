@@ -97,7 +97,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         global shutdown_requested
-        client_ip = request.client.host
+        client_ip = request.headers.get('x-forwarded-for', request.client.host)
         origin = request.headers.get('origin')
         logger.debug(f'Request recieved from {origin} (ip: {client_ip}) at {utils.get_now()}')
         errorResponse = JSONResponse(status_code=500, content={'detail':'Internal Error. Please try again later.'})
@@ -184,7 +184,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                         'end_time': utils.get_now(), 
                         'run_time': formatted_process_time,                        
                         'error': str(error), 
-                        **geolocation_data
+                        'geolocation_data': json.dumps(geolocation_data)
                     }
                     #store = config.get_store()
                     store.save_entity('requests', request_info)
