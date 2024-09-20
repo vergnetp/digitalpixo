@@ -97,8 +97,9 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         global shutdown_requested
+        client_ip = request.client.host
         origin = request.headers.get('origin')
-        logger.debug(f'Request recieved from {origin} at {utils.get_now()}')
+        logger.debug(f'Request recieved from {origin} (ip: {client_ip}) at {utils.get_now()}')
         errorResponse = JSONResponse(status_code=500, content={'detail':'Internal Error. Please try again later.'})
          
         if shutdown_requested: 
@@ -109,8 +110,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         ignored_routes = ['/', '/test', '/docs', '/openapi.json', '/shutdown'] # entry points we don't want to save in store
         route_name = request.scope["path"]
         route_name = request.scope["path"]        
-        method = request.method                
-        client_ip = request.client.host
+        method = request.method
         request_id = str(uuid.uuid4())
         device_info = get_device_info(request)
         if not route_name in ignored_routes:
@@ -140,6 +140,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                     'query_params': query_params,
                     'body': body,
                     'ip': client_ip,
+                    'origin': origin,
                     'device_info': json.dumps(device_info),
                     'error': None
                 }
@@ -150,8 +151,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         formatted_process_time = None
  
         try:  
-            perf_start_time = time.perf_counter()  
-            logger.debug(f'Processing Request recieved from {origin} at {utils.get_now()}')            
+            perf_start_time = time.perf_counter() 
             response = await call_next(request)           
             
             #raise Exception('test')
@@ -161,8 +161,6 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         except Exception as e:
             error = e      
         
-        logger.debug(f'Processed Request recieved from {origin} at {utils.get_now()}')
-
         perf_end_time = time.perf_counter()
         process_time = perf_end_time - perf_start_time
         formatted_process_time = '{:.2f} ms'.format(process_time * 1000)        
@@ -197,9 +195,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             target=log_request            
         )
         thread.start()
-
-        logger.debug(f'Response will be sent to {origin} at {utils.get_now()}')
-
+       
         # Return the response to the client
         if error is not None:      
             errorResponse.headers['Access-Control-Allow-Credentials'] = 'true'
