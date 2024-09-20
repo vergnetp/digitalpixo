@@ -1,6 +1,5 @@
 import lib.stripe.config as config
 import lib.log as logger
-
 def save_product(product):
     """
     Create or update a product in Stripe.

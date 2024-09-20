@@ -8,7 +8,6 @@ from email.mime.base import MIMEBase
 from email import encoders
 from typing import List, Optional
 import lib.log as logger
-
 MAX_FILE_SIZE_MB = 25 # MB file size limit
 
 def compress_file(file_path):
@@ -96,10 +95,10 @@ def send_email(subject: str, recipients: List[str], text: Optional[str] = None, 
         with smtplib.SMTP_SSL(smtp_server, 465, context=context) as server:
             server.login(sender, password)
             server.sendmail(sender, recipients, msg.as_string())
-        logger.info(f"Email sent successfully to {recipients} with subject: {subject}")
+        DEBUG_LEVEL.info(f"Email sent successfully to {recipients} with subject: {subject}")
 
     except Exception as e:
-        logger.error(f"Error sending Email to {recipients} with subject: {subject}. Error: {e}")
+        DEBUG_LEVEL.error(f"Error sending Email to {recipients} with subject: {subject}. Error: {e}")
         raise Exception(f"Failed to send email: {e}")
     finally:
         if compress:

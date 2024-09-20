@@ -5,7 +5,6 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import lib.utils as utils
 import lib.log as logger
-
 def get_text_color(img, debug=False):
     """
     Determine the most dominant color used in the text within an image.

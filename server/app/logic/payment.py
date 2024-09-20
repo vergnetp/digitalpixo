@@ -29,7 +29,7 @@ def _stripe_order_to_dict(checkout):
 def _save_order_in_background(order):
     try:
         store = config.get_store()
-        store.save_order(order)
+        store.save_entity(store.order, order)
         logger.info(f"Order {order.get('id')} saved in store by the background task")
     except Exception as e:
         error_message = f"INCONSISTENT STATE: Failed to save order {order.get('id')} in app store"
@@ -54,7 +54,7 @@ def create_checkout(price_nickname, quantity=1, customer_id=None, customer_email
     try:
         logger.info(f"Creating order for {quantity} '{price_nickname}'")
         store = config.get_store()
-        price = store.get_price_by_nickname(price_nickname)
+        price = store.get_entity_by(store.price, {'nickname': price_nickname})
         if not price or not price.get('id'):
             raise Error(None, f"Cannot find price for nickname: {price_nickname}. Checkout aborted.")
 
@@ -92,10 +92,9 @@ def finalize_order(order_id, process_order=None):
     def _background_finalize(customer_id, order):
         try:
             store = config.get_store()
-            store.save_order(order)
-            logger.debug(f"Order {order['id']} finalized by background task")
+            store.save_entity(store.order, order)            
         except Exception as e:
-            err_msg = f"INCONSISTENT STATE: Failed to finalize order {order['id']} in app store"
+            err_msg = f"INCONSISTENT STATE: Failed to finalize order {order.get('id','unknown')} in app store"
             err = Error(e, err_msg, action="Manually process the order or offer a refund", critical=True)
             log_error(err)
 
@@ -103,14 +102,14 @@ def finalize_order(order_id, process_order=None):
             try:
                 customer = stripe.get_customer(customer_id)
                 if customer:
-                    store.save_customer(customer)
+                    store.save_entity(store.customer, customer)
             except Exception as e:
                 err = Error(e, f"Failed to save Stripe customer {customer_id}", critical=False)
                 log_error(err)
 
     try:
         store = config.get_store()
-        order = store.get_order(order_id)
+        order = store.get_entity(store.order, order_id, exception_safe=False)
 
         if str(order.get('finalized', False)) == 'True':
             return order
@@ -123,7 +122,7 @@ def finalize_order(order_id, process_order=None):
         order.update(stripe_order)
 
         if process_order:
-            process_order(order, store)
+            process_order(order)
 
         order['finalized'] = True
         customer_id = order.get('customer_id')
@@ -144,12 +143,12 @@ def create_trial(price_nickname, customer_id=None, customer_email=None, process_
     try:
         store = config.get_store()
         product_id = price_nickname.replace(' ', '_')
-        existing_orders = store.get_orders(f'customer_email="{customer_email}" and product_id="{product_id}"')
+        existing_orders = store.get_entity_by(store.order, {'customer_email': customer_email, 'product_id':product_id})
 
         if existing_orders:
             raise ApiKeyError("Trial already used by this customer.")
 
-        price = store.get_price_by_nickname(price_nickname)
+        price = store.get_entity_by(store.price, {'nickname': price_nickname}, exception_safe=False)
         order = {
             'id': str(uuid.uuid4()),
             'customer_id': customer_id,
@@ -159,9 +158,9 @@ def create_trial(price_nickname, customer_id=None, customer_email=None, process_
         }
 
         if process_order:
-            process_order(order, store)
+            process_order(order)
 
-        store.save_order(order)
+        store.save_entity(store.order, order)
         return "Trial created. Check your email."
 
     except ApiKeyError as e:

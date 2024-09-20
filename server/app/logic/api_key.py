@@ -10,16 +10,14 @@ from lib.errors import Error, ApiKeyError
 from app.logic.errors import log_error
 import app.config
 
-def _get_key_info(api_key: str, store: any=None, decrement: bool=True, increment: bool=False):
+def _get_key_info(api_key: str, decrement: bool=True, increment: bool=False):
     if api_key == app.config.get_admin_token():
         return 1000
     try:
-        if store is None:
-            store = config.get_store()
-        order = store.get_order_by_field('api_key', api_key)
+        store = config.get_store()
+        order = store.get_entity_by(store.order, {'api_key': api_key}, exception_safe=False)
     except Exception as e:
-        err = Error(e)
-        log_error(err)
+        err = Error(e)        
         raise err  
     if order is None:
         raise ApiKeyError(f'This api key does not exist: {api_key}',"A key needs to be purchased")
@@ -32,14 +30,13 @@ def _get_key_info(api_key: str, store: any=None, decrement: bool=True, increment
         if increment:
             rem = rem + 1 
         order['remaining_uses'] = rem
-        store.save_order(order)          
+        store.launch_save_entity(store.order, order)          
     except Exception as e:
-        err = Error(e)
-        log_error(err)
+        err = Error(e)        
         raise err      
     return rem
 
-def get_remaining_credits(api_key: str, store: any=None):
+def get_remaining_credits(api_key: str):
     """
     Returns the number of times the key can still be used.
 
@@ -50,9 +47,9 @@ def get_remaining_credits(api_key: str, store: any=None):
         Error: Any connection or internal error   
         ApiKeyError: the key does not exist or no credit allocated for the api key anymore   
     """    
-    return _get_key_info(api_key, store, decrement=False)
+    return _get_key_info(api_key, decrement=False, increment=False)
 
-def use_key(api_key: str, store: any=None):
+def use_key(api_key: str):
     """
     Decrement the number of times the key can still be used and returns the remaing limit.
 
@@ -63,9 +60,9 @@ def use_key(api_key: str, store: any=None):
         Error: Any connection or internal error   
         ApiKeyError: the key does not exist or no credit allocated for the api key anymore
     """    
-    return _get_key_info(api_key, store, decrement=True)
+    return _get_key_info(api_key, decrement=True, increment=False)
 
-def refund_credit(api_key: str, store: any=None):
+def refund_credit(api_key: str):
     """
     Increment the number of times the key can still be used and returns the remaing limit.
 
@@ -76,9 +73,9 @@ def refund_credit(api_key: str, store: any=None):
         Error: Any connection or internal error   
         ApiKeyError: the key does not exist or no credit allocated for the api key anymore
     """    
-    return _get_key_info(api_key, store, decrement=False, increment=True)
+    return _get_key_info(api_key, decrement=False, increment=True)
     
-def process_order(order, store):
+def process_order(order):
     """
     Add the api_key to the order.
     If the order has a customer_email field, send the api_key and a link to the instructions part of the website.
@@ -86,8 +83,7 @@ def process_order(order, store):
     EXCEPTION SAFE
 
     Args:
-        order (dict): The order object (actually as a dictionary)
-        store (any): The store to get/save entities
+        order (dict): The order object (actually as a dictionary)        
     """
     def background_task(order):
         logger.debug('Trying to send email about the order to the customer')
@@ -140,14 +136,13 @@ def process_order(order, store):
     else: 
         logger.debug('No api key defined yet, so will process the order {0}'.format(order_id))
         api_key = str(uuid.uuid4())
-        try: 
-            if store is None:
-                store = config.get_store()
+        try:             
+            store = config.get_store()
             order['api_key'] = api_key
             p_id = order.get('product_id', None)
             if p_id is None:
                 raise Error(None, "There is no 'product_id' key in:\n{0}".format(order) )
-            product = store.get_product(p_id)
+            product = store.get_entity(store.product, p_id, exception_safe=False)
             nb_uses = product.get('number_uses', None)
             if nb_uses is None:
                 raise Error(None, "There is no 'number_uses' key in:\n{0}".format(product))           

@@ -1,10 +1,10 @@
 # This is the the base class exposing all the methods that any DataBase class will fulfill
 
 import uuid
-import time
-import lib.log as logger
 from dataclasses import dataclass
-from lib.errors import Error, TrackError
+from typing import List, Dict, Any, Tuple, Optional
+import lib.log as logger
+from lib.errors import TrackError
 import lib.utils as utils
 
 @dataclass
@@ -13,7 +13,7 @@ class Entity:
     created: int
 
 class DbSpecs:
-    prod: any
+    prod: Any
 
 class DbConfig:
     alias: str
@@ -21,237 +21,271 @@ class DbConfig:
     config: DbSpecs
 
 class Database:
-    def __init__(self, config:DbConfig, env='prod'):
-        """The constructor. Please wrap it in a "with" statement
-
-        Args:
-            config any): Any configuration object that is needed for the connection to the database
-            env (str, optional): The environment the connection need to connect to. Defaults to 'prod'.
-        """ 
-        self.__config = config       
-        self.__alias = config['alias']
-        self.__type = config['type']
-
-    def alias(self):
-        return self.__alias
-    
-    def type(self):
-        return self.__type
-
-    def placeholder(self):
-        '''
-        Returns the sql placeholder for the given database (e.g. '?' for sqlite)
-        '''
-        pass
-
-    def begin_transaction(self):
+    def __init__(self, config: DbConfig, env: str = 'prod'):
         """
-          Begin the transaction 
-          Don't forget to call commit_transaction and rollback_transaction in case of error)
-        """        
-        pass
-    
-    def close(self):
-        """
-        Close and release any resources (cursor, connection...)
-        """  
-        pass
-      
-    def commit_transaction(self):
-        """Commit the transaction
-        """        
-        pass
-
-    def rollback_transaction(self):
-        """Rollback the transaction
-        """   
-        pass
-
-    def execute_sqls(self, sqls=[], max_retries=10):
-        """Execute the sqls in a transaction
+        Initialize the Database instance.
 
         Args:
-            sqls (list, optional): list of sql to execute. Defaults to [].
-            max_retries (int, optional): number of retries, every second. Defaults to 10.
-
-        Raises:
-            Exception: any exception that occured
-
-        Returns:
-            [any]: list of results for the last sql of the list
-        """   
-        return []
-    
-    def execute_sql(self, sql='', parameters=(), max_retries=10):
-        """Execute the sql
-
-        Args:
-            sql (str): sql to execute. Could be 'insert into foo values (%, %)' and the parameters would be ('Bob',6). Defaults to ''.
-            parameters ((str)): the list of values to insert/update 
-            max_retries (int, optional): number of retries, every second. Defaults to 10.
-
-        Raises:
-            Exception: any exception that occured
-
-        Returns:
-            [any]: list of results for the last sql of the list
-        """   
-        return []
-    
-    def save_entity(self, entity_name:str, entity: Entity):
-        '''
-        Insert or replace an entity. It only needs to have an 'id' field.
-        NB. It will add a 'created' and an 'updated' fields, which are serialized timestamps ('updated' is updated every time the entity is modified)
-        For example, saving {'id':'5f5f-fef5', 'newField':'whatever'} will add the newField to any existing '5f5f-fef5' entity (or replace the value).
-        The entity can be a python object or a dictionary.
-        The values are serialized (using str), worth bearing in mind in case of list or nested objects.
-        The true type of each value is saved inb the db.
-        '''
-        pl = self.placeholder()
-        or_replace = ''
-        on_duplicate_meta = ''
-        on_duplicate = ''
-        if self.type() == 'sqlite':
-            or_replace = 'or replace'
+            config (DbConfig): Database configuration object (or a dictionary)
+            env (str, optional): The environment for the connection. Defaults to 'prod'.
+        """     
+        self.__env = env
+        if not isinstance(config, dict):
+            _config = config.__dict__
         else:
-            on_duplicate_meta = 'ON DUPLICATE KEY UPDATE name=COALESCE(VALUES(name),name),type=COALESCE(VALUES(type),type)'
-            on_duplicate = 'ON DUPLICATE KEY UPDATE '
+            _config = config
+        self.__alias = _config.get('alias', 'NoAliasProvided')
+        self.__type = _config.get('type', 'mysql')   
+
+    def env(self) -> str:
+        """
+        Returns the environment
+        """        
+        return self.__env        
+        
+    def alias(self) -> str:
+        """
+        Returns the alias
+        """
+        try:
+            return self.__alias
+        except:
+            raise NotImplementedError("Subclasses must implement this method.")
+    
+    def type(self) -> str:
+        """
+        Returns the type of database ('sqlite', 'mysql'...).
+        """
+        try:
+            return self.__type
+        except:
+            raise NotImplementedError("Subclasses must implement this method.")
+
+    def placeholder(self) -> str:
+        """
+        Returns the SQL placeholder for the given database.
+        """        
+        raise NotImplementedError("Subclasses must implement this method.")
+
+    def begin_transaction(self) -> None:
+        """
+        Begin the transaction.
+        """
+        raise NotImplementedError("Subclasses must implement this method.")
+    
+    def close(self) -> None:
+        """
+        Close and release any resources (cursor, connection...).
+        """
+        raise NotImplementedError("Subclasses must implement this method.")
+      
+    def commit_transaction(self) -> None:
+        """
+        Commit the transaction.
+        """
+        raise NotImplementedError("Subclasses must implement this method.")
+
+    def rollback_transaction(self) -> None:
+        """
+        Rollback the transaction.
+        """
+        raise NotImplementedError("Subclasses must implement this method.")
+
+    def clear_all(self) -> None:
+        """
+        Drop and recreate the entire database.
+        """
+        raise NotImplementedError("Subclasses must implement this method.")
+    
+    def execute_sql(self, sql: str = '', parameters: Tuple[Any, ...] = (), auto_commit: bool=False, max_retries: int = 2) -> List[Any]:
+        """
+        Execute a single SQL query.
+
+        Args:
+            sql (str): SQL query to execute.
+            parameters (Tuple[Any, ...]): Parameters for the SQL query.
+            auto_commit (bool, optional): Whether to auto commit the transaction. Defaults to False.
+            max_retries (int, optional): Number of retries in case of failure. Defaults to 2.
+
+        Raises:
+            Exception: Any exception that occurs during execution.
+
+        Returns:
+            List[Any]: List of results for the SQL query.
+        """
+        raise NotImplementedError("Subclasses must implement this method.")
+    
+    def _ensure_tables_exist(self, entity_name: str) -> None:
+        try:
+            # Create the 2 tables if needed:
+            self.execute_sql('create table if not exists {0}_meta (name varchar(255) {1}, type varchar(255))'.format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (name)'))
+            create_sql = "create table if not exists {0} (id VARCHAR(255) {1})".format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (id)')
+            self.execute_sql(create_sql)
+            self.commit_transaction()
+        except Exception as e:
+            self.rollback_transaction()
+            raise TrackError(e)
+
+    def _primary_key_clause(self) -> str:
+        return 'PRIMARY KEY' if self.type() == 'sqlite' else ', PRIMARY KEY (id)'
+
+    def save_entity(self, entity_name: str, entity: Entity) -> None:
+        """
+        Insert or replace an entity.
+
+        Args:
+            entity_name (str): The name of the entity to save.
+            entity (Entity): The entity to save.
+        """
+        pl = self.placeholder()
+        or_replace = 'OR REPLACE' if self.type() == 'sqlite' else ''
+        on_duplicate_meta = 'ON DUPLICATE KEY UPDATE name=COALESCE(VALUES(name),name), type=COALESCE(VALUES(type),type)' if self.type() != 'sqlite' else ''
+        on_duplicate = 'ON DUPLICATE KEY UPDATE ' if self.type() != 'sqlite' else ''
+        
         try:
             self.begin_transaction()
-            try:
+            self._ensure_tables_exist(entity_name)
 
-                # Create the 2 tables if needed:
-                self.execute_sql('create table if not exists {0}_meta (name varchar(255) {1}, type varchar(255))'.format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (name)'))
-                create_sql = "create table if not exists {0} (id VARCHAR(255) {1})".format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (id)')
-                self.execute_sql(create_sql)
-                
-                # Ensure we work on a dictionary:
-                if isinstance(entity, dict):
-                    dico = entity
+            # Ensure we work on a dictionary:
+            dico = entity.__dict__ if not isinstance(entity, dict) else entity
+            dico = dict(sorted(dico.items()))
+
+            # Add useful data:
+            dico.setdefault('id', str(uuid.uuid4()))
+            dico.setdefault('created', utils.get_now())
+            dico['updated'] = utils.get_now()
+            day, month, year = utils.get_current_date()
+            dico.update({'Updated_day': day, 'Updated_month': month, 'Updated_year': year})
+
+            keys = list(dico.keys())
+            values = [str(dico[key]) for key in keys]
+            place_holders = [pl] * len(keys)
+            duplicates = [f'{key}=COALESCE(VALUES({key}),{key})' for key in [key for key in keys if key != 'created'] if on_duplicate]
+
+            for key in keys:
+                typ = str(type(dico[key]))
+                ret = self.execute_sql(f"SELECT type FROM {entity_name}_meta WHERE name={pl}", (key,))
+                if len(ret) == 0:
+                    logger.info(f'Adding new column to {entity_name}: {key}')
+                    self.execute_sql(f"INSERT {or_replace} INTO {entity_name}_meta VALUES ({pl},{pl}) {on_duplicate_meta}", (key, typ))
+                    if key != 'id':
+                        self.execute_sql(f"ALTER TABLE {entity_name} ADD {key} TEXT")
                 else:
-                    dico = entity.__dict__ 
-                dico = {key: dico[key] for key in sorted(dico)}
+                    if dico[key] is not None and ret[0][0] == "<class 'NoneType'>":
+                        self.execute_sql(f"INSERT {or_replace} INTO {entity_name}_meta VALUES ({pl},{pl}) {on_duplicate_meta}", (key, typ))
 
-                keys = list(dico.keys())                
+            insert_sql = f"INSERT {or_replace} INTO {entity_name} ({','.join(keys)}) VALUES ({','.join(place_holders)}) {on_duplicate} {', '.join(duplicates)}"
+            self.execute_sql(insert_sql, tuple(values))
+            self.commit_transaction()
 
-                # Add useful data:          
-                if 'id' not in keys:
-                    dico['id'] = uuid.uuid4()
-                if 'created' not in keys:
-                    dico['created'] = utils.get_now()               
-                dico['updated'] = utils.get_now()
-                day, month, year = utils.get_current_date()
-                dico['Updated_day'] = day
-                dico['Updated_month'] = month
-                dico['Updated_year'] = year
-
-                # Add the entity fields to the 2 tables:
-                keys = list(dico.keys())            
-                values = []
-                place_holders = []
-                duplicates = []
-                for key in keys:
-                    if not on_duplicate == '':
-                        duplicates.append(f'{key}=COALESCE(VALUES({key}),{key})')                        
-                    typ = str(type(dico[key]))
-                    ret = self.execute_sql("select type from {0}_meta where name={1}".format(entity_name, pl),(key,))                
-                    if (len(ret) == 0):
-                        logger.info(f'A new column will be added to the {entity_name} table: {key}')
-                        self.execute_sql(f"insert {or_replace} into {entity_name}_meta values ({pl},{pl}) {on_duplicate_meta}".format(entity_name, pl),(key, typ))
-                        if not key == 'id':
-                            self.execute_sql("ALTER TABLE {0} ADD {1} TEXT".format(entity_name, key))
-                    else:
-                        if dico[key] is not None and ret[0][0] == "<class 'NoneType'>":
-                            self.execute_sql(f"insert {or_replace} into {entity_name}_meta values ({pl},{pl}) {on_duplicate_meta}",(key, typ))
-                    values.append(str(dico[key]))
-                    place_holders.append(pl) 
-                if len(place_holders) != len(values):
-                    logger.error('Place holders have {0} items and the object has {1} fields'.format(len(place_holders), len(keys)))   
-                if not on_duplicate == '':
-                    on_duplicate = f'{on_duplicate} {','.join(duplicates)}'    
-                insert_sql = f"insert {or_replace} into {entity_name} ({','.join(keys)}) values ({','.join(place_holders)}) {on_duplicate}"                
-                self.execute_sql(insert_sql, tuple(values))
-
-                # Commit:
-                self.commit_transaction()
-
-            except Exception as e:                
-                self.rollback_transaction()
-                raise e
         except Exception as e:
+            self.rollback_transaction()
             raise TrackError(e)
 
-    def db_values_to_entity(self, values:list[str], entity_name:str, keys=None, types=None, cast=False):
+    def _db_values_to_entity(self, entity_name: str, values: List[str], keys: Optional[List[str]] = None, types: Optional[List[str]] = None, cast: bool = False) -> Dict[str, Any]:
+        """
+        Converts a list of database values into a dictionary representation of an entity.
+
+        This method maps raw values retrieved from the database to their corresponding keys and types,
+        and returns the data as a dictionary. It optionally casts the values to their original types
+        based on the metadata retrieved from the database.
+
+        Args:
+            entity_name (str): The name of the entity for which the values are being converted.
+            values (List[str]): A list of values retrieved from the database for the entity.
+            keys (Optional[List[str]], optional): A list of keys (column names) corresponding to the values.
+                If not provided, it will be fetched from the database. Defaults to None.
+            types (Optional[List[str]], optional): A list of data types corresponding to the values.
+                If not provided, it will be fetched from the database. Defaults to None.
+            cast (bool, optional): Whether to cast the values to their original types based on the metadata.
+                Defaults to False. If True, the method uses the `utils.safe_deserialize` function to convert
+                values to their original types.
+
+        Returns:
+            Dict[str, Any]: A dictionary where the keys are column names and the values are the corresponding
+            data from the database. The values are cast to their original types if `cast` is True.
+
+        Raises:
+            TrackError: If there is an error while converting values or retrieving metadata from the database.
+        """
         try:
             if keys is None:
-                keys = self.execute_sql("select name from {0}_meta".format(entity_name),())
+                keys = [row[0] for row in self.execute_sql(f"SELECT name FROM {entity_name}_meta")]
             if types is None:
-                types = self.execute_sql("select type from {0}_meta".format(entity_name),())
-            dico = {} 
-            self.commit_transaction()      
-            for i in range(len(values)):
-                key = keys[i][0]
-                value = values[i]
-                target_type = types[i][0]
-                dico[key]=value
-                if cast:
-                    dico[key] = utils.safe_deserialize(value, target_type)
-            return dico
+                types = [row[0] for row in self.execute_sql(f"SELECT type FROM {entity_name}_meta")]
+
+            return {
+                key: utils.safe_deserialize(value, target_type) if cast else value
+                for key, value, target_type in zip(keys, values, types)
+            }
         except Exception as e:
             raise TrackError(e)
 
-    def get_entity(self, entity_name:str, id: str, cast: bool=False):
-        '''
-        Returns the entity based on its id.
-        If it i snot found, it returns None.
-        If it exist, it will return it as a python dictionary, with at least 3 fields ('id', 'created' and 'updated', with the latest 2 being timestamps).
-        If cast is True, the values will be casted to their original types (or remain serialized if the cast fails).
-        Otherwise, every field will remain serialized and the client code need to know how to handle it.
-        This is the default as it is more efficient and often the client only pass it through to a webservice, which use serialized objects anyway.
-        '''        
+    def _fetch_data(self, entity_name: str, filter: Optional[str] = None, single: bool = False, cast: bool = False) -> Optional[List[Dict[str, Any]]]:
+        """
+        Helper method to fetch data from the database and convert it into dictionaries.
+
+        Args:
+            entity_name (str): The name of the entity.
+            filter (Optional[str], optional): SQL filter to apply (e.g. "name='Bob' and age>20"). Defaults to None.
+            single (bool, optional): Whether to fetch a single entity. Defaults to False.
+            cast (bool, optional): Whether to cast values to their original types. Defaults to False.
+
+        Returns:
+            Optional[List[Dict[str, Any]]]: List of entities as dictionaries, or a single entity if `single` is True.
+
+        Raises:
+            TrackError: If there is an error while converting values or retrieving metadata from the database.
+        """
         try:
-            if id is None:
-                raise Exception('Cannot get entity {0} as id is None'.format(entity_name))
-        
-            # Create the 2 tables if needed:
-            self.execute_sql('create table if not exists {0}_meta (name varchar(255) {1}, type varchar(255))'.format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (name)'))
-            create_sql = "create table if not exists {0} (id VARCHAR(255) {1})".format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (id)')
-            self.execute_sql(create_sql)
-
-            keys = self.execute_sql("select name from {0}_meta".format(entity_name))
-            types = self.execute_sql("select type from {0}_meta".format(entity_name))
-            sql = "select {0} from {1} where id='{2}'".format(','.join([item for sublist in keys for item in sublist]), entity_name, id)
-            values = self.execute_sql(sql)
-            self.commit_transaction()
-            if len(values) == 0:                
-                return None
-            return self.db_values_to_entity(values[0], entity_name, keys, types, cast)
-        except Exception as e:
-            raise TrackError(e)
-    
-    def clear_all():
-        pass
-
-    def get_entities(self, entity_name:str, filter:str=None, cast: bool=False):
-        '''
-        Return the list of all the entities (dictionary)
-        '''
-        try:
-            # Create the 2 tables if needed:
-            self.execute_sql('create table if not exists {0}_meta (name varchar(255) {1}, type varchar(255))'.format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (name)'))
-            create_sql = "create table if not exists {0} (id VARCHAR(255) {1})".format(entity_name, 'PRIMARY KEY' if self.type() == 'sqlite' else ',PRIMARY KEY (id)')
-            self.execute_sql(create_sql)
-
-            keys = self.execute_sql("select name from {0}_meta".format(entity_name))        
-            types = self.execute_sql("select type from {0}_meta".format(entity_name))
-            sql = "select {0} from {1}".format(','.join([item for sublist in keys for item in sublist]), entity_name)
-            if filter is not None:
-                sql = '{0} where {1}'.format(sql, str(filter))
+            self._ensure_tables_exist(entity_name)
+            keys = [row[0] for row in self.execute_sql(f"SELECT name FROM {entity_name}_meta")]
+            types = [row[0] for row in self.execute_sql(f"SELECT type FROM {entity_name}_meta")]
+            where_clause = f"WHERE {filter}" if filter else ''
+            sql = f"SELECT {','.join(keys)} FROM {entity_name} {where_clause}"
             rows = self.execute_sql(sql)
-            self.commit_transaction()
-            cache = []
-            for row in rows:
-                cache.append(self.db_values_to_entity(row, entity_name, types, cast))
-            return cache
+            results = [self._db_values_to_entity(entity_name, row, keys, types, cast) for row in rows]
+            return results[0] if single and results else results
+        except Exception as e:
+            raise TrackError(e)
+
+    def get_entity(self, entity_name: str, id: str, cast: bool = False) -> Optional[Dict[str, Any]]:
+        """
+        Retrieve a single entity by its ID.
+
+        Args:
+            entity_name (str): The name of the entity.
+            id (str): The ID of the entity.
+            cast (bool, optional): Whether to cast values to their original types. Defaults to False.
+
+        Returns:
+            Optional[Dict[str, Any]]: The entity as a dictionary, or None if not found.
+        
+        Raises:
+            TrackError: If there is an error while converting values or retrieving metadata from the database.
+        """
+        try:
+            filter_clause = f"id = '{id}'"
+            return self._fetch_data(entity_name, filter_clause, single=True, cast=cast)
+        except Exception as e:
+            raise TrackError(e)
+
+    def get_entities(self, entity_name: str, filter: Optional[str] = None, cast: bool = False) -> List[Dict[str, Any]]:
+        """
+        Retrieve multiple entities with an optional filter.
+
+        Args:
+            entity_name (str): The name of the entity.
+            filter (Optional[str], optional): SQL filter to apply (e.g. "name='Bob' and age>20"). Defaults to None.
+            cast (bool, optional): Whether to cast values to their original types. Defaults to False.
+
+        Returns:
+            List[Dict[str, Any]]: List of entities as dictionaries.
+        
+        Raises:
+            TrackError: If there is an error while converting values or retrieving metadata from the database.
+        """
+        try:
+            return self._fetch_data(entity_name, filter, single=False, cast=cast)
         except Exception as e:
             raise TrackError(e)

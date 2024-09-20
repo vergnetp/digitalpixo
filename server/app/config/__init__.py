@@ -7,16 +7,9 @@ import lib.utils as utils
 import app.model as model
 import inspect
 
-class Store_Env(Enum):
-    DEV = 'dev'
-    UAT = 'uat'
-    PROD = 'prod'
-    TEST = 'test'
-    def __str__(self):
-        return str(self.value)
 
 class App_Config():
-    def __init__(self, error_mode: bool=None, error_proba: int=None, support_emails: list[str]=None, store_alias: str=None, store_env: Store_Env=None, stripe_mode: stripe.Stripe_Mode=None, external_dependencies: list[str]=None, website_domain: str=None, version: str=None, app_env: str=None):
+    def __init__(self, error_mode: bool=None, error_proba: int=None, support_emails: list[str]=None, store_alias: str=None, store_env: str=None, stripe_mode: stripe.Stripe_Mode=None, external_dependencies: list[str]=None, website_domain: str=None, version: str=None, app_env: str=None):
         self.error_mode = error_mode  # Wether to allow testing
         self.error_proba = error_proba  # Proba that an exception happens if ERROR_MODE is on
         self.support_emails = support_emails # Where to send critical error report to 
@@ -43,7 +36,7 @@ def _check_config(config:App_Config):
     if config.external_dependencies is None:
         config.external_dependencies = ['https://stripe.com']
     if config.store_env is None:
-        config.store_env = Store_Env.DEV
+        config.store_env = 'dev'
     if config.store_alias is None:
         config.store_alias = 'default'
     if config.stripe_mode is None:
@@ -59,7 +52,7 @@ def _check_config(config:App_Config):
     if config.app_admin_token is None:
         config.app_admin_token = os.environ.get('APP_ADMIN_TOKEN', None)
 
-def override_config(error_mode: bool=None, error_proba: int=None, support_emails: list[str]=None, store_alias: str=None, store_env: Store_Env=None, stripe_mode: stripe.Stripe_Mode=None, external_dependencies: list[str]=None, website_domain: str=None, version: str=None, app_env: str=None):
+def override_config(error_mode: bool=None, error_proba: int=None, support_emails: list[str]=None, store_alias: str=None, store_env: str=None, stripe_mode: stripe.Stripe_Mode=None, external_dependencies: list[str]=None, website_domain: str=None, version: str=None, app_env: str=None):
     """
     By default the config is loaded from app/config/config_{env}.json where {env} is injected from lib.env.get_app_env()
     
@@ -74,7 +67,7 @@ def override_config(error_mode: bool=None, error_proba: int=None, support_emails
         error_proba (int, optional): Proba that an exception happens if error_mode is on. Defaults to None.
         support_emails (list[str], optional): Where to send critical error report to. Defaults to None.
         store_alias (str, optional): The alias of the store (probably database , behind the scene). Defaults to None
-        store_env (Store_Env, optional): Store environment. Defaults to None.
+        store_env (str, optional): Store environment. Defaults to None.
         stripe_mode (stripe.Stripe_Mode, optional): Stripe mode (live of test). Defaults to None.
         external_dependencies (list[str], optional): List of urls that need to be working for the app to work properly. Defaults to None.
         website_domain (str, optional): The domain of the website (where to refer customer to in our emails to them etc). Defaults to None.
@@ -101,7 +94,7 @@ def get_config():
     - error_proba (int, optional): Proba that an exception happens if error_mode is on. Defaults to 0.
     - support_emails (list[str], optional): Where to send critical error report to. Defaults to ['vergnetp@yahoo.fr'].
     - store_alias (str, optional): Store environment. Defaults to 'default'.
-    - store_env (Store_Env, optional): Store environment. Defaults to Store_Env.DEV.    -
+    - store_env (str, optional): Store environment. Defaults to 'dev'.    -
     - stripe_mode (stripe.Stripe_Mode, optional): Stripe mode (live of test). Defaults to stripe.config.Stripe_Mode.TEST.
     - external_dependencies (list[str], optional): List of urls that need to be working for the app to work properly. Defaults to ['https://stripe.com'].
     - website_domain (str, optional): The domain of the website (where to refer customer to in our emails to them etc). Defaults to 'localhost:3000'.
@@ -128,7 +121,7 @@ def get_config():
             text = f.read()
             js = json.loads(text)
             config = App_Config(**js)
-            config.store_env = Store_Env(config.store_env)
+            config.store_env = config.store_env
             config.stripe_mode = stripe.Stripe_Mode(config.stripe_mode)
             if not config.app_env == env:
                 config.app_env = env
@@ -231,11 +224,7 @@ def get_store():
     try: 
         global _store        
         if _store is None:
-            import inspect
-            frame = inspect.currentframe()       
-            caller_frame = frame.f_back       
-            caller_info = f'{caller_frame.f_code.co_filename}.{caller_frame.f_code.co_name} (line {caller_frame.f_lineno})'
-            _store = model.Store(get_store_alias(), get_store_env(), caller_info)        
+            _store = model.Store(get_store_alias(), get_store_env())        
         return _store
     except Error as e:          
         raise Error(e, 'Error while creating the Store')

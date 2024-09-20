@@ -6,6 +6,7 @@ import lib.database.config as config
 import lib.utils as utils
 from lib.errors import Error, TrackError
 
+@utils.profiled_function()
 def get_database(alias: str, env='prod'):
     """Returns a database object for this alias, as configured in config.json
        If not configured, returns a SqliteDataBase pointing to app|server|resources|database|{env}|{alias}.db 

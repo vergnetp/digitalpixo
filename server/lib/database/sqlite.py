@@ -12,9 +12,7 @@ class SqliteDataBase(interface.Database):
         try:       
             super().__init__(config, env)           
             debug('Initializing db: {0}'.format(config))
-            self.__placeholder = '?'
-            self.env = env
-            self.alias = config['alias']
+            self.__placeholder = '?'           
             try:
                 config_path = config['config'][str(env)]['path']
             except:
@@ -33,21 +31,21 @@ class SqliteDataBase(interface.Database):
         return self.__placeholder
     
     def __del__(self):
-        debug('destructing database {0}'.format(self.alias))
+        debug('destructing database {0}'.format(self.alias()))
         self.close()
 
     def __enter__(self):        
         return self
 
     def __exit__(self,a,b,c):
-        debug('exiting database {0}'.format(self.alias))
+        debug('exiting database {0}'.format(self.alias()))
         self.close()
         pass
 
     def close(self):
         try:
             if self.__connection is not None:
-                debug('Cleaning db {0}'.format(self.alias))                
+                debug('Cleaning db {0}'.format(self.alias()))                
                 self.__cursor.close()
                 self.__connection.close()
                 self.__connection = None
@@ -110,7 +108,7 @@ class SqliteDataBase(interface.Database):
                     return rows
                 except Exception as e:
                     error = e
-            raise Error(error, 'sqlite.execute_sql failed after {0} tries. The db is "{1}" and the sql: {2}, and the paramaters: {3}'.format(max_retries, self.alias, sql, str(parameters)))
+            raise Error(error, 'sqlite.execute_sql failed after {0} tries. The db is "{1}" and the sql: {2}, and the paramaters: {3}'.format(max_retries, self.alias(), sql, str(parameters)))
         except Exception as e:
             raise TrackError(e)
     

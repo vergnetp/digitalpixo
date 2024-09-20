@@ -3,7 +3,7 @@ import queue, threading
 import lib.utils as utils
 
 # Verbose level to control the amount of logging ( if level is higher, nothing is logged)
-VERBOSE_LEVEL = 10
+MAX_VERBOSE_LEVEL = 10
 
 log_queue = queue.Queue()
 
@@ -45,13 +45,13 @@ def log(msg, level=0, truncate=True, is_debug=False):
         is_debug (bool, optional): If True, only print to stdout. Defaults to False.
     """
     msg = str(msg)
-    if level > VERBOSE_LEVEL:
+    if level > MAX_VERBOSE_LEVEL:
         return
 
     indent = '    ' * level
     timestamp = utils.get_now()
     truncated_msg = msg[:200] + '..' if len(msg) > 200 and truncate else msg
-    formatted_msg = f"{timestamp}: {indent}{truncated_msg}\n"
+    formatted_msg = f"{timestamp}: {indent}{truncated_msg}"
 
     # Print to stdout
     print(formatted_msg)
@@ -61,7 +61,7 @@ def log(msg, level=0, truncate=True, is_debug=False):
         try:
             log_file_path = get_log_path()
             with open(log_file_path, 'a') as log_file:
-                log_file.write(formatted_msg)
+                log_file.write(f'{formatted_msg}\n')
         except IOError:
             print(f'Cannot log to the file as the file path cannot be found: {log_file_path}')
         except Exception as e:
@@ -136,3 +136,14 @@ def debug(msg, level=0):
     """
     queue_msg(f'DEBUG: {msg}', level, truncate=False, is_debug=True)
  
+def profile(msg, level=0):
+    """
+    Log a profile message to stdout.
+
+    EXCEPTION SAFE. BACKGROUND THREAD.
+
+    Args:
+        msg (str): The debug message to log.
+        level (int, optional): Indentation level for the message. Defaults to 0.
+    """
+    queue_msg(f'PROFILER: {msg}', level, truncate=False, is_debug=True)

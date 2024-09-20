@@ -98,11 +98,9 @@ class LoggingMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         global shutdown_requested
         origin = request.headers.get('origin')
+        logger.debug(f'Request recieved from {origin} at {utils.get_now()}')
         errorResponse = JSONResponse(status_code=500, content={'detail':'Internal Error. Please try again later.'})
-        errorResponse.headers['Access-Control-Allow-Credentials'] = 'true'
-        errorResponse.headers['Access-Control-Allow-Origin'] = origin if origin else ''
-        errorResponse.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
-        errorResponse.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS' 
+         
         if shutdown_requested: 
             print('Cannot process any request as a shutdown has beeen requested')  
             return errorResponse
@@ -146,18 +144,16 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                     'error': None
                 }
                 store = config.get_store()
-                store.save_entity('requests', request_info) 
+                store.launch_save_entity('requests', request_info) 
                
         error=None
         formatted_process_time = None
  
         try:  
-            perf_start_time = time.perf_counter()              
+            perf_start_time = time.perf_counter()  
+            logger.debug(f'Processing Request recieved from {origin} at {utils.get_now()}')            
             response = await call_next(request)           
-            perf_end_time = time.perf_counter()
-            process_time = perf_end_time - perf_start_time
-            formatted_process_time = '{:.2f} ms'.format(process_time * 1000)
-            response.headers["X-Process-Time"] = formatted_process_time
+            
             #raise Exception('test')
         except ApiKeyError as err:
             error = err
@@ -165,6 +161,11 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         except Exception as e:
             error = e      
         
+        logger.debug(f'Processed Request recieved from {origin} at {utils.get_now()}')
+
+        perf_end_time = time.perf_counter()
+        process_time = perf_end_time - perf_start_time
+        formatted_process_time = '{:.2f} ms'.format(process_time * 1000)        
 
         def log_request(): 
             try:   
@@ -187,7 +188,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                         'error': str(error), 
                         **geolocation_data
                     }
-                    store = config.get_store()
+                    #store = config.get_store()
                     store.save_entity('requests', request_info)
             except Exception as e:
                 logger.error(f'Error in the FastAPI middleware background logging of the request: {e}')
@@ -197,10 +198,18 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         )
         thread.start()
 
+        logger.debug(f'Response will be sent to {origin} at {utils.get_now()}')
+
         # Return the response to the client
-        if error is not None:                
+        if error is not None:      
+            errorResponse.headers['Access-Control-Allow-Credentials'] = 'true'
+            errorResponse.headers['Access-Control-Allow-Origin'] = origin if origin else ''
+            errorResponse.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
+            errorResponse.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS' 
+            errorResponse.headers["X-Process-Time"] = formatted_process_time         
             return errorResponse
-        else:                  
+        else:     
+            response.headers["X-Process-Time"] = formatted_process_time             
             return response
 
 

@@ -20,10 +20,13 @@ def check_systems():
     except Exception as e:
         logger.debug(Error(e))
 
-
+@utils.profiled_function(True)
 def get_log(token, date):    
     if not config.get_admin_token() == token:
         raise Exception("Unauthorized admin action. {0} is not correct.".format(token))
+    #todel
+    with config.get_store() as store:
+        store.save_entity('requests',{'id':'todel'})
     return logger.get_log_path()
     
    
@@ -98,14 +101,14 @@ def prepare_app(token, save_in_stripe=True):
                 if save_in_stripe:
                     stripe_product = stripe.save_product(product)                        
                 print('saving product: {0}'.format(product['name']))                
-                store.save_product(product)
+                store.save_entity(store.product, product)
         with open(get_json('prices.json')) as f:
             js = json.load(f)
             for price in js['data']:                    
                 stripe_price = stripe.save_price(price)
                 price['id'] = stripe_price.get('id', None)
                 print('saving price: {0}'.format(price['nickname']))
-                store.save_price(price)    
+                store.save_entity(store.price, price)    
     except Exception as e:        
         raise Error(e)
 

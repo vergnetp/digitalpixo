@@ -6,7 +6,6 @@ import cv2
 import lib.utils as utils
 import lib.secrets as secrets
 import lib.log as logger
-
  
 class MODELS():
     """

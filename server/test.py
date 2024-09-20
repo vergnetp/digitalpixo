@@ -20,8 +20,7 @@ sys.path.append(pth)
 #from lazydocs import MarkdownGenerator
 
 import lib.email as emailer
-import lib.log as logger
-import lib.stripe as stripe
+import lib.log as loggerimport lib.stripe as stripe
 import lib.stripe.prices
 import lib.stripe.products
 import lib.stripe.checkout
@@ -195,11 +194,11 @@ def run():
                        
         status = app.admin.check_systems()
         if status is True:
-            logger.info('Systems are all up and running.')
+            DEBUG_LEVEL.info('Systems are all up and running.')
             app.admin.delete_app()
             app.admin.prepare_app(True)
         else:
-            logger.info('Cannot launch the app as all systems are not up and running.')
+            DEBUG_LEVEL.info('Cannot launch the app as all systems are not up and running.')
         return 
         (order_url, order_id) = app.logic.payment.create_checkout('Business Pack')
         webbrowser.open(order_url)    

@@ -128,7 +128,7 @@ def translate_document(
             document_id = str(uuid.uuid4())
 
         translation_status={'id': document_id, 'file_name': filename, 'target_language': target_language, 'translation_model': translation_model, 'result': None, 'error': None, 'start_time': utils.get_now(), 'end_time': None, 'status': 'in progress', 'progress': 1, 'email_addresses': email_addresses, 'email_status': None}
-        store.save_entity('translations', translation_status, background=False)
+        store.launch_save_entity(store.translation, translation_status)
 
         def handleProgressChanged(percent, status=None, error=None, result=None, end_time=None):
             translation_status['progress'] = percent                
@@ -136,7 +136,7 @@ def translate_document(
             translation_status['error'] = error
             translation_status['result'] = result
             translation_status['end_time'] = end_time
-            store.save_entity('translations', translation_status)
+            store.launch_save_entity(store.translation, translation_status)
 
         # Determine file extension and prepare file paths
         ext = utils.get_file_extension(filename)
@@ -251,7 +251,7 @@ def get_translated_document(document_id: str = None) -> dict:
         dict: A dictionary containing the status and result (if completed).
     """
     store = config.get_store()
-    translation_status = store.get_entity('translations', document_id)
+    translation_status = store.get_entity(store.translation, document_id)
     if translation_status is None:
         return {'status':'not started'}
     status = translation_status.get('status', None)
