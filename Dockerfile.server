@@ -40,7 +40,7 @@ RUN pip install --no-cache-dir --upgrade -r /code/trunk/server/additional_requir
 
 # The code itself
 COPY ./config /code/trunk/config
-#COPY ./server/lib /code/trunk/server/lib
+COPY ./server/lib /code/trunk/server/lib
 COPY ./server/app /code/trunk/server/app
 COPY ./server/api /code/trunk/server/api
 
