@@ -25,8 +25,8 @@ def get_log(token, date):
     if not config.get_admin_token() == token:
         raise Exception("Unauthorized admin action. {0} is not correct.".format(token))
     #todel
-    with config.get_store() as store:
-        store.save_entity('requests',{'id':'todel'})
+    #store = config.get_store()
+    #store.launch_save_entity('requests',{'id':'todel'})
     return logger.get_log_path()
     
    

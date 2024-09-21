@@ -53,8 +53,7 @@ def profiled_function(is_entry: bool=False):
                 cache[key][id]['nb_calls'] +=  1  
                 lock.release()
                           
-                if is_entry:      
-                    print('=======')             
+                if is_entry:
                     logger.profile(str(cache[key]))                    
         return wrapper
     return decorator

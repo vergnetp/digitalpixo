@@ -38,6 +38,8 @@ async def shutdown_server():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # This will run when the service starts
+    logger.info("FastAPI service starting...")
+    config.get_store().open()
     logger.info("FastAPI service has started!")
     # Set up the shutdown task
     asyncio.create_task(shutdown_server())
@@ -95,10 +97,11 @@ class LoggingMiddleware(BaseHTTPMiddleware):
     """
 
     async def dispatch(self, request: Request, call_next):
+        logger.debug('===========')
         global shutdown_requested
         client_ip = request.headers.get('x-forwarded-for', request.client.host)
         origin = request.headers.get('origin', 'Unknown')
-        logger.debug(f"Request received from {origin} (IP: {client_ip}) at {utils.get_now()}")
+        
 
         error_response = JSONResponse(status_code=500, content={'detail': 'Internal Error. Please try again later.'})
 
@@ -123,6 +126,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         formatted_process_time = None
 
         if should_log:
+            logger.debug(f" ------- Request received {route_name} from {origin} (IP: {client_ip}) at {start_time}")
             body, query_params = None, None
             content_type = request.headers.get("content-type", "")
             if "multipart/form-data" not in content_type:
@@ -194,6 +198,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
             threading.Thread(target=log_request).start()
 
+        logger.debug(f" ------- Request finished {route_name} from {origin} (IP: {client_ip}) at {utils.get_now()}")
         if error:
             error_response.headers.update({
                 'Access-Control-Allow-Credentials': 'true',

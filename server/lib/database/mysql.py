@@ -6,9 +6,13 @@ import lib.utils as utils
 import lib.database.config as config
 import lib.database.interface as interface
 from typing import List, Tuple, Any, Optional
+import threading
+
+thread_local_data = threading.local()
 
 DEBUG_LEVEL = 11
 connection_pool = None
+background_connection_pool = None
 
 class MySqlDataBase(interface.Database):
     """
@@ -18,19 +22,21 @@ class MySqlDataBase(interface.Database):
     executing SQL queries, and managing transactions. 
     """
     @utils.profiled_function()
-    def __init__(self, config: config.MySqlDataBaseConfig, env: str='prod'):
+    def __init__(self, config: config.MySqlDataBaseConfig, env: str='prod', background: bool=False):
         """
         Initialize the MySQL database connection.
 
         Args:
             config (config.MySqlDataBaseConfig): Configuration object for MySQL database.
             env (str, optional): The environment for the connection. Defaults to 'prod'.
+            background (bool optional): Wether the database will be used for background tasks (e.g. saving info about the requests) or more important things. Defaults to False.
         """
         try:
             super().__init__(config, env)
             self.__placeholder = '%s' 
             self.__connection = None
-            self.__cursor = None          
+            self.__cursor = None      
+            self.__background = background    
             logger.debug(f'Initializing db: {config}', DEBUG_LEVEL)
             
             # Configuration parameters            
@@ -51,7 +57,7 @@ class MySqlDataBase(interface.Database):
                     raise TrackError(Exception(f'No password specified for MySQL {self.alias()}.'))
 
             # Initialize the connection pool if it doesn't exist
-            self.create_pool()
+            self.create_pools()
 
             # Get a connection
             self.reset_connection()
@@ -60,20 +66,36 @@ class MySqlDataBase(interface.Database):
             raise TrackError(e)
 
     @utils.profiled_function()
-    def create_pool(self):
-        global connection_pool
-        if connection_pool is None:               
-            logger.info('Creating MySQL connection pool')
-            connection_pool = mysql.connector.pooling.MySQLConnectionPool(
-                pool_name="mypool",
-                pool_size=10,
-                pool_reset_session=False,
-                connection_timeout=10,
-                host=self.host,
-                database=self.database,
-                user=self.username,
-                password=self.password
-            )
+    def create_pools(self):
+        try:
+            global connection_pool
+            global background_connection_pool
+            if connection_pool is None:               
+                logger.info('Creating MySQL connection pool')
+                connection_pool = mysql.connector.pooling.MySQLConnectionPool(
+                    pool_name="connection_pool",
+                    pool_size=10,
+                    pool_reset_session=False,
+                    connection_timeout=20,
+                    host=self.host,
+                    database=self.database,
+                    user=self.username,
+                    password=self.password
+                )
+            if background_connection_pool is None:               
+                logger.info('Creating background MySQL connection pool')
+                background_connection_pool = mysql.connector.pooling.MySQLConnectionPool(
+                    pool_name="background_connection_pool",
+                    pool_size=20,
+                    pool_reset_session=False,
+                    connection_timeout=60,
+                    host=self.host,
+                    database=self.database,
+                    user=self.username,
+                    password=self.password
+                )
+        except Exception as e:
+            raise TrackError(e)
 
     def placeholder(self) -> str:
         return self.__placeholder
@@ -89,18 +111,29 @@ class MySqlDataBase(interface.Database):
     def reset_connection(self) -> None:
         """
         Reset the MySQL connection by closing the current connection and acquiring a new one from the connection pool.
-        Raises an exception if it cannot establish a valid connection.
+        Uses thread-local storage to ensure each thread gets its own connection.
         """
-        self.close()
-        self.__connection = connection_pool.get_connection()
-        if not self.__connection or not self.__connection.is_connected():
-            logger.debug('Attempting to reconnect...', DEBUG_LEVEL)
-            self.__connection.reconnect(attempts=3, delay=5)
-        if not self.__connection.is_connected():
-            raise TrackError(Exception('Failed to reconnect to MySQL.'))
-        logger.debug('Connection successfully reestablished.', DEBUG_LEVEL)
-        self.__connection.autocommit = False
-        self.__cursor = self.__connection.cursor()
+        try:
+            if not hasattr(thread_local_data, 'connection'):
+                if self.__background:
+                    thread_local_data.connection = background_connection_pool.get_connection()
+                else:
+                    thread_local_data.connection = connection_pool.get_connection()
+                
+                thread_local_data.cursor = thread_local_data.connection.cursor()
+
+            if not thread_local_data.connection.is_connected():
+                logger.debug('Attempting to reconnect...', DEBUG_LEVEL)
+                thread_local_data.connection.reconnect(attempts=3, delay=5)
+                
+            if not thread_local_data.connection.is_connected():
+                raise Exception('Failed to reconnect to MySQL.')
+            
+            thread_local_data.connection.autocommit = False
+            self.__connection = thread_local_data.connection
+            self.__cursor = thread_local_data.cursor
+        except Exception as e:
+            raise TrackError(e)
 
     @utils.profiled_function()
     def close(self, error: Optional[Exception] = None) -> None:
@@ -110,36 +143,16 @@ class MySqlDataBase(interface.Database):
         Logs any failure during closure.        
         """
         try:
-            total_start = time.time()
-
-            # Step 1: Handle transaction rollback if necessary
-            if self.__connection is not None and self.__connection.is_connected():
-                transaction_start = time.time()
+            if hasattr(thread_local_data, 'cursor'):
                 if error is None:
                     self.commit_transaction()                    
                 else:
                     self.rollback_transaction()
-                transaction_end = time.time()
-                #print(f'Transaction handling took {transaction_end - transaction_start}s')
-
-                # Step 2: Close the cursor
-                if self.__cursor:
-                    cursor_close_start = time.time()
-                    self.__cursor.close()
-                    self.__cursor = None
-                    cursor_close_end = time.time()
-                    #print(f'Cursor close took {cursor_close_end - cursor_close_start}s')
-
-                # Step 3: Close the connection
-                connection_close_start = time.time()
-                self.__connection.close()
-                self.__connection = None
-                connection_close_end = time.time()
-                #print(f'Connection close took {connection_close_end - connection_close_start}s')
-
-            total_end = time.time()
-            #print(f'Total close operation took {total_end - total_start}s')
-
+                thread_local_data.cursor.close()
+                del thread_local_data.cursor
+            if hasattr(thread_local_data, 'connection'):
+                thread_local_data.connection.close()
+                del thread_local_data.connection  
         except Exception as e:
             logger.error(f'Error while closing connection of {self.alias()}: {e}')
 
@@ -174,7 +187,7 @@ class MySqlDataBase(interface.Database):
         except Exception as e:            
             raise TrackError(e)
 
-    def execute_sql(self, sql: str = '', parameters: Tuple[Any, ...] = (), auto_commit: bool = False, max_retries: int = 2) -> List[Any]:
+    def execute_sql(self, sql: str = '', parameters: Tuple[Any, ...] = (), auto_commit: bool = False, max_retries: int = 3) -> List[Any]:
         """
         Execute a SQL query with optional parameters, retrying on failure.
 
@@ -190,6 +203,7 @@ class MySqlDataBase(interface.Database):
         Raises:
             TrackError: If the query fails after all retries.
         """
+        backoff = 1
         for _ in range(max_retries):
             try:
                 res = self._execute_sql(sql, parameters)                
@@ -198,8 +212,9 @@ class MySqlDataBase(interface.Database):
                 return res
             except Exception as e:
                 error = e
-                time.sleep(1)
-        self.rollback_transaction() # will rollback this sql and every previous one that were not committed yet
+                time.sleep(backoff)
+                backoff *= 2  # Exponential backoff
+        self.rollback_transaction()
         raise TrackError(Exception(f'Failed to execute SQL after {max_retries} retries: {error}'))
 
     def begin_transaction(self) -> None:

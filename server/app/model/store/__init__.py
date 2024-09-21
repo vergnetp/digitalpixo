@@ -12,7 +12,7 @@ import lib.log as logger
 import lib.utils as utils
 from lib.errors import Error, TrackError
 
-DEBUG_LEVEL = 12
+DEBUG_LEVEL = 4
 VERBOSE_DEBUG_LEVEL = 11
 
 
@@ -73,9 +73,9 @@ class Store:
         self.translation = 'translations'
     
     @utils.profiled_function()
-    def __get_db(self) -> lib.database.interface.Database:
+    def __get_db(self, background=False) -> lib.database.interface.Database:
         """Private method to get a database object."""
-        return lib.database.factory.get_database(self.alias, self.env)
+        return lib.database.factory.get_database(self.alias, self.env, background)
 
     def __enter__(self) -> 'Store':
         """Enter the runtime context related to the Store."""
@@ -103,6 +103,13 @@ class Store:
         except Exception as e:
             raise TrackError(e)
 
+    def open(self):
+        '''
+        Call this to initialize the storing system behind (e.g. creating mysql connection pools)
+        '''
+        with self.__get_db() as db:
+            pass
+
     @utils.profiled_function()
     def close(self) -> None:
         """Cleanly shut down the worker thread and close the store."""
@@ -115,7 +122,7 @@ class Store:
                 logger.debug('Queue joined, now joining thread...', VERBOSE_DEBUG_LEVEL)
                 self.__thread.join()  # Ensure the thread is finished
                 logger.debug('Thread successfully joined', VERBOSE_DEBUG_LEVEL)
-            logger.debug(f'Store "{self.__id}" properly closed.', DEBUG_LEVEL)
+            logger.info(f'Store "{self.__id}" properly closed.')
         except Exception as e:
             logger.error(f"Error during close of the store {self.__id}: {e}")
 
@@ -129,7 +136,7 @@ class Store:
                     logger.debug("None received, exiting worker thread.")
                     break  # Exit the loop, expect the thread to stop
                 # Process the task
-                with self.__get_db() as db:
+                with self.__get_db(background=True) as db:
                     db.save_entity(
                         task.get('entity_name', 'No_entity_name_provided'),
                         task.get('entity', None)
@@ -155,7 +162,7 @@ class Store:
         """
         if not background:
             try:
-                with self.__get_db() as db:
+                with self.__get_db(background=False) as db:
                     db.save_entity(entity_name, entity)
             except Exception as e:
                 raise TrackError(e)
@@ -207,7 +214,7 @@ class Store:
             TrackError: If retrieving the entity fails and `exception_safe` is set to False.
         """
         try:
-            with self.__get_db() as db:
+            with self.__get_db(background=False) as db:
                 return db.get_entity(entity_name, entity_id, cast)
         except Exception as e:
             error = Error(e, f"Could not get entity with id '{entity_id}' from {entity_name}")
@@ -236,15 +243,14 @@ class Store:
         """
         try:
             if not isinstance(pattern, dict):
-                pattern = pattern.__dict__
+                pattern = pattern.__dict__           
 
-            keys = list(pattern.keys())
-            where_clauses = [f"{key}={self.__get_db().placeholder()}" for key in keys]
-            values = [pattern[key] for key in keys]
-            where_clause = " and ".join(where_clauses)
-            query = f"SELECT id FROM {entity_name} WHERE {where_clause}"
-
-            with self.__get_db() as db:                
+            with self.__get_db() as db:   
+                keys = list(pattern.keys())
+                where_clauses = [f"{key}={db.placeholder()}" for key in keys]
+                values = [pattern[key] for key in keys]
+                where_clause = " and ".join(where_clauses)
+                query = f"SELECT id FROM {entity_name} WHERE {where_clause}"             
                 ret = db.execute_sql(query, tuple(values))
                 if ret and len(ret) > 0 and len(ret[0]) > 0:
                     entity_id = ret[0][0]

@@ -81,3 +81,67 @@ export function useFunction(fn, deps = []) {
 
   return { ...state, launch, reset };
 }
+
+/**
+ * Polls a server function repeatedly until a condition is met (i.e., the server returns `{status: 'done'}`),
+ * or the maximum number of attempts is reached. Progress updates, success, and errors are handled through callbacks.
+ * The server function is expected to return a JSON object with at least a `status` field, which should be 'done' when the process completes.
+ *
+ * @param {function} serverFunction - The asynchronous function that polls the server and returns a status object.
+ * @param {number} [maxAttempts=100] - The maximum number of polling attempts before timing out. Defaults to 100.
+ * @param {number} [latency=5000] - The delay in milliseconds between each polling attempt. Defaults to 5000 ms (5 seconds).
+ * @param {function} onProgress - Callback function that is called on each attempt, passed the attempt number and current server response.
+ * @param {function} onSuccess - Callback function that is called when the status is 'done', passed the final server result.
+ * @param {function} onError - Callback function that is called if polling encounters an error or reaches the maximum attempts.
+ *
+ * @example
+ * pollServer(
+ *   serverFunction = () => server.document_get_translation('document_12345'),
+ *   maxAttempts = 50,
+ *   latency = 3000,
+ *   onProgress = (attemptNumber, result) => console.log(`Attempt ${attemptNumber}:`, result),
+ *   onSuccess =(result) => console.log(`Translation completed!`, result),
+ *   onError =(error) => console.error(`Error: ${error}`)
+ * );
+ *
+ * Logic:
+ * - The function continuously polls the server function until the status field in the response is 'done' or the maximum
+ *   number of attempts is reached (`maxAttempts`).
+ * - On each polling attempt, if the status is still in progress, the `onProgress` callback is triggered with the current attempt number
+ *   and the result returned from the server.
+ * - If the status is 'done', the `onSuccess` callback is called with the final result from the server.
+ * - If an error occurs during polling or the maximum attempts are reached, the `onError` callback is invoked with an error message.
+ */
+export const pollServer = async (
+  serverFunction,
+  maxAttempts = 100,
+  latency = 5000,
+  onProgress,
+  onSuccess,
+  onError
+) => {
+  let attempts = 0;
+
+  const poll = async () => {
+    if (attempts >= maxAttempts) {
+      onError(`Polling timed out after ${maxAttempts} attempts.`);
+      return;
+    }
+
+    attempts++;
+    try {
+      const result = await serverFunction();
+
+      if (result.status === "done") {
+        onSuccess(result);
+      } else {
+        onProgress(attempts, result);
+        setTimeout(poll, latency);
+      }
+    } catch (error) {
+      onError(`Polling error: ${error.message}`);
+    }
+  };
+
+  poll();
+};
