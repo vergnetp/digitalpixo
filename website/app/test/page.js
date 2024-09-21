@@ -171,56 +171,64 @@ export const useTranslation = (
 };
 
 // StatusBar.js
-//import { useTranslation } from "./useTranslation";
-
 const StatusBar = ({
-  id,
-  apiKey,
   file,
-  targetLanguage,
-  translationModel,
-  deleteOnly,
-  sendEmail,
+  progress,
+  translatedFileUrl,
+  language,
+  error,
+  onClick,
   emailAddress,
-  onSelect,
-  onTranslated,
-  translationRequested,
 }) => {
-  const { loading, error, progress, translatedFileUrl, startTranslation } =
-    useTranslation(apiKey, file, targetLanguage, translationModel, deleteOnly);
+  const [displayedLanguage, setDisplayedLanguage] = useState(language);
 
   useEffect(() => {
-    if (translationRequested) {
-      startTranslation();
+    if (!translatedFileUrl) {
+      setDisplayedLanguage(language);
     }
-  }, [translationRequested]);
-
-  const handleClick = () => {
-    onSelect(id, translatedFileUrl);
-  };
+  }, [translatedFileUrl, language]); // Dependencies to check
 
   const progressStatus = () => {
     if (error) return "bg-danger";
-    if (loading) return "bg-primary";
+    if (progress < 100) return "bg-success";
     return "bg-success";
+  };
+
+  const isImageFile = () => {
+    return file.name.match(/\.(jpeg|jpg|png|gif)$/i);
+  };
+
+  const getImage = () => {
+    const imageMap = {
+      xl: "assets/img/extensions/excel.png",
+      xm: "assets/img/extensions/xml.png",
+      ht: "assets/img/extensions/html.png",
+      pd: "assets/img/extensions/pdf.png",
+      tx: "assets/img/extensions/text.png",
+      do: "assets/img/extensions/word.png",
+      pp: "assets/img/extensions/powerpoint.png",
+    };
+
+    const extension = file.name.split(".").pop().toLowerCase().slice(0, 2);
+    return imageMap[extension] || null;
   };
 
   return (
     <div
       className="row bg-light mt-2 p-2 d-flex align-items-center"
-      onClick={handleClick}
+      onClick={onClick}
     >
       {/* File Display */}
       <div className="col-sm-12 col-md-auto d-flex align-items-center">
         <img
           height="66px"
           width="66px"
-          src={window?.URL.createObjectURL(file)}
-          alt="Original image"
+          src={getImage() || window?.URL.createObjectURL(file)}
+          alt="Original file"
           className="me-2"
         />
         <div
-          className="d-flex align-items-center"
+          className="d-flex align-items-center ms-2"
           style={{ width: "150px", height: "100%" }}
         >
           <div>File: {file.name}</div>
@@ -230,14 +238,24 @@ const StatusBar = ({
       {/* Progress Bar or Download Link */}
       <div
         className="col-sm-12 d-flex align-items-center"
-        style={{ height: "66px", width: "120px" }}
+        style={{ height: "66px", width: "160px" }}
       >
         {translatedFileUrl ? (
-          <a className="fw-bold" href={translatedFileUrl} download>
-            Download
-          </a>
+          <div className="col-sm-12 col-md-auto d-flex align-items-center">
+            <img
+              height="66px"
+              width="66px"
+              src={getImage() || translatedFileUrl}
+              alt={`Translated ${file.name}`}
+              className="me-2"
+            />
+            <a className="fw-bold" href={translatedFileUrl} download>
+              Download
+            </a>
+          </div>
         ) : (
-          <div id="prout" className="progress" style={{ width: "100%" }}>
+          // Progress bar for ongoing translations
+          <div className="progress" style={{ width: "100%" }}>
             <div
               className={`progress-bar progress-bar-striped ${progressStatus()}`}
               role="progressbar"
@@ -250,15 +268,11 @@ const StatusBar = ({
         )}
       </div>
 
-      {/* Translation Details */}
-      <div className="col-12 col-md d-flex align-items-center">
-        <div>Requested: {file.name}</div>
-      </div>
-
       {/* Error Message */}
       {error && (
-        <div className="col-12 col-md">error: {JSON.stringify(error)}</div>
+        <div className="col-12 col-md">Error: {JSON.stringify(error)}</div>
       )}
+      <div className="col-12 col-md">Translate to: {displayedLanguage}</div>
 
       {/* Email Option */}
       <div className="col-12 col-md d-flex align-items-center">
@@ -277,92 +291,173 @@ const StatusBar = ({
   );
 };
 
-const Status = ({
-  className,
-  apiKey,
-  files,
-  targetLanguage,
-  translationModel,
-  deleteOnly,
-  translationRequested,
-  onTranslated,
-  onSelect,
-}) => {
-  return (
-    <ul className={"list-group " + className}>
-      {files.map((file, i) => {
-        return (
-          <StatusBar
-            key={i}
-            id={i}
-            file={file}
-            apiKey={apiKey}
-            targetLanguage={targetLanguage}
-            translationModel={translationModel}
-            deleteOnly={deleteOnly}
-            translationRequested={translationRequested}
-            onTranslated={onTranslated}
-            onSelect={onSelect}
-          />
-        );
-      })}
-    </ul>
-  );
-};
-
 // Trial.js
-//import { StatusBar } from "./StatusBar";
-
 const Trial = () => {
   const remaining_credits_call = useFunction(server.get_remaining_credits);
+  const [nbUses, setNbUses] = useState(0);
   const [apiKey, setApiKey] = useState("ADMIN_TOKEN_REDACTED"); //todo put back to null
+  const [showApiKey, setShowApiKey] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [files, setFiles] = useState([]);
-  const [selectedId, setSelectedId] = useState(0); // Holds the index, not the file
-  const [sourceFileUrl, setSourceFileUrl] = useState(null);
-  const [translatedFileUrl, setTranslatedFileUrl] = useState(null);
+  const [fileStatuses, setFileStatuses] = useState([]); // Track progress, error, URL for each file
   const [targetLanguage, setTargetLanguage] = useState("English");
   const [translationModel, setTranslationModel] = useState("google");
   const [deleteOnly, setDeleteOnly] = useState(false);
-  const [translationRequested, setTranslationRequested] = useState(false);
 
   useEffect(() => {
     if (apiKey) remaining_credits_call.launch(apiKey);
-  }, [apiKey]); // Only depend on `api`
+  }, [apiKey, nbUses]);
 
-  const isImage = (file = null) => {
-    return ((file || files[selectedId])?.type || "").includes("image/");
+  const translateAllFiles = async () => {
+    let newStatuses = [...fileStatuses];
+
+    // Loop through all files to update status for new files and retry those with errors
+    for (let i = 0; i < files.length; i++) {
+      // If the file is new (no status yet), initialize its status
+      if (i >= fileStatuses.length) {
+        newStatuses.push({ progress: 0, translatedFileUrl: null, error: null });
+      }
+      // If the file had an error, reset its status to retry it
+      else if (newStatuses[i].error) {
+        newStatuses[i] = { progress: 0, translatedFileUrl: null, error: null };
+      }
+    }
+
+    setFileStatuses(newStatuses); // Update file statuses for all files (new and retries)
+    setLoading(true);
+    setError(null);
+
+    let remainingFiles = newStatuses.filter(
+      (status) => status.translatedFileUrl === null
+    ).length; // Count only files that haven't been successfully translated
+
+    if (remainingFiles === 0) {
+      setLoading(false); // If no files need processing, stop loading
+      return;
+    }
+
+    const onFinish = () => {
+      setNbUses((prev) => prev + 1);
+      remainingFiles--; // Decrement the counter
+      if (remainingFiles === 0) {
+        setLoading(false); // Set loading to false when all files are done
+      }
+    };
+
+    // Translate new files or those that had errors
+    files.forEach((file, index) => {
+      if (newStatuses[index].translatedFileUrl === null) {
+        translateFile(file, index, onFinish);
+      }
+    });
   };
 
-  useEffect(() => {
-    setTranslatedFileUrl(null);
-    setError(null);
-    setLoading(false);
-  }, [targetLanguage, translationModel, apiKey]);
+  const translateFile = async (file, index, onFinish) => {
+    try {
+      setFileStatuses((prevStatuses) => {
+        const newStatuses = [...prevStatuses];
+        newStatuses[index] = {
+          ...newStatuses[index],
+          progress: 0,
+          error: null,
+        };
+        return newStatuses;
+      });
 
-  useEffect(() => {
-    const queryParameters = new URLSearchParams(window.location.search);
-    const key = queryParameters.get("key");
-    if (key) setApiKey(key);
-  }, []);
+      // Request translation
+      const response = await server.document_request_translation(
+        apiKey,
+        file,
+        null, // Assuming no source language is passed
+        targetLanguage,
+        translationModel,
+        deleteOnly
+      );
 
-  useEffect(() => {
-    if (files[selectedId]) {
-      let url = window.URL.createObjectURL(files[selectedId]);
-      setSourceFileUrl(url);
+      // Poll the server
+      pollServer(
+        async () => server.document_get_translation(response.document_id), // serverFunction
+        undefined,
+        POLL_LATENCY,
+        (attempts, result) => {
+          setFileStatuses((prevStatuses) => {
+            const newStatuses = [...prevStatuses];
+            newStatuses[index] = {
+              ...newStatuses[index],
+              progress: result.progress,
+            };
+            return newStatuses;
+          });
+        },
+        (result) => {
+          const url = window.URL.createObjectURL(result.result);
+          setFileStatuses((prevStatuses) => {
+            const newStatuses = [...prevStatuses];
+            newStatuses[index] = {
+              ...newStatuses[index],
+              translatedFileUrl: url,
+              progress: 100,
+            };
+            return newStatuses;
+          });
+          onFinish(); // Call onFinish when translation is done
+        },
+        (errorMessage) => {
+          setFileStatuses((prevStatuses) => {
+            const newStatuses = [...prevStatuses];
+            newStatuses[index] = {
+              ...newStatuses[index],
+              error: errorMessage,
+              progress: 0,
+            };
+            return newStatuses;
+          });
+          onFinish(); // Call onFinish when error occurs
+        }
+      );
+    } catch (e) {
+      setFileStatuses((prevStatuses) => {
+        const newStatuses = [...prevStatuses];
+        newStatuses[index] = {
+          ...newStatuses[index],
+          error: e.message,
+          progress: 0,
+        };
+        return newStatuses;
+      });
+      onFinish(); // Call onFinish in case of exception
     }
-  }, [selectedId, files]);
+  };
 
   const handleDrop = (newFiles) => {
-    setFiles((prevFiles) => [...prevFiles, ...newFiles]);
-    if (newFiles.length > 0) {
-      setSelectedId(files.length);
-    }
+    const uniqueFiles = newFiles.map((file) => {
+      // Create a new File object to ensure it’s treated as a unique file
+      return new File([file], file.name, { type: file.type });
+    });
+
+    setFiles((prevFiles) => [...prevFiles, ...uniqueFiles]);
+    setFileStatuses((prevStatuses) => [
+      ...prevStatuses,
+      ...uniqueFiles.map(() => ({
+        progress: 0,
+        translatedFileUrl: null,
+        error: null,
+      })),
+    ]);
+  };
+
+  const allFilesTranslatedOrErrored = fileStatuses.every(
+    (status) => status.translatedFileUrl || status.error
+  );
+
+  const resetTranslation = () => {
+    setFiles([]);
+    setFileStatuses([]);
   };
 
   return (
-    <>
+    <div>
       <section className="pb-0" />
       <section className="section pb-0">
         <div className="container section-title pb-0 mb-0" data-aos="fade-up">
@@ -373,7 +468,8 @@ const Trial = () => {
       <div className="mt-0 mb-3 row g-3 p-3 small">
         <div className="col-sm-3"></div>
         <div className="col-sm-6">
-          {/* Files uploader */}
+          nb uses: {nbUses}
+          {/* File uploader */}
           <FileUploader
             multiple={true}
             types={FILE_FORMATS}
@@ -381,7 +477,7 @@ const Trial = () => {
             onError={setError}
             onDrop={handleDrop}
           />
-          {/* Delete only */}
+          {/* Delete only option */}
           <div>
             <div className="my-0 row g-3">
               <div className="mx-2 form-check">
@@ -416,7 +512,7 @@ const Trial = () => {
               </select>
             </div>
           </div>
-          {/* Target Language */}
+          {/* Target language */}
           <div className="my-0 row g-3">
             <label className="col-sm-3 col-form-label">Target Language:</label>
             <div className="col-sm-3">
@@ -436,26 +532,44 @@ const Trial = () => {
               </select>
             </div>
           </div>
-          {/* Api Key + Translate button */}
-          <div className="my-0 row g-3">
+          {/* API Key + Translate button */}
+          <div className="my-0 row g-3 align-items-center">
             <div className="col-sm-3">
-              <label className="col-form-label">Your API Key:</label>
+              <label className="col-form-label mb-0">Your API Key:</label>
             </div>
-            <div className="col-sm-5">
+            <div className="col-sm-3">
               <input
-                type="text"
-                value={apiKey || ""}
-                onChange={(e) => setApiKey(e.target.value)}
+                type={showApiKey ? "text" : "password"}
+                defaultValue={apiKey || ""}
+                onBlur={(e) => setApiKey(e.target.value)}
                 className="form-control form-control-sm"
                 placeholder="..."
               />
             </div>
-            <div className="col-sm-4 pe-1">
+            <div className="col-sm-1 d-flex align-items-center">
+              <div className="form-check mb-0">
+                <input
+                  className="form-check-input mt-1"
+                  type="checkbox"
+                  checked={showApiKey}
+                  onChange={(e) => setShowApiKey((prev) => !prev)}
+                  id="flexCheckDefault"
+                />
+                <label className="form-check-label" htmlFor="flexCheckDefault">
+                  Show
+                </label>
+              </div>
+            </div>
+            <div className="col-sm-4 d-flex align-items-center">
               <SmartButton
-                text="Translate"
+                text={allFilesTranslatedOrErrored ? "Reset" : "Translate"}
                 loading={loading}
-                disabled={loading}
-                onClick={() => setTranslationRequested(true)}
+                disabled={loading || !files.length}
+                onClick={
+                  allFilesTranslatedOrErrored
+                    ? resetTranslation
+                    : translateAllFiles
+                }
               >
                 {remaining_credits_call.data ? (
                   <span
@@ -498,51 +612,26 @@ const Trial = () => {
               )}
             </div>
           )}
+          {/* Error message */}
           <SmartError error={error} additionalClasses="mt-3" />
-          <Status
-            apiKey={apiKey}
-            files={files}
-            targetLanguage={targetLanguage}
-            translationModel={translationModel}
-            deleteOnly={deleteOnly}
-            translationRequested={translationRequested}
-            onSelect={(id, url) => {
-              setSelectedId(id);
-              setTranslatedFileUrl(url);
-            }}
-            onTranslated={(id, url) => {
-              console.log(selectedId, id, url);
-              if (selectedId == id) setTranslatedFileUrl(url);
-            }}
-          />
-
-          {/* Display images */}
-          {isImage() && (
-            <div className="my-2 row g-3">
-              <div className="col-sm-6">
-                <img
-                  alt="Original image"
-                  className="me-0 img-responsive"
-                  src={sourceFileUrl}
-                  style={{ width: "100%", height: "100%" }}
-                />
-              </div>
-              <div className="col-sm-6">
-                {translatedFileUrl && (
-                  <img
-                    alt="Translated image"
-                    className="ms-0 img-responsive"
-                    style={{ width: "100%", height: "100%" }}
-                    src={translatedFileUrl}
-                  />
-                )}
-              </div>
-            </div>
-          )}
+          <div className="mt-3">
+            {/* Status bars for each file */}
+            {files.map((file, index) => (
+              <StatusBar
+                key={index}
+                file={file}
+                language={targetLanguage}
+                progress={fileStatuses[index]?.progress}
+                translatedFileUrl={fileStatuses[index]?.translatedFileUrl}
+                error={fileStatuses[index]?.error}
+                emailAddress={"vergnetp@yahoo.fr"}
+              />
+            ))}
+          </div>
         </div>
         <div className="col-sm-3"></div>
       </div>
-    </>
+    </div>
   );
 };
 

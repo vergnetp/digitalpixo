@@ -310,8 +310,7 @@ def translate_image(image_file_path: str, output_file_path: str, target_language
         for i, segment in enumerate(lines):
             box = segment[1]
             img_deleted = im.remove_text_from_box(img_deleted, box)
-        pil_img = im.cv_to_pil(img_deleted)
-        print('#####')
+        pil_img = im.cv_to_pil(img_deleted)       
         if not delete_only:
             for i, segment in enumerate(lines):
                 box = segment[1]
@@ -320,8 +319,7 @@ def translate_image(image_file_path: str, output_file_path: str, target_language
                     color = im.get_text_color(im.crop_image(img, box, margin=0))            
                     pil_img = im.add_text_in_box(pil_img, translated_text, box, color)
     else:
-        pil_img = im.cv_to_pil(img)
-        print('[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]')
+        pil_img = im.cv_to_pil(img)        
     onProgressChanged(80)
     im.save_pil(pil_img, output_file_path)
 
@@ -365,7 +363,7 @@ def translate_document(
     if ext == '.xml':
         return translate_xml(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
     if ext == '.html':
-        return translate_html(input_file_path, output_file_path, target_language, translation_model, delete_only)
+        return translate_html(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
     if ext == '.txt':
         return translate_txt(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
     if ext in ['.png', '.jpg', '.jpeg', '.tiff', '.bmp', '.gif']:

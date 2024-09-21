@@ -128,7 +128,7 @@ def translate_document(
             import uuid
             document_id = str(uuid.uuid4())
 
-        translation_status={'id': document_id, 'file_name': filename, 'target_language': target_language, 'translation_model': translation_model, 'result': None, 'error': None, 'start_time': utils.get_now(), 'end_time': None, 'status': 'in progress', 'progress': 1, 'email_addresses': email_addresses, 'email_status': None}
+        translation_status={'id': document_id, 'file_name': filename, 'target_language': target_language, 'translation_model': translation_model, 'result': None, 'error': None, 'start_time': utils.get_now(), 'end_time': None, 'status': 'in progress', 'progress': 10, 'email_addresses': email_addresses, 'email_status': None}
         store = config.get_store()
         #store.launch_save_entity(store.translation, translation_status)
         store.save_entity(store.translation, translation_status)
@@ -150,10 +150,7 @@ def translate_document(
 
         # Convert PDF to DOCX for processing
         if ext.lower() == 'pdf':
-            ext = 'docx'
-        
-        handleProgressChanged(10)
-        print(pro.report('Save 10%'))
+            ext = 'docx'       
 
         # Define output path
         temp_folder = utils.get_temp_folder()
@@ -204,6 +201,7 @@ def translate_document(
 
         handleProgressChanged(100, 'done', result=output_path, end_time=utils.get_now())
         print(pro.report('Save 100%'))
+        
         return output_path
     
     except Exception as e:        
