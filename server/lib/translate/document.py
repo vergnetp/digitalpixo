@@ -9,6 +9,7 @@ import lib.utils as utils
 import xml.etree.ElementTree as ET # xml
 import lxml.html as HTML # html
 import pdf2docx # pdf
+import pypandoc
 from docx import Document # docx
 import zipfile # pptx
 from openpyxl import load_workbook # xlsx
@@ -125,6 +126,16 @@ def convert_pdf_to_docx(pdf_file_path: str, docx_file_path: str) -> None:
     finally:
         cv.close()
 
+def convert_docx_to_pdf(docx_file_path: str, pdf_file_path: str) -> None:
+    """
+    Convert a DOCX file into a PDF file.
+
+    Args:
+        docx_file_path (str): The path to the DOCX document to output (including the filename). E.g. 'root/memoires.docx'
+        pdf_file_path (str): The path to the PDF document. E.g. 'root/memoires.pdf'        
+    """
+    pypandoc.convert_file(docx_file_path, 'pdf', outputfile=pdf_file_path)
+
 def docx_find_segments(doc_obj, cache=[]) -> None:
     for p in doc_obj.paragraphs:
         inline = p.runs        
@@ -181,7 +192,7 @@ def translate_docx(docx_file_path: str, output_file_path: str, target_language: 
     doc.save(output_file_path)
 
 
-def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False, onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%")) -> None:
+def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False, onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%"), editable: bool=False) -> None:
     """
     Translates the content of a PDF file to the specified target language.
 
@@ -192,12 +203,19 @@ def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: st
         translation_model (str): Translation model to use ('google' or 'deepl'). Defaults to 'google'.
         delete_only (bool): Wether to delete the original text or translate it. Defaults to False.
         onProgressChanged (Callable[[int], None]): Callback function to be called with progress updates (percentage). Defaults to a lambda that prints progress.
+        editable (bool): wether to keep the result in an editable format (e.g. docx for pdf). Defaults to False.
     """    
     docx_file_name = f'{str(uuid.uuid4())}_temp.docx'
     docx_file_path = utils.build_path(utils.get_temp_folder(), docx_file_name)
     convert_pdf_to_docx(pdf_file_path, docx_file_path) 
     onProgressChanged(20)   
-    translate_docx(docx_file_path, output_file_path, target_language, translation_model, delete_only)    
+    translate_docx(docx_file_path, docx_file_path, target_language, translation_model, delete_only) 
+    if editable:
+        output_file_path.replace('.pdf', '.docx')
+        translate_docx(docx_file_path, output_file_path, target_language, translation_model, delete_only) 
+    else:
+        translate_docx(docx_file_path, docx_file_path, target_language, translation_model, delete_only) 
+        convert_docx_to_pdf(docx_file_path, output_file_path)
     os.remove(docx_file_path)
 
 def translate_txt(txt_file_path: str, output_file_path: str, target_language: str='English', translation_model: str='google', delete_only: bool=False, onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%")) -> None:
@@ -330,7 +348,8 @@ def translate_document(
     target_language: str = 'English',
     translation_model: str = 'google',
     delete_only: bool = False,
-    onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%")
+    onProgressChanged: Callable[[int], None] = lambda x: print(f"Progress: {x}%"),
+    editable: bool=False
 ) -> None:
     """
     Translates a document from an input file to a target language and saves the result to an output file.
@@ -343,13 +362,14 @@ def translate_document(
         translation_model (str): The model to use for translation. Defaults to 'google'.
         delete_only (bool): Flag indicating if only deletion should be performed (not implemented in this example).
         onProgressChanged (Callable[[int], None]): Callback function to be called with progress updates (percentage). Defaults to a lambda that prints progress.
+        editable (bool): wether to keep the result in an editable format (e.g. docx for pdf). Defaults to False.
     
     Returns:
         None
     """
     ext = os.path.splitext(input_file_path)[-1]    
     if not output_file_path:
-        extra = '_translated' if ext != '.pdf' else '_translated_pdf.docx'
+        extra = '_translated'
         output_file_path = input_file_path.replace(f'{ext}', f'_{target_language}{extra}')
     
     if ext == '.xlsx':
@@ -357,7 +377,7 @@ def translate_document(
     if ext == '.pptx':
         return translate_pptx(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
     if ext == '.pdf':
-        return translate_pdf(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
+        return translate_pdf(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged, editable)
     if ext == '.docx':
         return translate_docx(input_file_path, output_file_path, target_language, translation_model, delete_only, onProgressChanged)
     if ext == '.xml':

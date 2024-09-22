@@ -16,7 +16,7 @@ import {
 const Trial = () => {
   const remaining_credits_call = useFunction(server.get_remaining_credits);
   const [nbUses, setNbUses] = useState(0);
-  const [apiKey, setApiKey] = useState();
+  const [apiKey, setApiKey] = useState("ADMIN_TOKEN_REDACTED"); //todo: delete
   const [showApiKey, setShowApiKey] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -37,11 +37,21 @@ const Trial = () => {
     for (let i = 0; i < files.length; i++) {
       // If the file is new (no status yet), initialize its status
       if (i >= fileStatuses.length) {
-        newStatuses.push({ progress: 0, translatedFileUrl: null, error: null });
+        newStatuses.push({
+          progress: 0,
+          translatedFileUrl: null,
+          translatedFileName: null,
+          error: null,
+        });
       }
       // If the file had an error, reset its status to retry it
       else if (newStatuses[i].error) {
-        newStatuses[i] = { progress: 0, translatedFileUrl: null, error: null };
+        newStatuses[i] = {
+          progress: 0,
+          translatedFileUrl: null,
+          translatedFileName: null,
+          error: null,
+        };
       }
     }
 
@@ -118,6 +128,7 @@ const Trial = () => {
             newStatuses[index] = {
               ...newStatuses[index],
               translatedFileUrl: url,
+              translatedFileName: result.filename,
               progress: 100,
             };
             return newStatuses;
@@ -189,6 +200,7 @@ const Trial = () => {
       <div className="mt-0 mb-3 row g-3 p-3 small">
         <div className="col-sm-3"></div>
         <div className="col-sm-6">
+          {JSON.stringify(fileStatuses)}
           {/* File uploader */}
           <FileUploader
             multiple={true}
@@ -343,6 +355,7 @@ const Trial = () => {
                 language={targetLanguage}
                 progress={fileStatuses[index]?.progress}
                 translatedFileUrl={fileStatuses[index]?.translatedFileUrl}
+                translatedFileName={fileStatuses[index]?.translatedFileName}
                 error={fileStatuses[index]?.error}
                 emailAddress={"vergnetp@yahoo.fr"}
               />

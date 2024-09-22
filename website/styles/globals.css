@@ -70,6 +70,14 @@ body {
   scroll-behavior: smooth;
 }
 
+.cursor-pointer{
+  cursor: pointer;
+}
+
+.sm{
+  transform: scale(0.80);
+}
+
 /*--------------------------------------------------------------
 # General Styling & Shared Classes
 --------------------------------------------------------------*/

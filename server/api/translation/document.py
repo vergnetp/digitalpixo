@@ -1,4 +1,4 @@
-import uuid
+import uuid, os
 from fastapi.responses import FileResponse
 from fastapi import HTTPException, UploadFile, File, Form, APIRouter, Depends
 import lib.log as logger
@@ -95,7 +95,7 @@ def translate_document(
             document_model='digitalpixo', delete_only=delete_only, email_addresses=email_addresses
         )
         media_type = utils.get_mime_type(output_path)
-        return FileResponse(output_path, media_type=media_type)
+        return FileResponse(output_path, media_type=media_type, filename=os.path.basename(output_path))
     except ApiKeyError as err:
         raise err
     except Exception as e:       
@@ -154,6 +154,6 @@ def get_translation_status(document_id: str) -> dict:
         if file_path is None:
             raise Error(None, f"Could not find the translated document {document_id}")
         media_type = utils.get_mime_type(file_path)
-        return FileResponse(file_path, media_type=media_type)
+        return FileResponse(file_path, media_type=media_type, filename=os.path.basename(file_path))
     return response
     

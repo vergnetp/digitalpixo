@@ -164,10 +164,21 @@ const helper = async (
   } catch (e) {
     try {
       //console.log("will try and get a blob");
-      let blob = await blob_res.blob();
-      //console.log("blob loaded");
 
-      return { status: "done", result: blob };
+      //console.log("blob loaded");
+      let extractedFileName = null;
+      console.log(...blob_res.headers);
+      const contentDisposition = blob_res.headers.get("Content-Disposition");
+      console.log(contentDisposition);
+      if (contentDisposition) {
+        const matches = /filename="(.+)"/.exec(contentDisposition);
+        if (matches.length > 1) {
+          extractedFileName = matches[1];
+        }
+      }
+      console.log(extractedFileName);
+      let blob = await blob_res.blob();
+      return { status: "done", result: blob, filename: extractedFileName };
     } catch (e) {
       try {
         //console.log("will try and get a text");

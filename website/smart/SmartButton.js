@@ -36,7 +36,7 @@ export const SmartButton = ({
       onClick={(e) => {
         if (!loading && !disabled && onClick) onClick();
       }}
-      className="btn-getstarted  position-relative"
+      className={"btn-getstarted  position-relative " + className}
     >
       {text}
       {loading ? (

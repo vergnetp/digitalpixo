@@ -131,12 +131,21 @@ export const pollServer = async (
     attempts++;
     try {
       const result = await serverFunction();
-
+      console.log(result);
       if (result.status === "done") {
+        console.log("polling finished", result);
         onSuccess(result);
       } else {
-        onProgress(attempts, result);
-        setTimeout(poll, latency);
+        if (result.status === "error") {
+          console.log("polling errored", result);
+          onError(`Polling error: ${result.error}`);
+        } else {
+          onProgress(attempts, result);
+          console.log(
+            "will request new polling in " + latency / 1000 + " seconds"
+          );
+          setTimeout(poll, latency);
+        }
       }
     } catch (error) {
       onError(`Polling error: ${error.message}`);

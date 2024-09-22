@@ -25,6 +25,7 @@ def get_mime_type(file_path: str) -> str:
     """
     mimetypes.add_type('application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.docx') 
     mimetypes.add_type('application/vnd.openxmlformats-officedocument.presentationml.presentation', 'pptx')
+    mimetypes.add_type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.xlsx')
     media_type, _ = mimetypes.guess_type(file_path)
     return media_type
     

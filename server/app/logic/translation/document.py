@@ -98,7 +98,8 @@ def translate_document(
     translation_model: str = 'deepl', 
     document_model: str = 'digitalpixo',
     delete_only: bool=False,
-    email_addresses: str=None
+    email_addresses: str=None,
+    editable: bool=False
 ) -> str:
     """
     Translates a document file to the specified target language using the specified translation model.
@@ -117,6 +118,7 @@ def translate_document(
         document_model (str, optional): The document processing model to use ('digitalpixo', 'deepl', 'google'). Defaults to 'digitalpixo'.
         delete_only (bool): Wether to delete the text only. Defaults to False.
         email_addresses (str): A csv list of email addresses to send the translated document to. Defaults to None.
+        editable (bool): wether to keep the result in an editable format (e.g. docx for pdf). Defaults to False.
 
     Returns:
         str: The path to the translated document.
@@ -149,7 +151,7 @@ def translate_document(
         input_path = utils.save_temp_file(file_content, file_name)
 
         # Convert PDF to DOCX for processing
-        if ext.lower() == 'pdf':
+        if editable and ext.lower() == 'pdf':
             ext = 'docx'       
 
         # Define output path
@@ -161,7 +163,7 @@ def translate_document(
 
         # Translate the document using the specified model
         if document_model == 'digitalpixo':
-            translation.translate_document(input_path, output_path, target_language, translation_model, delete_only, onProgressChanged=handleProgressChanged)
+            translation.translate_document(input_path, output_path, target_language, translation_model, delete_only, onProgressChanged=handleProgressChanged, editable=editable)
         elif document_model == 'deepl':
             deepl_translate_document(input_path, output_path, language_code, delete_only)            
         elif document_model == 'google':

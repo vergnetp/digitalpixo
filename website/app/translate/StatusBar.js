@@ -1,9 +1,183 @@
+"use client";
 import { useState, useEffect } from "react";
+import { BiZoomIn, BiZoomOut } from "../../smart/SmartIcons";
+import * as Mammoth from "mammoth";
+import * as XLSX from "xlsx";
+import PptxParser from "pptx-parser";
+
+export const StatusBarModal = ({
+  show,
+  onClose,
+  originalFileUrl,
+  translatedFileUrl,
+  originalFileName,
+  translatedFileName,
+}) => {
+  const startZoomLevel = 1.6;
+  const [zoomLevel, setZoomLevel] = useState(startZoomLevel);
+  const [originalContent, setOriginalContent] = useState(null);
+  const [translatedContent, setTranslatedContent] = useState(null);
+
+  const handleZoomIn = () => {
+    setZoomLevel((prevZoom) => Math.min(prevZoom + 0.2, 3)); // Cap zoom at 300%
+  };
+
+  const handleZoomOut = () => {
+    setZoomLevel((prevZoom) => Math.max(prevZoom - 0.2, 0.5)); // Limit minimum zoom to 50%
+  };
+
+  const handleClose = () => {
+    setZoomLevel(startZoomLevel); // Reset zoom on close
+    onClose();
+  };
+
+  const readFile = async (url, filename) => {
+    const response = await fetch(url);
+    const blob = await response.blob();
+    const arrayBuffer = await blob.arrayBuffer();
+    const fileExtension = filename.split(".").pop().toLowerCase();
+
+    if (fileExtension === "docx") {
+      const result = await Mammoth.convertToHtml({ arrayBuffer });
+      return result.value; // Return the HTML content
+    } else if (fileExtension === "xlsx") {
+      const workbook = XLSX.read(arrayBuffer, { type: "array" });
+      const htmlString = XLSX.write(workbook, {
+        sheet: workbook.SheetNames[0],
+        type: "string",
+        bookType: "html",
+      });
+      return htmlString; // Return the HTML content
+    } else if (fileExtension === "pptx") {
+      return new Promise((resolve, reject) => {
+        PptxParser.parse(arrayBuffer, (err, data) => {
+          if (err) {
+            reject("Error parsing PPTX file.");
+          } else {
+            const slidesHtml = data.slides
+              .map(
+                (slide) => `
+              <div>
+                <h5>Slide ${slide.index + 1}</h5>
+                <p>${slide.text.join("<br />")}</p>
+              </div>
+            `
+              )
+              .join("");
+            resolve(slidesHtml);
+          }
+        });
+      });
+    } else if (fileExtension === "pdf") {
+      // Return a simple PDF viewer
+      return `<embed src="${url}" width="100%" height="100%" type="application/pdf" style="border: none;" />`;
+    } else if (
+      fileExtension === "html" ||
+      fileExtension === "txt" ||
+      fileExtension === "xml"
+    ) {
+      // Directly display HTML or text content
+      const textContent = new TextDecoder("utf-8").decode(arrayBuffer);
+      return textContent; // Return the text content
+    } else if (["jpeg", "jpg", "png", "gif"].includes(fileExtension)) {
+      // Display images directly
+      return `<img src="${url}" alt="Image" style="max-width: 100%; height: auto; object-fit: contain;" />`;
+    } else {
+      return "<div>Unsupported file type.</div>";
+    }
+  };
+
+  useEffect(() => {
+    if (originalFileUrl && originalFileName) {
+      readFile(originalFileUrl, originalFileName).then(setOriginalContent);
+    }
+    if (translatedFileUrl && translatedFileName) {
+      readFile(translatedFileUrl, translatedFileName).then(
+        setTranslatedContent
+      );
+    }
+  }, [
+    originalFileUrl,
+    translatedFileUrl,
+    originalFileName,
+    translatedFileName,
+  ]);
+
+  return (
+    <div className={`modal ${show ? "d-block" : "d-none"}`} tabIndex="-1">
+      <div className="modal-dialog modal-dialog-centered modal-lg">
+        <div
+          className="modal-content"
+          style={{ transform: `scale(${zoomLevel})`, maxHeight: "90vh" }}
+        >
+          <div className="header modal-header p-3">
+            <BiZoomIn
+              className="bi bi-zoom-in me-3 text-white cursor-pointer"
+              onClick={handleZoomIn}
+              title="Zoom In"
+            />
+            <BiZoomOut
+              className="bi bi-zoom-out text-white cursor-pointer"
+              onClick={handleZoomOut}
+              title="Zoom Out"
+            />
+            <button
+              type="button"
+              className="btn-close btn-close-white"
+              aria-label="Close"
+              onClick={handleClose}
+            ></button>
+          </div>
+          <div
+            className="modal-body text-center"
+            style={{ height: "400px", overflow: "hidden" }}
+          >
+            <div className="row pb-3" style={{ height: "100%" }}>
+              <div
+                className="col-6 p-3"
+                style={{ height: "100%", padding: "10px", overflow: "hidden" }}
+              >
+                <h6 className="small mb-3">Original - {originalFileName}</h6>
+                <div
+                  dangerouslySetInnerHTML={{ __html: originalContent }}
+                  style={{
+                    height: "100%",
+                    overflow: originalFileName.endsWith(".pdf")
+                      ? "hidden"
+                      : "auto",
+                  }}
+                />
+              </div>
+              <div
+                className="col-6 p-3"
+                style={{ height: "100%", padding: "10px", overflow: "hidden" }}
+              >
+                <h6 className="small mb-3">
+                  Translated - {translatedFileName}
+                </h6>
+                <div
+                  dangerouslySetInnerHTML={{ __html: translatedContent }}
+                  style={{
+                    height: "100%",
+                    overflow: translatedFileName.endsWith(".pdf")
+                      ? "hidden"
+                      : "auto",
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const StatusBar = ({
   file,
   progress,
   translatedFileUrl,
+  translatedFileName,
   language,
   error,
   onClick,
@@ -11,12 +185,18 @@ export const StatusBar = ({
 }) => {
   const [displayedLanguage, setDisplayedLanguage] = useState(language);
   const [showModal, setShowModal] = useState(false); // Modal visibility state
+  const [originalFileUrl, setOriginalFileUrl] = useState(null);
 
   useEffect(() => {
     if (!translatedFileUrl) {
       setDisplayedLanguage(language);
     }
   }, [translatedFileUrl, language]);
+
+  useEffect(
+    () => setOriginalFileUrl(window?.URL.createObjectURL(file)),
+    [file]
+  );
 
   const progressStatus = () => {
     if (error) return "bg-danger";
@@ -44,14 +224,9 @@ export const StatusBar = ({
   };
 
   const handleStatusBarClick = (e) => {
-    // Avoid opening modal when clicking the download link
     if (e.target.tagName.toLowerCase() !== "a") {
       setShowModal(true);
     }
-  };
-
-  const closeModal = () => {
-    setShowModal(false);
   };
 
   return (
@@ -65,7 +240,7 @@ export const StatusBar = ({
           <img
             height="66px"
             width="66px"
-            src={getImage() || window?.URL.createObjectURL(file)}
+            src={getImage() || originalFileUrl}
             alt="Original file"
             className="me-2"
           />
@@ -96,7 +271,6 @@ export const StatusBar = ({
               </a>
             </div>
           ) : (
-            // Progress bar for ongoing translations
             <div className="progress" style={{ width: "100%" }}>
               <div
                 className={`progress-bar progress-bar-striped ${progressStatus()}`}
@@ -132,84 +306,14 @@ export const StatusBar = ({
       </div>
 
       {/* Bootstrap Modal */}
-      {showModal && (
-        <>
-          <div className="modal fade show d-block" role="dialog">
-            <div className="modal-dialog modal-lg" role="document">
-              <div className="modal-content">
-                <div className="modal-header">
-                  <h5 className="modal-title">
-                    Original and Translated Preview
-                  </h5>
-                  <button
-                    type="button"
-                    className="btn-close"
-                    onClick={closeModal}
-                    aria-label="Close"
-                  ></button>
-                </div>
-                <div className="modal-body">
-                  {isImageFile() ? (
-                    <div className="row">
-                      <div className="col-6">
-                        <h5>Original</h5>
-                        <img
-                          src={window?.URL.createObjectURL(file)}
-                          alt="Original"
-                          className="img-fluid"
-                        />
-                      </div>
-                      <div className="col-6">
-                        <h5>Translated</h5>
-                        {translatedFileUrl && (
-                          <img
-                            src={translatedFileUrl}
-                            alt="Translated"
-                            className="img-fluid"
-                          />
-                        )}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="row">
-                      <div className="col-6">
-                        <h5>Original Document (First Page)</h5>
-                        <iframe
-                          src={window?.URL.createObjectURL(file)}
-                          title="Original Document"
-                          width="100%"
-                          height="400px"
-                        />
-                      </div>
-                      <div className="col-6">
-                        <h5>Translated Document (First Page)</h5>
-                        {translatedFileUrl && (
-                          <iframe
-                            src={translatedFileUrl}
-                            title="Translated Document"
-                            width="100%"
-                            height="400px"
-                          />
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <div className="modal-footer">
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={closeModal}
-                  >
-                    Close
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="modal-backdrop fade show" onClick={closeModal}></div>
-        </>
-      )}
+      <StatusBarModal
+        show={showModal}
+        originalFileUrl={originalFileUrl}
+        translatedFileUrl={translatedFileUrl}
+        onClose={(e) => setShowModal(false)}
+        originalFileName={file?.name}
+        translatedFileName={translatedFileName}
+      />
     </>
   );
 };
