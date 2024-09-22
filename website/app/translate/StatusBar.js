@@ -1,9 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
 import { BiZoomIn, BiZoomOut } from "../../smart/SmartIcons";
-import * as Mammoth from "mammoth";
-import * as XLSX from "xlsx";
-import PptxParser from "pptx-parser";
 
 export const StatusBarModal = ({
   show,
@@ -17,6 +14,21 @@ export const StatusBarModal = ({
   const [zoomLevel, setZoomLevel] = useState(startZoomLevel);
   const [originalContent, setOriginalContent] = useState(null);
   const [translatedContent, setTranslatedContent] = useState(null);
+
+  useEffect(() => {
+    // Client-side dynamic imports
+    let Mammoth, XLSX, PptxParser;
+
+    const loadLibraries = async () => {
+      if (typeof window !== "undefined") {
+        Mammoth = (await import("mammoth")).default;
+        XLSX = (await import("xlsx")).default;
+        PptxParser = (await import("pptx-parser")).default;
+      }
+    };
+
+    loadLibraries();
+  }, []);
 
   const handleZoomIn = () => {
     setZoomLevel((prevZoom) => Math.min(prevZoom + 0.2, 3)); // Cap zoom at 300%
@@ -172,7 +184,6 @@ export const StatusBarModal = ({
     </div>
   );
 };
-
 export const StatusBar = ({
   file,
   progress,
@@ -186,26 +197,40 @@ export const StatusBar = ({
   const [displayedLanguage, setDisplayedLanguage] = useState(language);
   const [showModal, setShowModal] = useState(false); // Modal visibility state
   const [originalFileUrl, setOriginalFileUrl] = useState(null);
+  const [isClient, setIsClient] = useState(false);
 
+  // Ensure the component renders only after mounting
+  useEffect(() => {
+    setIsClient(true); // This hook will always run after the component mounts
+  }, []);
+
+  // This ensures that hooks are never conditionally skipped
   useEffect(() => {
     if (!translatedFileUrl) {
       setDisplayedLanguage(language);
     }
   }, [translatedFileUrl, language]);
 
-  useEffect(
-    () => setOriginalFileUrl(window?.URL.createObjectURL(file)),
-    [file]
-  );
+  useEffect(() => {
+    const fileUrl = file ? window.URL.createObjectURL(file) : null;
+    setOriginalFileUrl(fileUrl);
+
+    return () => {
+      if (fileUrl) {
+        window.URL.revokeObjectURL(fileUrl);
+      }
+    };
+  }, [file]);
+
+  // Prevent rendering the component's contents before the client-side rendering has initialized
+  if (!isClient) {
+    return null; // Return early without rendering the rest of the component
+  }
 
   const progressStatus = () => {
     if (error) return "bg-danger";
     if (progress < 100) return "bg-success";
     return "bg-success";
-  };
-
-  const isImageFile = () => {
-    return file.name.match(/\.(jpeg|jpg|png|gif)$/i);
   };
 
   const getImage = () => {

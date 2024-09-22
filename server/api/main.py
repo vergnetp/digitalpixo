@@ -39,11 +39,12 @@ async def shutdown_server():
 async def lifespan(app: FastAPI):
     # This will run when the service starts
     logger.info("FastAPI service starting...")
-    config.get_store().open()
-    logger.info("FastAPI service has started!")
+    config.get_store().open()    
     # Set up the shutdown task
     asyncio.create_task(shutdown_server())
+    logger.info("FastAPI service has started!")
     yield
+    logger.info("FastAPI service fully operational.")
     # This will run when the service shuts down    
     logger.info("FastAPI service is shutting down.")
     config.get_store().close()
@@ -62,14 +63,7 @@ origins = [
     "https://digitalpixo.com",
 ]
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["Content-Disposition"],
-)
+
 
 
 def get_device_info(request):
@@ -98,6 +92,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
     """
 
     async def dispatch(self, request: Request, call_next):
+        print('---------')
         logger.debug('===========')
         global shutdown_requested
         client_ip = request.headers.get('x-forwarded-for', request.client.host)
@@ -213,15 +208,27 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             response.headers["X-Process-Time"] = formatted_process_time
             return response
 
+try:
+    app.add_middleware(LoggingMiddleware)
 
-app.add_middleware(LoggingMiddleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+        expose_headers=["Content-Disposition"],
+    )
 
-app.include_router(document.router)
-app.include_router(order.router)
-app.include_router(emailer.router)
-app.include_router(admin.router)
-app.include_router(users.router)
-
+    app.include_router(document.router)
+    app.include_router(order.router)
+    app.include_router(emailer.router)
+    app.include_router(admin.router)
+    app.include_router(users.router)
+except Exception as e:
+    print(f'App will not run properly as it coudl not add all middlewares and routers: {e}')
+    raise e
+        
 @app.get("/")
 def read_root():
     msg = "Environment: {0}\nVersion: {1}\nBuilt: {2}\nProcess id: {3}".format(config.get_app_env(), config.get_version(), config.get_build_time(), os.getpid())

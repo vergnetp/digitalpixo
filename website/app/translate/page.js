@@ -122,7 +122,7 @@ const Trial = () => {
           });
         },
         (result) => {
-          const url = window.URL.createObjectURL(result.result);
+          const url = window?.URL.createObjectURL(result.result);
           setFileStatuses((prevStatuses) => {
             const newStatuses = [...prevStatuses];
             newStatuses[index] = {
