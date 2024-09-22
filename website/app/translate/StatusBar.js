@@ -142,7 +142,7 @@ export const StatusBarModal = ({
                   dangerouslySetInnerHTML={{ __html: originalContent }}
                   style={{
                     height: "100%",
-                    overflow: originalFileName.endsWith(".pdf")
+                    overflow: originalFileName?.endsWith(".pdf")
                       ? "hidden"
                       : "auto",
                   }}
@@ -159,7 +159,7 @@ export const StatusBarModal = ({
                   dangerouslySetInnerHTML={{ __html: translatedContent }}
                   style={{
                     height: "100%",
-                    overflow: translatedFileName.endsWith(".pdf")
+                    overflow: translatedFileName?.endsWith(".pdf")
                       ? "hidden"
                       : "auto",
                   }}

@@ -2,7 +2,5 @@ google-cloud-vision
 google-cloud-translate
 python-multipart
 pdf2docx
-pypandoc
-python-docx
 openpyxl
 user_agents

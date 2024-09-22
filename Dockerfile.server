@@ -9,6 +9,9 @@ WORKDIR /code
 
 # Install some os level libraries (tesseract-ocr)
 ENV PYHTONUNBUFFERED=1
+RUN \ 
+    apt-get install libreoffice
+
 #ENV PATH="/code/trunk/server/resources/libs/Tesseract-OCR:$PATH" 
 #RUN \  
 #    apt-get update \
