@@ -35,11 +35,11 @@ const Trial = () => {
 
     // Loop through all files to update status for new files and retry those with errors
     for (let i = 0; i < files.length; i++) {
-      // If the file is new (no status yet), initialize its status
+      // If the file is new (no status yet), initialize its status. shoudl not be needed as already handled in the drop handler, but just in case.
       if (i >= fileStatuses.length) {
         newStatuses.push({
           progress: 0,
-          translatedFileUrl: null,
+          translatedFile: null,
           translatedFileName: null,
           error: null,
         });
@@ -48,7 +48,7 @@ const Trial = () => {
       else if (newStatuses[i].error) {
         newStatuses[i] = {
           progress: 0,
-          translatedFileUrl: null,
+          translatedFile: null,
           translatedFileName: null,
           error: null,
         };
@@ -60,7 +60,7 @@ const Trial = () => {
     setError(null);
 
     let remainingFiles = newStatuses.filter(
-      (status) => status.translatedFileUrl === null
+      (status) => status.translatedFile === null
     ).length; // Count only files that haven't been successfully translated
 
     if (remainingFiles === 0) {
@@ -78,7 +78,7 @@ const Trial = () => {
 
     // Translate new files or those that had errors
     files.forEach((file, index) => {
-      if (newStatuses[index].translatedFileUrl === null) {
+      if (newStatuses[index].translatedFile === null) {
         translateFile(file, index, onFinish);
       }
     });
@@ -104,6 +104,7 @@ const Trial = () => {
         targetLanguage,
         translationModel,
         deleteOnly
+        //add email
       );
 
       // Poll the server
@@ -122,12 +123,11 @@ const Trial = () => {
           });
         },
         (result) => {
-          const url = window?.URL.createObjectURL(result.result);
           setFileStatuses((prevStatuses) => {
             const newStatuses = [...prevStatuses];
             newStatuses[index] = {
               ...newStatuses[index],
-              translatedFileUrl: url,
+              translatedFile: result.result,
               translatedFileName: result.filename,
               progress: 100,
             };
@@ -173,14 +173,14 @@ const Trial = () => {
       ...prevStatuses,
       ...uniqueFiles.map(() => ({
         progress: 0,
-        translatedFileUrl: null,
+        translatedFile: null,
         error: null,
       })),
     ]);
   };
 
   const allFilesTranslatedOrErrored = fileStatuses.every(
-    (status) => status.translatedFileUrl || status.error
+    (status) => status.translatedFile || status.error
   );
 
   const resetTranslation = () => {
@@ -351,10 +351,10 @@ const Trial = () => {
             {files.map((file, index) => (
               <StatusBar
                 key={index}
-                file={file}
+                originalFile={file}
                 language={targetLanguage}
                 progress={fileStatuses[index]?.progress}
-                translatedFileUrl={fileStatuses[index]?.translatedFileUrl}
+                translatedFile={fileStatuses[index]?.translatedFile}
                 translatedFileName={fileStatuses[index]?.translatedFileName}
                 error={fileStatuses[index]?.error}
                 emailAddress={"vergnetp@yahoo.fr"}

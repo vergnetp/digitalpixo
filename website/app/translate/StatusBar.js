@@ -3,168 +3,103 @@ import { useState, useEffect } from "react";
 import { BiZoomIn, BiZoomOut } from "../../smart/SmartIcons";
 import * as server from "../../server";
 import * as utils from "../../utils";
-import parse from "pptx-parser";
+
+const startZoomLevel = 1.6;
 
 export const StatusBarModal = ({
   show,
   onClose,
-  originalFileUrl,
-  translatedFileUrl,
-  originalFileName,
-  translatedFileName,
+  originalFile,
+  translatedFile,
 }) => {
-  const startZoomLevel = 1.6;
   const [zoomLevel, setZoomLevel] = useState(startZoomLevel);
   const [originalContent, setOriginalContent] = useState(null);
   const [translatedContent, setTranslatedContent] = useState(null);
-  const [Mammoth, setMammoth] = useState(null);
-  const [XLSX, setXLSX] = useState(null);
-  const [PptxParser, setPptxParser] = useState(null);
+  const [error, setError] = useState(null); // Error state for failed conversions
 
-  useEffect(() => {
-    // Client-side dynamic imports
-
-    const loadLibraries = async () => {
-      if (typeof window !== "undefined") {
-        const m = await import("mammoth");
-        const x = await import("xlsx");
-        const { default: parse } = await import("pptx-parser");
-        console.log("loaded", m, x, parse);
-        setMammoth(m);
-        setXLSX(x);
-        //setPptxParser(parse);
-      }
-    };
-
-    loadLibraries();
-  }, []);
-
-  const handleZoomIn = () => {
-    setZoomLevel((prevZoom) => Math.min(prevZoom + 0.2, 3)); // Cap zoom at 300%
+  // Handles zoom in and out functionality
+  const handleZoom = (zoomChange) => {
+    setZoomLevel(
+      (prevZoom) => Math.max(0.5, Math.min(prevZoom + zoomChange, 3)) // Cap zoom level between 0.5 and 3
+    );
   };
 
-  const handleZoomOut = () => {
-    setZoomLevel((prevZoom) => Math.max(prevZoom - 0.2, 0.5)); // Limit minimum zoom to 50%
-  };
-
+  // Reset zoom level and trigger modal close
   const handleClose = () => {
-    setZoomLevel(startZoomLevel); // Reset zoom on close
+    setZoomLevel(startZoomLevel);
     onClose();
   };
 
-  const readFile = async (url, filename) => {
-    const response = await fetch(url);
-    const blob = await response.blob();
-    const arrayBuffer = await blob.arrayBuffer();
-    const fileExtension = filename.split(".").pop().toLowerCase();
+  // Read and process file content based on type with fallback in case of failure
+  const readFile = async (file, setUrl) => {
+    const fileExtension = file.name.split(".").pop().toLowerCase();
 
-    if (
-      fileExtension === "pptx" ||
-      fileExtension === "docx" ||
-      fileExtension === "xlsx"
-    ) {
+    if (["html", "txt", "xml"].includes(fileExtension)) {
+      const arrayBuffer = await file.arrayBuffer();
+      const textContent = new TextDecoder("utf-8").decode(arrayBuffer);
+      setUrl(textContent);
+      return;
+    } else if (["pptx", "docx", "xlsx"].includes(fileExtension)) {
       try {
-        const file = new File([blob], filename, { type: blob.type });
         const result = await server.document_convert_to_pdf(file);
-        console.log("convert to pdf:", result);
-        const url = window?.URL.createObjectURL(result.result);
-        return url;
+        console.log("Converted to PDF:", result);
+        file = result.result; // Replace original file with converted PDF
       } catch (e) {
-        return `Error converting the document to pdf: ${e}`;
-      }
-    } else if (fileExtension === "pdf") {
-      return url;
-    } else if (
-      fileExtension === "html" ||
-      fileExtension === "txt" ||
-      fileExtension === "xml"
-    ) {
-      // Directly display HTML or text content
-      const textContent = new TextDecoder("utf-8").decode(arrayBuffer);
-      return textContent; // Return the text content
-    } else if (["jpeg", "jpg", "png", "gif"].includes(fileExtension)) {
-      // Display images directly
-      return `<img src="${url}" alt="Image" style="max-width: 100%; height: auto; object-fit: contain;" />`;
-    } else {
-      return "<div>Unsupported file type.</div>";
-    }
-  };
-
-  const readFileo = async (url, filename) => {
-    const response = await fetch(url);
-    const blob = await response.blob();
-    const arrayBuffer = await blob.arrayBuffer();
-    const fileExtension = filename.split(".").pop().toLowerCase();
-
-    if (fileExtension === "docx") {
-      const result = await Mammoth?.convertToHtml({ arrayBuffer });
-      return result.value; // Return the HTML content
-    } else if (fileExtension === "xlsx") {
-      const workbook = XLSX?.read(arrayBuffer, { type: "array" });
-      const htmlString = XLSX?.write(workbook, {
-        sheet: workbook.SheetNames[0],
-        type: "string",
-        bookType: "html",
-      });
-      return htmlString; // Return the HTML content
-    } else if (fileExtension === "pptx") {
-      try {
-        const file = new File([blob], filename, { type: blob.type });
-        const data = await parse(file);
-        console.log(data.slides);
-        const slidesHtml = data.slides
-          .map(
-            (slide) => `
-              <div>
-                <h5>Slide ${slide.index + 1}</h5>
-                <p>${slide.text?.join("<br />")}</p>
-              </div>
-            `
-          )
-          .join("");
-        return slidesHtml;
-      } catch (e) {
-        return `Error parsing the powerpoint: ${e}`;
-      }
-    } else if (fileExtension === "pdf") {
-      // Return a simple PDF viewer
-      return `<embed src="${url}" width="100%" height="100%" type="application/pdf" style="border: none;" />`;
-    } else if (
-      fileExtension === "html" ||
-      fileExtension === "txt" ||
-      fileExtension === "xml"
-    ) {
-      // Directly display HTML or text content
-      const textContent = new TextDecoder("utf-8").decode(arrayBuffer);
-      return textContent; // Return the text content
-    } else if (["jpeg", "jpg", "png", "gif"].includes(fileExtension)) {
-      // Display images directly
-      return `<img src="${url}" alt="Image" style="max-width: 100%; height: auto; object-fit: contain;" />`;
-    } else {
-      return "<div>Unsupported file type.</div>";
-    }
-  };
-
-  useEffect(() => {
-    if (Mammoth && XLSX) {
-      if (originalFileUrl && originalFileName) {
-        readFile(originalFileUrl, originalFileName).then(setOriginalContent);
-      }
-      if (translatedFileUrl && translatedFileName) {
-        readFile(translatedFileUrl, translatedFileName).then(
-          setTranslatedContent
+        console.error(`Error converting to PDF: ${e}`);
+        setError(
+          `Failed to convert ${file.name} to PDF. You can view the original file instead.`
         );
+        setUrl(window.URL.createObjectURL(file)); // Fallback to original file
+        return;
       }
     }
-  }, [
-    Mammoth,
-    XLSX,
 
-    originalFileUrl,
-    translatedFileUrl,
-    originalFileName,
-    translatedFileName,
-  ]);
+    const fileUrl = window.URL.createObjectURL(file);
+    setUrl(fileUrl);
+
+    return () => window.URL.revokeObjectURL(fileUrl);
+  };
+
+  // Only read files when the modal is shown
+  useEffect(() => {
+    if (show) {
+      if (originalFile) readFile(originalFile, setOriginalContent);
+      if (translatedFile) readFile(translatedFile, setTranslatedContent);
+    }
+
+    return () => {
+      if (originalContent) window.URL.revokeObjectURL(originalContent);
+      if (translatedContent) window.URL.revokeObjectURL(translatedContent);
+    };
+  }, [show, originalFile, translatedFile]);
+
+  const renderContent = (content, fileName) => {
+    if (!content) return <span>Loading...</span>;
+
+    if (error) return <div className="alert alert-danger">{error}</div>;
+
+    if (["pdf", "docx", "xlsx", "pptx"].some((ext) => fileName.endsWith(ext))) {
+      return (
+        <iframe
+          src={content}
+          width="100%"
+          height="100%"
+          style={{ border: "1px solid black" }}
+          title={`${fileName} Viewer`}
+        />
+      );
+    }
+
+    return utils.isImage(originalFile.name) ? (
+      <img
+        src={content}
+        alt={`${fileName} preview`}
+        style={{ maxWidth: "100%", height: "auto", objectFit: "contain" }}
+      />
+    ) : (
+      <div style={{ height: "100%", overflow: "auto" }}>{content}</div>
+    );
+  };
 
   return (
     <div className={`modal ${show ? "d-block" : "d-none"}`} tabIndex="-1">
@@ -176,15 +111,15 @@ export const StatusBarModal = ({
           <div className="header modal-header text-white p-3 d-flex justify-content-between align-items-center">
             <BiZoomIn
               className="bi bi-zoom-in me-3 text-white cursor-pointer"
-              onClick={handleZoomIn}
+              onClick={() => handleZoom(0.2)}
               title="Zoom In"
             />
             <BiZoomOut
               className="bi bi-zoom-out text-white cursor-pointer"
-              onClick={handleZoomOut}
+              onClick={() => handleZoom(-0.2)}
               title="Zoom Out"
             />
-            <span className="mx-auto text-center">{originalFileName}</span>
+            <span className="mx-auto text-center">{originalFile?.name}</span>
             <button
               type="button"
               className="btn-close btn-close-white ms-0"
@@ -201,59 +136,13 @@ export const StatusBarModal = ({
                 className="col-6 p-3"
                 style={{ height: "100%", padding: "10px", overflow: "hidden" }}
               >
-                {originalFileName?.endsWith(".pdfo") ||
-                originalFileName?.endsWith(".docx") ||
-                originalFileName?.endsWith(".xlsx") ||
-                originalFileName?.endsWith(".pptx") ? (
-                  originalContent ? (
-                    <iframe
-                      src={originalContent}
-                      width="100%"
-                      height="100%"
-                      style={{ border: "1px solid black" }}
-                      title="PDF Viewer"
-                    />
-                  ) : (
-                    <span>Loading...</span>
-                  )
-                ) : (
-                  <div
-                    dangerouslySetInnerHTML={{ __html: originalContent }}
-                    style={{
-                      height: "100%",
-                      overflow: "auto",
-                    }}
-                  />
-                )}
+                {renderContent(originalContent, originalFile?.name)}
               </div>
               <div
                 className="col-6 p-3"
                 style={{ height: "100%", padding: "10px", overflow: "hidden" }}
               >
-                {translatedFileName?.endsWith(".pdf") ||
-                translatedFileName?.endsWith(".docx") ||
-                translatedFileName?.endsWith(".xlsx") ||
-                translatedFileName?.endsWith(".pptx") ? (
-                  translatedContent ? (
-                    <iframe
-                      src={translatedContent}
-                      width="100%"
-                      height="100%"
-                      style={{ border: "1px solid black" }}
-                      title="PDF Viewer"
-                    />
-                  ) : (
-                    <span>Loading...</span>
-                  )
-                ) : (
-                  <div
-                    dangerouslySetInnerHTML={{ __html: translatedContent }}
-                    style={{
-                      height: "100%",
-                      overflow: "auto",
-                    }}
-                  />
-                )}
+                {renderContent(translatedContent, translatedFile?.name)}
               </div>
             </div>
           </div>
@@ -264,18 +153,17 @@ export const StatusBarModal = ({
 };
 
 export const StatusBar = ({
-  file,
+  originalFile,
   progress,
-  translatedFileUrl,
-  translatedFileName,
+  translatedFile,
   language,
   error,
-  onClick,
   emailAddress,
 }) => {
   const [displayedLanguage, setDisplayedLanguage] = useState(language);
-  const [showModal, setShowModal] = useState(false); // Modal visibility state
+  const [showModal, setShowModal] = useState(false);
   const [originalFileUrl, setOriginalFileUrl] = useState(null);
+  const [translatedFileUrl, setTranslatedFileUrl] = useState(null);
   const [isClient, setIsClient] = useState(false);
 
   // Ensure the component renders only after mounting
@@ -285,21 +173,51 @@ export const StatusBar = ({
 
   // This ensures that hooks are never conditionally skipped
   useEffect(() => {
-    if (!translatedFileUrl) {
+    if (!translatedFile) {
       setDisplayedLanguage(language);
     }
-  }, [translatedFileUrl, language]);
+  }, [translatedFile, language]);
+
+  const getFileIcon = (file) => {
+    const imageMap = {
+      xl: "assets/img/extensions/excel.png",
+      xm: "assets/img/extensions/xml.png",
+      ht: "assets/img/extensions/html.png",
+      pd: "assets/img/extensions/pdf.png",
+      tx: "assets/img/extensions/text.png",
+      do: "assets/img/extensions/word.png",
+      pp: "assets/img/extensions/powerpoint.png",
+    };
+    if (!file?.name) return null;
+    const extension = file.name.split(".").pop().toLowerCase().slice(0, 2);
+    return imageMap[extension] || null;
+  };
+
+  // Reusable function to handle object URL creation and revocation
+  const handleFileUrl = (file, setUrl) => {
+    if (!file) return;
+    if (utils.isImage(originalFile.name)) {
+      const fileUrl = window.URL.createObjectURL(file);
+      setUrl(fileUrl);
+      return () => {
+        window.URL.revokeObjectURL(fileUrl);
+      };
+    } else {
+      setUrl(getFileIcon(file)); // Set image based on file extension
+    }
+  };
 
   useEffect(() => {
-    const fileUrl = file ? window.URL.createObjectURL(file) : null;
-    setOriginalFileUrl(fileUrl);
-
+    const cleanupOriginal = handleFileUrl(originalFile, setOriginalFileUrl);
+    const cleanupTranslated = handleFileUrl(
+      translatedFile,
+      setTranslatedFileUrl
+    );
     return () => {
-      if (fileUrl) {
-        window.URL.revokeObjectURL(fileUrl);
-      }
+      if (cleanupOriginal) cleanupOriginal();
+      if (cleanupTranslated) cleanupTranslated();
     };
-  }, [file]);
+  }, [originalFile, translatedFile]);
 
   // Prevent rendering the component's contents before the client-side rendering has initialized
   if (!isClient) {
@@ -310,21 +228,6 @@ export const StatusBar = ({
     if (error) return "bg-danger";
     if (progress < 100) return "bg-success";
     return "bg-success";
-  };
-
-  const getImage = () => {
-    const imageMap = {
-      xl: "assets/img/extensions/excel.png",
-      xm: "assets/img/extensions/xml.png",
-      ht: "assets/img/extensions/html.png",
-      pd: "assets/img/extensions/pdf.png",
-      tx: "assets/img/extensions/text.png",
-      do: "assets/img/extensions/word.png",
-      pp: "assets/img/extensions/powerpoint.png",
-    };
-
-    const extension = file.name.split(".").pop().toLowerCase().slice(0, 2);
-    return imageMap[extension] || null;
   };
 
   const handleStatusBarClick = (e) => {
@@ -344,15 +247,15 @@ export const StatusBar = ({
           <img
             height="66px"
             width="66px"
-            src={getImage() || originalFileUrl}
-            alt="Original file"
+            src={originalFileUrl}
+            alt={`Original file - ${originalFile.name}`}
             className="me-2"
           />
           <div
             className="d-flex align-items-center ms-2"
             style={{ width: "150px", height: "100%" }}
           >
-            <div>File: {file.name}</div>
+            <div>File: {originalFile.name}</div>
           </div>
         </div>
 
@@ -366,8 +269,8 @@ export const StatusBar = ({
               <img
                 height="66px"
                 width="66px"
-                src={getImage() || translatedFileUrl}
-                alt={`Translated ${file.name}`}
+                src={translatedFileUrl}
+                alt={`Translated file - ${translatedFile?.name}`}
                 className="me-2"
               />
               <a className="fw-bold" href={translatedFileUrl} download>
@@ -388,13 +291,15 @@ export const StatusBar = ({
           )}
         </div>
 
+        {/* Language */}
+        <div className="ccol-12 col-md">
+          <div className="p-2">Translation language: {displayedLanguage}</div>
+        </div>
         {/* Error Message */}
         {error && (
           <div className="col-12 col-md">Error: {JSON.stringify(error)}</div>
         )}
-        <div className="col-12 col-md">Translate to: {displayedLanguage}</div>
-
-        {/* Email Option */}
+        {/* Email Address */}
         <div className="col-12 col-md d-flex align-items-center">
           <div>
             <input
@@ -409,14 +314,12 @@ export const StatusBar = ({
         </div>
       </div>
 
-      {/* Bootstrap Modal */}
+      {/* Modal */}
       <StatusBarModal
         show={showModal}
-        originalFileUrl={originalFileUrl}
-        translatedFileUrl={translatedFileUrl}
-        onClose={(e) => setShowModal(false)}
-        originalFileName={file?.name}
-        translatedFileName={translatedFileName}
+        onClose={() => setShowModal(false)}
+        originalFile={originalFile}
+        translatedFile={translatedFile}
       />
     </>
   );

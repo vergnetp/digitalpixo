@@ -2,6 +2,7 @@ export * from "./numbers";
 export * from "./form";
 export * from "./mounted";
 export * from "./dates";
+export * from "./files";
 import { useEffect } from "react";
 
 /**
