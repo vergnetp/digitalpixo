@@ -152,15 +152,16 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
         try:
             perf_start_time = time.perf_counter()
-            response = await call_next(request)
-            perf_end_time = time.perf_counter()
-            process_time = perf_end_time - perf_start_time
-            formatted_process_time = f'{process_time * 1000:.2f} ms'
+            response = await call_next(request)            
         except ApiKeyError as err:
             error = err
             response = JSONResponse(status_code=403, content={'detail': err.description})
         except Exception as e:
             error = e
+        finally:
+            perf_end_time = time.perf_counter()
+            process_time = perf_end_time - perf_start_time
+            formatted_process_time = f'{process_time * 1000:.2f} ms'
 
         # If the response is a file, don't alter its content
         if isinstance(response, FileResponse):
@@ -201,11 +202,11 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                 'Access-Control-Allow-Origin': origin if origin else '',
                 'Access-Control-Allow-Headers': 'Content-Type, Authorization',
                 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-                "X-Process-Time": formatted_process_time,
+                "X-Process-Time": formatted_process_time if formatted_process_time else 'unknown',
             })
             return error_response
         else:
-            response.headers["X-Process-Time"] = formatted_process_time
+            response.headers["X-Process-Time"] = formatted_process_time if formatted_process_time else 'unknown'
             return response
 
 try:

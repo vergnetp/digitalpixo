@@ -2,6 +2,7 @@ import uuid, os
 from fastapi.responses import FileResponse
 from fastapi import HTTPException, UploadFile, File, Form, APIRouter, Depends
 import lib.log as logger
+import lib.translate
 import lib.utils as utils
 from lib.errors import Error, ApiKeyError
 import app.logic.translation as translation
@@ -156,4 +157,30 @@ def get_translation_status(document_id: str) -> dict:
         media_type = utils.get_mime_type(file_path)
         return FileResponse(file_path, media_type=media_type, filename=os.path.basename(file_path))
     return response
+    
+@router.post('/document/convert_to_pdf', tags=['document'])
+def convert_to_pdf(
+    file: UploadFile = Depends(file_size_limit)    
+) -> dict:
+    """
+    Convert a document file to the pdf.
+
+    Args:
+        file (UploadFile): The file to be translated.
+       
+    Returns:
+        FileResponse: The translated document as a file response.
+    """  
+    file_content = file.file.read() 
+    filename = file.filename  
+
+    # Determine file extension and prepare file paths
+    ext = utils.get_file_extension(filename)    
+    input_path = utils.save_temp_file(file_content, filename)
+    output_path = input_path.replace(ext, 'pdf')
+   
+    lib.translate.convert_to_pdf(input_path, output_path)
+
+    media_type = utils.get_mime_type(output_path)
+    return FileResponse(output_path, media_type=media_type, filename=os.path.basename(output_path))    
     

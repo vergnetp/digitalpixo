@@ -1,4 +1,5 @@
 import os
+from lib.errors import TrackError
 
 def get_file_parent_folder(file):
     """
@@ -92,6 +93,9 @@ def get_file_extension(file_path_or_name: str) -> str:
 
     Args:
         file_path_or_name (str): The file name of entire file path, e.g. 'root/temp/memoires.pdf'
-    """    
-    ext = file_path_or_name.rsplit('.', 1)[-1]
-    return ext 
+    """   
+    try: 
+        ext = file_path_or_name.rsplit('.', 1)[-1]
+        return ext 
+    except Exception as e:
+        raise TrackError(e)

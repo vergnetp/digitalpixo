@@ -55,3 +55,16 @@ export const document_get_translation = (document_id) => {
   );
   return res;
 };
+
+export const document_convert_to_pdf = async (document) => {
+  let data = { file: document };
+  const res = helper(
+    "document/convert_to_pdf",
+    data,
+    "POST",
+    false,
+    false,
+    true
+  );
+  return res;
+};

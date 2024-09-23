@@ -180,31 +180,44 @@ def convert_pdf_to_docx(pdf_file_path: str, docx_file_path: str) -> None:
     finally:
         cv.close()
 
-def convert_docx_to_pdf(docx_file_path: str, pdf_file_path: str) -> None:
+def convert_to_pdf(input_file_path: str, pdf_file_path: str) -> None:
     """
-    Convert a DOCX file into a PDF file.
+    Convert a DOCX, PPTX, or XLSX file into a PDF file.
 
     Args:
-        docx_file_path (str): The path to the DOCX document to output (including the filename). E.g. 'root/memoires.docx'
-        pdf_file_path (str): The path to the PDF document. E.g. 'root/memoires.pdf'        
+        input_file_path (str): The path to the document to convert (including the filename). E.g. 'root/memoires.docx'
+        pdf_file_path (str): The path to the PDF document (including the filename). E.g. 'root/memoires.pdf'
     """
-     # Determine the LibreOffice executable based on the platform
+    # Determine the LibreOffice executable based on the platform
     try:
         libreoffice_exec = get_libreoffice_path()
         if not libreoffice_exec:
-            raise Exception("Cannot convert docx to pdf as LibreOffice executable not found. Please install LibreOffice.") 
+            raise Exception("Cannot convert file to PDF as LibreOffice executable not found. Please install LibreOffice.")
+        
         # Build the command to call LibreOffice for the conversion
         command = [
             libreoffice_exec,
             '--headless',  # Run in headless mode to avoid launching the GUI
-            '--convert-to', 'pdf',  # Convert the file to PDF
-            '--outdir', pdf_file_path,  # Specify the output directory
-            docx_file_path  # The file to convert
-        ]   
+            '--convert-to', 'pdf:writer_pdf_Export',  # Specify the PDF export filter
+            '--outdir', os.path.dirname(pdf_file_path),  # Specify the output directory
+            input_file_path  # The file to convert (DOCX, PPTX, XLSX)
+        ]
+
         # Execute the conversion command
         subprocess.run(command, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        
+        # Move the converted file to the specified output path
+        # Since LibreOffice creates the PDF in the output directory, construct the PDF file path
+        #file_extension = os.path.splitext(input_file_path)[1]
+        #output_pdf_path = os.path.join(os.path.dirname(pdf_file_path), os.path.basename(input_file_path).replace(file_extension, '.pdf'))
+        #os.rename(output_pdf_path, pdf_file_path)
+
     except subprocess.CalledProcessError as e:
-        raise TrackError(e, f"Error converting docx to pdf: {docx_file_path}")        
+        print("Error output:", e.stderr.decode())
+        result = subprocess.run(command, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        print("stdout:", result.stdout.decode())
+        print("stderr:", result.stderr.decode())
+        #raise TrackError(Exception(f"Error converting file to PDF: {input_file_path}: {e}"))
     
 def docx_find_segments(doc_obj, cache=[]) -> None:
     try:
@@ -294,7 +307,7 @@ def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: st
             translate_docx(docx_file_path, output_file_path, target_language, translation_model, delete_only) 
         else:
             translate_docx(docx_file_path, docx_file_path, target_language, translation_model, delete_only) 
-            convert_docx_to_pdf(docx_file_path, output_file_path)
+            convert_to_pdf(docx_file_path, output_file_path)
         os.remove(docx_file_path)
     except Exception as e:
         raise TrackError(e)
