@@ -1,4 +1,5 @@
 export const isImage = (filename) => {
+  if (!filename) return null;
   // Define allowed image extensions
   const imageExtensions = [
     "jpg",

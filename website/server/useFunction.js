@@ -85,7 +85,7 @@ export function useFunction(fn, deps = []) {
 /**
  * Polls a server function repeatedly until a condition is met (i.e., the server returns `{status: 'done'}`),
  * or the maximum number of attempts is reached. Progress updates, success, and errors are handled through callbacks.
- * The server function is expected to return a JSON object with at least a `status` field, which should be 'done' when the process completes.
+ * The server function is expected to return a JSON object with at least a `status` field, which should be 'done' or 'error' when the process completes.
  *
  * @param {function} serverFunction - The asynchronous function that polls the server and returns a status object.
  * @param {number} [maxAttempts=100] - The maximum number of polling attempts before timing out. Defaults to 100.
@@ -131,14 +131,14 @@ export const pollServer = async (
     attempts++;
     try {
       const result = await serverFunction();
-      console.log(result);
+      console.log(`Polling #${attempts}:`, result);
       if (result.status === "done") {
         console.log("polling finished", result);
         onSuccess(result);
       } else {
         if (result.status === "error") {
           console.log("polling errored", result);
-          onError(`Polling error: ${result.error}`);
+          onError(`Polling error: ${result}`);
         } else {
           onProgress(attempts, result);
           console.log(
@@ -148,7 +148,7 @@ export const pollServer = async (
         }
       }
     } catch (error) {
-      onError(`Polling error: ${error.message}`);
+      onError(`Polling error: ${error}`);
     }
   };
 

@@ -1,10 +1,16 @@
 "use client";
 import { useState, useEffect } from "react";
-import { BiZoomIn, BiZoomOut } from "../../smart/SmartIcons";
+import {
+  BiZoomIn,
+  BiZoomOut,
+  BiCaretRight,
+  BiCaretLeft,
+} from "../../smart/SmartIcons";
+import { PDFContainer, PDFViewer } from "../../lib/PdfViewer";
 import * as server from "../../server";
 import * as utils from "../../utils";
 
-const startZoomLevel = 1.6;
+const startZoomLevel = 1;
 
 export const StatusBarModal = ({
   show,
@@ -16,11 +22,15 @@ export const StatusBarModal = ({
   const [originalContent, setOriginalContent] = useState(null);
   const [translatedContent, setTranslatedContent] = useState(null);
   const [error, setError] = useState(null); // Error state for failed conversions
+  const [currentPage, setCurrentPage] = useState(1);
+  const [numPages, setNumPages] = useState(1);
+  const [width, setWidth] = useState(200);
+  const [height, setHeight] = useState(300);
 
   // Handles zoom in and out functionality
   const handleZoom = (zoomChange) => {
     setZoomLevel(
-      (prevZoom) => Math.max(0.5, Math.min(prevZoom + zoomChange, 3)) // Cap zoom level between 0.5 and 3
+      (prevZoom) => Math.max(0.5, Math.min(prevZoom + zoomChange, 1.1)) // Cap zoom level between 0.5 and 3
     );
   };
 
@@ -73,21 +83,30 @@ export const StatusBarModal = ({
     };
   }, [show, originalFile, translatedFile]);
 
-  const renderContent = (content, fileName) => {
-    if (!content) return <span>Loading...</span>;
-
+  const renderContent = (content, fileName, currentPage, old = false) => {
+    if (!content && fileName) return <span>Loading...</span>;
+    if (!content) return null;
     if (error) return <div className="alert alert-danger">{error}</div>;
 
     if (["pdf", "docx", "xlsx", "pptx"].some((ext) => fileName.endsWith(ext))) {
-      return (
-        <iframe
-          src={content}
-          width="100%"
-          height="100%"
-          style={{ border: "1px solid black" }}
-          title={`${fileName} Viewer`}
-        />
-      );
+      if (!old)
+        return (
+          <PDFViewer
+            url={
+              content ||
+              "https://raw.githubusercontent.com/mozilla/pdf.js/ba2edeae/web/compressed.tracemonkey-pldi-09.pdf" ||
+              content
+            }
+            currentPage={currentPage}
+            style={{ width: "100%", height: "100%" }}
+            onNumPages={(nb) => setNumPages((prev) => Math.max(prev, nb))}
+            onPageDimension={(dim) => {
+              setWidth((prev) => Math.max(prev, dim.width));
+              setHeight((prev) => Math.max(prev, dim.height));
+            }}
+          />
+        );
+      return <embed src={content} style={{ width: "100%", height: "100%" }} />;
     }
 
     return utils.isImage(originalFile.name) ? (
@@ -101,9 +120,16 @@ export const StatusBarModal = ({
     );
   };
 
+  const screenWidth = window.innerWidth;
+  const screenHeight = window.innerHeight;
+  const screenAspectRatio = screenWidth / screenHeight;
+
   return (
     <div className={`modal ${show ? "d-block" : "d-none"}`} tabIndex="-1">
-      <div className="modal-dialog modal-dialog-centered modal-lg">
+      <div
+        className="modal-dialog modal-dialog-centered modal-lg"
+        style={{ maxWidth: "72vw", width: "fit-content" }}
+      >
         <div
           className="modal-content"
           style={{ transform: `scale(${zoomLevel})`, maxHeight: "90vh" }}
@@ -129,20 +155,67 @@ export const StatusBarModal = ({
           </div>
           <div
             className="modal-body text-center"
-            style={{ height: "400px", overflow: "hidden" }}
+            style={{ overflow: "scroll" }}
           >
             <div className="row" style={{ height: "100%" }}>
-              <div
-                className="col-6 p-3"
-                style={{ height: "100%", padding: "10px", overflow: "hidden" }}
-              >
-                {renderContent(originalContent, originalFile?.name)}
+              <div className="row justify-content-center p-0">
+                <div className="col-auto">
+                  <button
+                    className="btn btn-secondary btn-sm me-1"
+                    style={{ fontSize: "0.5rem" }}
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.max(1, prev - 1))
+                    }
+                  >
+                    <BiCaretLeft />
+                  </button>
+
+                  <button
+                    className="btn btn-secondary btn-sm ms-1"
+                    style={{ fontSize: "0.5rem" }}
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.min(numPages, prev + 1))
+                    }
+                  >
+                    <BiCaretRight />
+                  </button>
+                  <div>
+                    {currentPage}/{numPages}
+                  </div>
+                </div>
               </div>
-              <div
-                className="col-6 p-3"
-                style={{ height: "100%", padding: "10px", overflow: "hidden" }}
-              >
-                {renderContent(translatedContent, translatedFile?.name)}
+
+              <div className="row" style={{ height: "100%" }}>
+                <div
+                  className="col-sm-6 p-3"
+                  style={{
+                    height: height + "px",
+                    width: width + "px",
+                    padding: "10px",
+                    //overflow: "hidden",
+                  }}
+                >
+                  {renderContent(
+                    originalContent,
+                    originalFile?.name,
+                    currentPage
+                  )}
+                </div>
+                <div
+                  className="col-sm-6 p-3"
+                  style={{
+                    height: height + "px",
+                    width: width + "px",
+                    padding: "10px",
+                    // overflow: "hidden",
+                  }}
+                >
+                  {renderContent(
+                    translatedContent, //todo
+                    translatedFile?.name,
+                    currentPage
+                  )}
+                </div>
               </div>
             </div>
           </div>

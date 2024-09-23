@@ -64,7 +64,7 @@ const buildURI = (baseUrl, params) => {
  * @param {bool} useJson Wether to stringify data and send it as json. Default to true.
  * @param {bool} useUri Wether to add the data in the url. Default to false.
  * @param {bool} useForm Wether to convert the data object to a formData (e.g. when there is a file). Default to false.
- * @returns a json object, or a text, or { status: "done", result: blob } (calling function needs to know what to expect)
+ * @returns json or text or {status: "done", result: file/blob} (calling function needs to know what to expect)
  *
  * Exceptions:
  * 1. "Error 1: Network problems.": if the fetch itself failed (e.g. no internet, server down, api does not exist)
@@ -101,7 +101,7 @@ const helper = async (
       try {
         uri = buildURI(domain + api, data);
       } catch (e) {
-        console.log("uri error", e);
+        console.error("uri error", e);
       }
       res = await fetch(uri, { method: method });
     }
@@ -126,7 +126,7 @@ const helper = async (
       throw "No response from fetch";
     }
   } catch (e) {
-    console.log("1. Error while fetching the server", e);
+    console.error("1. Error while fetching the server", e);
     throw "Error 1: Network Problems.";
   }
 
@@ -143,14 +143,14 @@ const helper = async (
           err += "<li>" + detail.loc[1] + " " + detail.msg + "</li>";
         }
         //err += "</ul>";
-        console.log("Error 3: Problems with the api inputs", err);
+        console.error("Error 3: Problems with the api inputs", err);
         throw err;
       } else {
-        console.log("Error 4: Server Internal Error", js);
+        console.error("Error 4: Server Internal Error", js);
         throw String(js.detail) || "Error 4: Server Internal Error";
       }
     }
-    console.log("Error 5: Server Internal Error", res.statusText);
+    console.error("Error 5: Server Internal Error", res.statusText);
     throw "Error 5: Server Internal Error";
   }
 
@@ -164,21 +164,27 @@ const helper = async (
   } catch (e) {
     try {
       //console.log("will try and get a blob");
+      let blob = await blob_res.blob();
 
       //console.log("blob loaded");
       let extractedFileName = null;
-      console.log(...blob_res.headers);
+
       const contentDisposition = blob_res.headers.get("Content-Disposition");
-      console.log(contentDisposition);
+
       if (contentDisposition) {
         const matches = /filename="(.+)"/.exec(contentDisposition);
         if (matches.length > 1) {
           extractedFileName = matches[1];
+
+          const file = new File([blob], extractedFileName, {
+            type: blob.type, // Use the Blob's type for the MIME type
+            lastModified: new Date().getTime(), // Use current time as the last modified time
+          });
+          return { status: "done", result: file };
         }
       }
-      console.log(extractedFileName);
-      let blob = await blob_res.blob();
-      return { status: "done", result: blob, filename: extractedFileName };
+
+      return { status: "done", result: blob };
     } catch (e) {
       try {
         //console.log("will try and get a text");
@@ -186,14 +192,14 @@ const helper = async (
         //console.log("text loaded");
         return txt;
       } catch (e) {
-        console.log("2. Error while processing the fetch response", e);
+        console.error("2. Error while processing the fetch response", e);
         throw "Error 2: Cannot process Server results.";
       }
     }
   }
   if (typeof js === "object" && "status_code" in js) {
     if (js.status_code != 200) {
-      console.log(
+      console.error(
         "Error 6: fetch returned a valid json but the status_code field is not 200",
         js
       );
