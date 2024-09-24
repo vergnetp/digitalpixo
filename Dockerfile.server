@@ -4,13 +4,82 @@ FROM python:3.9
 # 
 WORKDIR /code
 
+# Copy the big google fonts folder (2 GB)# 
+FROM python:3.9
+
+# 
+WORKDIR /code
+
 # Copy the big google fonts folder (2 GB)
 #COPY ./server/resources/fonts /code/trunk/server/resources/fonts # todo
 
 # Install some os level libraries (tesseract-ocr)
 ENV PYHTONUNBUFFERED=1
-RUN \ 
-    apt-get install libreoffice
+RUN apt-get update && apt-get install -y libreoffice --fix-missing
+
+
+#ENV PATH="/code/trunk/server/resources/libs/Tesseract-OCR:$PATH" 
+#RUN \  
+#    apt-get update \
+#    && apt-get -y install tesseract-ocr \
+#    && apt-get -y install libtesseract-dev \
+#    && apt-get -y install tesseract-ocr-all
+
+COPY ./server/resources /code/trunk/server/resources
+#COPY ./server/resources/libs/.paddleocr /root/.paddleocr
+#COPY ./server/resources/libs/.keras-ocr /root/.keras-ocr
+
+# Copy the list of python libraries required by the service
+COPY ./server/requirements.txt /code/trunk/server/requirements.txt
+
+# Install python libs
+RUN pip install --no-cache-dir --upgrade -r /code/trunk/server/requirements.txt
+
+# Replace opencv with container compliant version
+RUN pip uninstall --no-cache-dir -y opencv-python
+RUN pip uninstall --no-cache-dir -y opencv-contrib-python
+RUN pip uninstall --no-cache-dir -y opencv-contrib-python-headless
+RUN pip install --no-cache-dir opencv-python-headless==4.4.0.46
+
+# Copy the list of python libraries required by the service
+COPY ./server/additional_requirements.txt /code/trunk/server/additional_requirements.txt
+
+# Install python libs
+RUN pip install --no-cache-dir --upgrade -r /code/trunk/server/additional_requirements.txt
+
+# The code itself
+COPY ./config /code/trunk/config
+COPY ./server/lib /code/trunk/server/lib
+COPY ./server/app /code/trunk/server/app
+COPY ./server/api /code/trunk/server/api
+
+ARG APP_BUILD_TIME
+ARG APP_MYSQL_PWD
+ARG APP_ADMIN_TOKEN
+ARG APP_VERSION
+ARG APP_ENV
+ARG APP_STRIPE_KEY
+ARG APP_GOOGLE_KEY
+ARG APP_DEEPL_KEY
+ARG APP_OPENAI_KEY
+ENV APP_ENV=$APP_ENV
+ENV APP_VERSION=$APP_VERSION
+ENV APP_BUILD_TIME=$APP_BUILD_TIME
+ENV APP_MYSQL_PWD=$APP_MYSQL_PWD
+ENV APP_ADMIN_TOKEN=$APP_ADMIN_TOKEN
+ENV APP_STRIPE_KEY=$APP_STRIPE_KEY
+ENV APP_GOOGLE_KEY=$APP_GOOGLE_KEY
+ENV APP_DEEPL_KEY=$APP_DEEPL_KEY
+ENV APP_OPENAI_KEY=$APP_OPENAI_KEY
+
+EXPOSE 1000
+
+# Launch the web service
+CMD ["uvicorn",   "trunk.server.api.main:app", "--port", "1000","--host","0.0.0.0"]#COPY ./server/resources/fonts /code/trunk/server/resources/fonts # todo
+
+# Install some os level libraries (tesseract-ocr)
+ENV PYHTONUNBUFFERED=1
+RUN apt-get update && apt-get install -y libreoffice --no-install-recommends
 
 #ENV PATH="/code/trunk/server/resources/libs/Tesseract-OCR:$PATH" 
 #RUN \  
