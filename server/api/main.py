@@ -155,7 +155,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             response = await call_next(request)            
         except ApiKeyError as err:
             error = err
-            response = JSONResponse(status_code=403, content={'detail': err.description})
+            error_response = JSONResponse(status_code=403, content={'detail': err.description})
         except Exception as e:
             error = e
         finally:

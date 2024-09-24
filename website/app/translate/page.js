@@ -28,14 +28,14 @@ const Trial = () => {
 
   useEffect(() => {
     if (apiKey) remaining_credits_call.launch(apiKey);
-  }, [apiKey, nbUses]);
+  }, [apiKey, nbUses, files]);
 
   const translateAllFiles = async () => {
     let newStatuses = [...fileStatuses];
 
     // Loop through all files to update status for new files and retry those with errors
     for (let i = 0; i < files.length; i++) {
-      // If the file is new (no status yet), initialize its status. shoudl not be needed as already handled in the drop handler, but just in case.
+      // If the file is new (no status yet), initialize its status. should not be needed as already handled in the drop handler, but just in case.
       if (i >= fileStatuses.length) {
         newStatuses.push({
           progress: 0,
@@ -103,8 +103,10 @@ const Trial = () => {
         null, // Assuming no source language is passed
         targetLanguage,
         translationModel,
-        deleteOnly
-        //add email
+        deleteOnly,
+        fileStatuses[index].sendEmail
+          ? remaining_credits_call.data?.email
+          : null
       );
 
       // Poll the server
@@ -135,13 +137,13 @@ const Trial = () => {
           });
           onFinish(); // Call onFinish when translation is done
         },
-        (errorMessage) => {
+        (result) => {
           setFileStatuses((prevStatuses) => {
             const newStatuses = [...prevStatuses];
             newStatuses[index] = {
               ...newStatuses[index],
-              error: errorMessage,
-              progress: 0,
+              error: result.error,
+              progress: 100,
             };
             return newStatuses;
           });
@@ -153,8 +155,8 @@ const Trial = () => {
         const newStatuses = [...prevStatuses];
         newStatuses[index] = {
           ...newStatuses[index],
-          error: e.message,
-          progress: 0,
+          error: e,
+          progress: 100,
         };
         return newStatuses;
       });
@@ -175,6 +177,7 @@ const Trial = () => {
         progress: 0,
         translatedFile: null,
         error: null,
+        sendEmail: true,
       })),
     ]);
   };
@@ -185,7 +188,32 @@ const Trial = () => {
 
   const resetTranslation = () => {
     setFiles([]);
+    setFiles([null]);
+    setFiles([]);
     setFileStatuses([]);
+  };
+
+  const handleToggleEmail = (index) => {
+    setFileStatuses((prevStatuses) => {
+      const newStatuses = [...prevStatuses];
+      newStatuses[index] = {
+        ...newStatuses[index],
+        sendEmail: !prevStatuses[index].sendEmail,
+      };
+      return newStatuses;
+    });
+  };
+  const handleCloseStatusBar = (index) => {
+    setFiles((prev) => {
+      const updatedFiles = [...prev];
+      updatedFiles.splice(index, 1);
+      return updatedFiles;
+    });
+    setFileStatuses((prev) => {
+      const updatedStatuses = [...prev];
+      updatedStatuses.splice(index, 1);
+      return updatedStatuses;
+    });
   };
 
   return (
@@ -200,8 +228,6 @@ const Trial = () => {
       <div className="mt-0 mb-3 row g-3 p-3 small">
         <div className="col-sm-3"></div>
         <div className="col-sm-6">
-          {/* {JSON.stringify(files)}
-          {JSON.stringify(fileStatuses)} */}
           {/* File uploader */}
           <FileUploader
             multiple={true}
@@ -325,28 +351,35 @@ const Trial = () => {
             </div>
           </div>
           {/* Handle credit display */}
-          {remaining_credits_call.data && (
-            <div className="mt-0 row g-3 fst-italic">
-              {remaining_credits_call.data.remaining_credits > 1 ? (
-                <div>
-                  With this key, you can access{" "}
-                  {remaining_credits_call.data.remaining_credits} more
-                  translations before it expires.
-                </div>
-              ) : remaining_credits_call.data.remaining_credits === 1 ? (
-                <div>
-                  With this key, you can access 1 more translation before it
-                  expires.
-                </div>
-              ) : (
-                <div>
-                  This key has been fully used. Please order another one.
-                </div>
-              )}
-            </div>
-          )}
+
+          <div className="mt-0 row g-3 fst-italic">
+            {!apiKey && <div>You need to enter your key.</div>}
+            {apiKey && remaining_credits_call.serverError && (
+              <div>There might be an issue with this key.</div>
+            )}
+            {apiKey && remaining_credits_call.data?.remaining_credits > 1 && (
+              <div>
+                With this key, you can access{" "}
+                {remaining_credits_call.data.remaining_credits} more
+                translations before it expires.
+              </div>
+            )}
+            {apiKey && remaining_credits_call.data?.remaining_credits === 1 && (
+              <div>
+                With this key, you can access 1 more translation before it
+                expires.
+              </div>
+            )}
+            {apiKey && remaining_credits_call.data?.remaining_credits === 0 && (
+              <div>This key has been fully used. Please order another one.</div>
+            )}
+          </div>
+
           {/* Error message */}
-          <SmartError error={error} additionalClasses="mt-3" />
+          <SmartError
+            error={apiKey && (remaining_credits_call.serverError || error)}
+            additionalClasses="mt-3"
+          />
           <div className="mt-3">
             {/* Status bars for each file */}
             {files.map((file, index) => (
@@ -358,7 +391,9 @@ const Trial = () => {
                 translatedFile={fileStatuses[index]?.translatedFile}
                 translatedFileName={fileStatuses[index]?.translatedFileName}
                 error={fileStatuses[index]?.error}
-                emailAddress={"vergnetp@yahoo.fr"}
+                emailAddress={remaining_credits_call.data?.email}
+                onClose={(e) => handleCloseStatusBar(index)}
+                onToggleEmail={(e) => handleToggleEmail(index)}
               />
             ))}
           </div>

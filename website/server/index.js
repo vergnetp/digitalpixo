@@ -203,6 +203,7 @@ const helper = async (
         "Error 6: fetch returned a valid json but the status_code field is not 200",
         js
       );
+
       throw js?.detail || "Error 6: Server Internal Error";
     }
   }

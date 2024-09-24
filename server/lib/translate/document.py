@@ -175,6 +175,8 @@ def convert_pdf_to_docx(pdf_file_path: str, docx_file_path: str) -> None:
     try:
         cv = pdf2docx.Converter(pdf_file_path)
         cv.convert(docx_file_path, start=0, end=None)
+        print('++++++++++++++++++++++++++++')
+        print(f'Should have create the docx file: {docx_file_path} (from {pdf_file_path})')
     except Exception as e:
         raise TrackError(e)
     finally:
@@ -208,9 +210,9 @@ def convert_to_pdf(input_file_path: str, pdf_file_path: str) -> None:
         
         # Move the converted file to the specified output path
         # Since LibreOffice creates the PDF in the output directory, construct the PDF file path
-        #file_extension = os.path.splitext(input_file_path)[1]
-        #output_pdf_path = os.path.join(os.path.dirname(pdf_file_path), os.path.basename(input_file_path).replace(file_extension, '.pdf'))
-        #os.rename(output_pdf_path, pdf_file_path)
+        file_extension = os.path.splitext(input_file_path)[1]
+        output_pdf_path = os.path.join(os.path.dirname(pdf_file_path), os.path.basename(input_file_path).replace(file_extension, '.pdf'))
+        os.rename(output_pdf_path, pdf_file_path)
 
     except subprocess.CalledProcessError as e:
         print("Error output:", e.stderr.decode())
@@ -308,7 +310,7 @@ def translate_pdf(pdf_file_path: str, output_file_path: str, target_language: st
         else:
             translate_docx(docx_file_path, docx_file_path, target_language, translation_model, delete_only) 
             convert_to_pdf(docx_file_path, output_file_path)
-        os.remove(docx_file_path)
+        #os.remove(docx_file_path)
     except Exception as e:
         raise TrackError(e)
 

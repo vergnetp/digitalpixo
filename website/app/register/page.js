@@ -64,7 +64,7 @@ const Register = () => {
                 text="Register"
                 loading={serverWorking}
                 disabled={validationError}
-                className="col-sm-4 pe-1"
+                className="col-sm-4 "
                 onClick={(e) => {
                   if (!validateAll()) launch("Trial Pack", form.email);
                 }}

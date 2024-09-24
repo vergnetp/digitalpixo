@@ -99,7 +99,9 @@ def translate_document(
     document_model: str = 'digitalpixo',
     delete_only: bool=False,
     email_addresses: str=None,
-    editable: bool=False
+    editable: bool=False,
+    api_key: str=None,
+    onError=None
 ) -> str:
     """
     Translates a document file to the specified target language using the specified translation model.
@@ -118,7 +120,9 @@ def translate_document(
         document_model (str, optional): The document processing model to use ('digitalpixo', 'deepl', 'google'). Defaults to 'digitalpixo'.
         delete_only (bool): Wether to delete the text only. Defaults to False.
         email_addresses (str): A csv list of email addresses to send the translated document to. Defaults to None.
-        editable (bool): wether to keep the result in an editable format (e.g. docx for pdf). Defaults to False.
+        editable (bool): Wether to keep the result in an editable format (e.g. docx for pdf). Defaults to False.
+        api_key (str): The api key. Defaults to None.
+        onError (function): A function to call upon error. Default to None.
 
     Returns:
         str: The path to the translated document.
@@ -130,7 +134,7 @@ def translate_document(
             import uuid
             document_id = str(uuid.uuid4())
 
-        translation_status={'id': document_id, 'file_name': filename, 'target_language': target_language, 'translation_model': translation_model, 'result': None, 'error': None, 'start_time': utils.get_now(), 'end_time': None, 'status': 'in progress', 'progress': 10, 'email_addresses': email_addresses, 'email_status': None}
+        translation_status={'id': document_id,  'file_name': filename, 'target_language': target_language, 'translation_model': translation_model,'api_key': api_key, 'result': None, 'error': None, 'start_time': utils.get_now(), 'end_time': None, 'status': 'in progress', 'progress': 10, 'email_addresses': email_addresses, 'email_status': None}
         store = config.get_store()
         #store.launch_save_entity(store.translation, translation_status)
         store.save_entity(store.translation, translation_status)
@@ -206,8 +210,10 @@ def translate_document(
         
         return output_path
     
-    except Exception as e:        
-        handleProgressChanged(100, ' error', str(e), end_time=utils.get_now())        
+    except Exception as e:
+        if not onError is None:
+            onError()        
+        handleProgressChanged(100, 'error', str(e), end_time=utils.get_now())        
         raise Error(e, f'Error translating document for {filename}, and id {document_id}')
 
 def request_translate_document(
@@ -218,7 +224,10 @@ def request_translate_document(
     translation_model: str = 'deepl', 
     document_model: str = 'digitalpixo',
     delete_only: bool=False,
-    email_addresses: str=None
+    email_addresses: str=None,
+    editable: bool=False,
+    api_key: str=None,
+    onError=None
 ) -> None:
     """
     Asynchronously requests the translation of a document by running the translation process in a separate thread.
@@ -237,11 +246,14 @@ def request_translate_document(
         document_model (str, optional): The document processing model. Defaults to 'digitalpixo'.
         delete_only (bool): Wether to delete the text only. Defaults to False.
         email_addresses (str): A csv list of email addresses to send the translated document to. Defaults to None.
+        editable (bool): Wether to keep the result in an editable format (e.g. docx for pdf). Defaults to False.
+        api_key (str): The api key. Defaults to None.
+        onError (function): A function to call upon error. Default to None.
     """
     # Create and start a new thread for document translation
     thread = threading.Thread(
         target=translate_document, 
-        args=(file_content, filename, document_id, target_language, translation_model, document_model, delete_only, email_addresses)
+        args=(file_content, filename, document_id, target_language, translation_model, document_model, delete_only, email_addresses, editable, api_key, onError)
     )
     thread.start()
 

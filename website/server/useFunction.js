@@ -100,8 +100,8 @@ export function useFunction(fn, deps = []) {
  *   maxAttempts = 50,
  *   latency = 3000,
  *   onProgress = (attemptNumber, result) => console.log(`Attempt ${attemptNumber}:`, result),
- *   onSuccess =(result) => console.log(`Translation completed!`, result),
- *   onError =(error) => console.error(`Error: ${error}`)
+ *   onSuccess = (result) => console.log(`Translation completed!`, result),
+ *   onError = (error) => console.error(`Error: ${error}`)
  * );
  *
  * Logic:
@@ -137,8 +137,8 @@ export const pollServer = async (
         onSuccess(result);
       } else {
         if (result.status === "error") {
-          console.log("polling errored", result);
-          onError(`Polling error: ${result}`);
+          console.log("polling errored", result.error);
+          onError(result);
         } else {
           onProgress(attempts, result);
           console.log(

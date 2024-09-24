@@ -21,8 +21,8 @@ class Order(BaseModel):
 
 @router.get("/api/get_remaining_credits",tags=["api"])
 def get_remaining_credits(api_key: str): 
-    remaining_credits = app.logic.api_key.get_remaining_credits(api_key)
-    return {"remaining_credits": remaining_credits}
+    info = app.logic.api_key.get_remaining_credits(api_key)
+    return info
 
 @router.post("/payment/create_trial",tags=["payment"])
 def create_trial(order:Order): 

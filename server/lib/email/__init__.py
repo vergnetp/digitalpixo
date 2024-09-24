@@ -95,11 +95,11 @@ def send_email(subject: str, recipients: List[str], text: Optional[str] = None, 
         with smtplib.SMTP_SSL(smtp_server, 465, context=context) as server:
             server.login(sender, password)
             server.sendmail(sender, recipients, msg.as_string())
-        DEBUG_LEVEL.info(f"Email sent successfully to {recipients} with subject: {subject}")
+        logger.info(f"Email sent successfully to {recipients} with subject: {subject}")
 
     except Exception as e:
-        DEBUG_LEVEL.error(f"Error sending Email to {recipients} with subject: {subject}. Error: {e}")
-        raise Exception(f"Failed to send email: {e}")
+        logger.error(f"Error sending Email to {recipients} with subject: {subject}. Error: {e}")
+        raise Exception(f"Failed to send email to {recipients}: {e}")
     finally:
         if compress:
             try:

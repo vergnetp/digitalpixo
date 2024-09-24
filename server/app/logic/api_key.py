@@ -10,9 +10,16 @@ from lib.errors import Error, ApiKeyError
 from app.logic.errors import log_error
 import app.config
 
+mock_nb = 1000
+
 def _get_key_info(api_key: str, decrement: bool=True, increment: bool=False):
     if api_key == app.config.get_admin_token():
-        return 1000
+        global mock_nb
+        if decrement:
+            mock_nb = max(0, mock_nb - 1)
+        if increment:
+            mock_nb = mock_nb + 1        
+        return {'remaining_credits': mock_nb, 'email': 'vergnetp@yahoo.fr'}
     try:
         store = config.get_store()
         order = store.get_entity_by(store.order, {'api_key': api_key}, exception_safe=False)
@@ -34,7 +41,7 @@ def _get_key_info(api_key: str, decrement: bool=True, increment: bool=False):
     except Exception as e:
         err = Error(e)        
         raise err      
-    return rem
+    return {'remaining_credits': rem, 'email':order.get('customer_email', None)}
 
 def get_remaining_credits(api_key: str):
     """

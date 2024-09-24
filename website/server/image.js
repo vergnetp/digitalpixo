@@ -19,19 +19,22 @@ export const document_request_translation = async (
   source_language = null,
   target_language = null,
   translation_model = null,
-  delete_only = false
+  delete_only = false,
+  email_addresses = null,
+  editable = false
 ) => {
   let data = { api_key: api_key, file: document };
-  if (source_language) {
-    data["source_language"] = source_language;
-  }
-  if (target_language) {
-    data["target_language"] = target_language;
-  }
-  if (translation_model) {
-    data["translation_model"] = translation_model;
+
+  data["source_language"] = source_language;
+
+  data["target_language"] = target_language;
+
+  data["translation_model"] = translation_model;
+  if (email_addresses) {
+    data["email_addresses"] = email_addresses;
   }
   data["delete_only"] = delete_only;
+  data["editable"] = editable;
   const res = helper(
     "document/request_translation",
     data,

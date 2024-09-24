@@ -1,6 +1,7 @@
 import uuid, os
 from fastapi.responses import FileResponse
 from fastapi import HTTPException, UploadFile, File, Form, APIRouter, Depends
+from typing import Optional
 import lib.log as logger
 import lib.translate
 import lib.utils as utils
@@ -47,9 +48,8 @@ def check_api_key_and_return_doc_id(api_key: str) -> str:
     Raises:
         Error: Any connection or internal error 
         ApiKeyError: If the API key is invalid or has no remaining credits.
-    """
-    if api_key != app.config.get_admin_token():
-        app.logic.api_key.use_key(api_key)
+    """   
+    app.logic.api_key.use_key(api_key)
     return str(uuid.uuid4())
 
 def safe_refund_credit(api_key: str):
@@ -73,7 +73,8 @@ def translate_document(
     target_language: str = Form(...), 
     translation_model: str = Form(...),
     delete_only: bool = Form(...),
-    email_addresses: str = Form(...)
+    email_addresses: Optional[str] = Form(None),
+    editable: Optional[bool] = Form(False)
 ) -> dict:
     """
     Translate a document file to the specified target language.
@@ -84,24 +85,22 @@ def translate_document(
         target_language (str): The target language for translation.
         translation_model (str): The model to use for translation.
         delete_only (bool): Whether to delete the text only without full translation.
-        email_addresses (str): Email addresses (csv) to send the translated document to.
+        email_addresses (str): A csv string of the email addresses to send the translated document to.
+        editable (bool): Wether to return an editable document. Default to False.
 
     Returns:
         FileResponse: The translated document as a file response.
-    """
-    try:
-        doc_id = check_api_key_and_return_doc_id(api_key)
-        output_path = translation.translate_document(
-            file.file.read(), file.filename, doc_id, target_language, translation_model, 
-            document_model='digitalpixo', delete_only=delete_only, email_addresses=email_addresses
-        )
-        media_type = utils.get_mime_type(output_path)
-        return FileResponse(output_path, media_type=media_type, filename=os.path.basename(output_path))
-    except ApiKeyError as err:
-        raise err
-    except Exception as e:       
+    """   
+    doc_id = check_api_key_and_return_doc_id(api_key)
+    def handleError():
         safe_refund_credit(api_key)
-        raise e
+    output_path = translation.translate_document(
+        file.file.read(), file.filename, doc_id, target_language, translation_model, 
+        document_model='digitalpixo', delete_only=delete_only, email_addresses=email_addresses, editable=editable, api_key=api_key, onError=handleError
+    )
+    media_type = utils.get_mime_type(output_path)
+    return FileResponse(output_path, media_type=media_type, filename=os.path.basename(output_path))
+    
 
 @router.post('/document/request_translation', tags=['document'])
 def request_document_translation(
@@ -109,7 +108,9 @@ def request_document_translation(
     api_key: str = Form(...), 
     target_language: str = Form(...), 
     translation_model: str = Form(...),
-    delete_only: bool = Form(...)
+    delete_only: bool = Form(...),
+    email_addresses: Optional[str] = Form(None),
+    editable: Optional[bool] = Form(False)
 ) -> dict:
     """
     Asynchronously request the translation of a document.
@@ -120,22 +121,21 @@ def request_document_translation(
         target_language (str): The target language for translation.
         translation_model (str): The model to use for translation.
         delete_only (bool): Whether to delete the text only without full translation.
+        email_addresses (str): A csv string of the email addresses to send the translated document to.
+        editable (bool): Wether to return an editable document. Default to False.
 
     Returns:
         dict: A dictionary containing the document ID.
-    """
-    try:
-        doc_id = check_api_key_and_return_doc_id(api_key)
-        translation.request_translate_document(
-            file.file.read(), file.filename, doc_id, target_language, translation_model, 
-            document_model='digitalpixo', delete_only=delete_only
-        )
-        return {'document_id': doc_id}
-    except ApiKeyError as err:
-        raise err
-    except Exception as e:        
+    """  
+    doc_id = check_api_key_and_return_doc_id(api_key)
+    def handleError():
         safe_refund_credit(api_key)
-        raise e
+    translation.request_translate_document(
+        file.file.read(), file.filename, doc_id, target_language, translation_model, 
+        document_model='digitalpixo', delete_only=delete_only, email_addresses=email_addresses, editable=editable, api_key=api_key, onError=handleError
+    )
+    return {'document_id': doc_id}
+   
 
 @router.post('/document/get_translation', tags=['document'])
 def get_translation_status(document_id: str) -> dict:
@@ -156,6 +156,8 @@ def get_translation_status(document_id: str) -> dict:
             raise Error(None, f"Could not find the translated document {document_id}")
         media_type = utils.get_mime_type(file_path)
         return FileResponse(file_path, media_type=media_type, filename=os.path.basename(file_path))
+    if response.get('status') == 'error':
+        response['error'] = 'Internal Error'
     return response
     
 @router.post('/document/convert_to_pdf', tags=['document'])

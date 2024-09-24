@@ -37,6 +37,10 @@ export const PDFViewer = ({
   }, [currentPage, pdfDoc]);
 
   const renderPage = (pdf, pageNum) => {
+    if (pageNum < 1 || pageNum > pdf.numPages) {
+      return;
+    }
+
     pdf.getPage(pageNum).then((page) => {
       const viewport = page.getViewport({ scale: 1 });
       const canvas = document.createElement("canvas");
