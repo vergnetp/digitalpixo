@@ -319,7 +319,7 @@ const Trial = () => {
                 </label>
               </div>
             </div>
-            <div className="col-sm-4 d-flex align-items-center">
+            <div className="col-12 col-md-4  d-flex align-items-center">
               <SmartButton
                 text={allFilesTranslatedOrErrored ? "Reset" : "Translate"}
                 loading={loading}

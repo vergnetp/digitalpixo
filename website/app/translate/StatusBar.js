@@ -94,8 +94,8 @@ export const StatusBar = ({
     }
   };
 
-  const fixedCell = "col-12 col-md d-flex align-items-center"; // on phones, takes full width, takes 1/12 on computer. Align the children vertically.
-  const fittedCell = "col-12 col-md-auto d-flex align-items-center"; // on phones, takes full width, fits to content on computer. Align the children vertically.
+  const fixedCell = "col-12 col-lg d-flex align-items-center"; // on phones, takes full width, takes 1/12 on computer. Align the children vertically.
+  const fittedCell = "col-12 col-lg-auto d-flex align-items-center"; // on phones, takes full width, fits to content on computer. Align the children vertically.
   const cellHeight = "48px";
 
   return (
