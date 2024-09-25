@@ -2,7 +2,7 @@
     "scripts": {
         "test_app": "python server/test.py",
         "local_web_dev": "cd website && npm run dev",
-        "local_server_dev": "SET APP_ENV=dev&& python server/api/main.py",
+        "local_server_dev": "(FOR /F \"tokens=5\" %g IN ('netstat -ano ^| findstr :1000') do (taskkill /F /PID %g)) & SET APP_ENV=dev&& python server/api/main.py",
         "local_server_test": "SET APP_ENV=test&& python server/api/main.py",
         "set_version": "cd ../branches && powershell -Command \"$x=(Get-ChildItem | Sort-Object { $_.Name.replace('.','') -as [int]}).Name[-1];$t=$x.split('.');$ma=$t[0];$mi=$t[1];$v=([int]$t[2]+1);Write-Host ($ma,$mi,$v) -Separator '.'\"",
         "get_version": "cd ../branches && powershell -Command \"$x=(Get-ChildItem | Sort-Object { $_.Name.replace('.','') -as [int]}).Name[-1];$t=$x.split('.');$ma=$t[0];$mi=$t[1];$v=$t[2];Write-Host ($ma,$mi,$v) -Separator '.'\"",
