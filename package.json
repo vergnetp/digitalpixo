@@ -1,0 +1,21 @@
+{
+    "scripts": {
+        "test_app": "python trunk/server/test.py",
+        "local_web_dev": "cd trunk/website && npm run dev",
+        "local_server_dev": "SET APP_ENV=dev&& python trunk/server/api/main.py",
+        "local_server_test": "SET APP_ENV=test&& python trunk/server/api/main.py",
+        "set_version": "cd branches && powershell -Command \"$x=(Get-ChildItem | Sort-Object { $_.Name.replace('.','') -as [int]}).Name[-1];$t=$x.split('.');$ma=$t[0];$mi=$t[1];$v=([int]$t[2]+1);Write-Host ($ma,$mi,$v) -Separator '.'\"",
+        "get_version": "cd branches && powershell -Command \"$x=(Get-ChildItem | Sort-Object { $_.Name.replace('.','') -as [int]}).Name[-1];$t=$x.split('.');$ma=$t[0];$mi=$t[1];$v=$t[2];Write-Host ($ma,$mi,$v) -Separator '.'\"",
+        "prepare_branch": "(FOR /F \"tokens=*\" %g IN ('npm run set_version') do (SET APP_VERSION=%g)) && call svn copy https://helixteamhub.cloud/robin/projects/digitalpixo/repositories/subversion/DigitalPixo/trunk https://helixteamhub.cloud/robin/projects/digitalpixo/repositories/subversion/DigitalPixo/branches/%APP_VERSION% -m branching && svn update ",
+        "build_branch": "(FOR /F \"tokens=*\" %g IN ('npm run get_version') do (SET APP_VERSION=%g)) && call cd branches/%APP_VERSION% && FOR /F \"tokens=*\" %g IN ('ECHO %time%#%date%') do (SET BUILD_TIME=%g) && call docker build  --pull --build-arg APP_BUILD_TIME=%^BUILD_TIME% --build-arg APP_VERSION=%APP_VERSION% --build-arg APP_ADMIN_TOKEN=%APP_ADMIN_TOKEN% --build-arg APP_MYSQL_PWD=%APP_MYSQL_PWD% --build-arg APP_STRIPE_KEY=%APP_STRIPE_KEY% --build-arg APP_GOOGLE_KEY=%APP_GOOGLE_KEY% --build-arg APP_DEEPL_KEY=%APP_DEEPL_KEY% --build-arg APP_OPENAI_KEY=%APP_OPENAI_KEY% -f Dockerfile.server -t vergnetp/digitalpixo_api_uat:latest . && docker login && docker push vergnetp/digitalpixo_api_uat",
+        "deploy_branch_uat": "set && ssh root@SERVER_IP_REDACTED \" docker pull vergnetp/digitalpixo_api_uat:latest ; docker image prune -a -f;docker rm $(docker stop api_uat); docker run -i -e APP_ENV=uat -p 1000:1000 --name api_uat vergnetp/digitalpixo_api_uat:latest\" ;",
+        "deploy_branch_prod": "set && ssh root@SERVER_IP_REDACTED \" docker pull vergnetp/digitalpixo_api_uat:latest && docker tag vergnetp/digitalpixo_api_uat:latest vergnetp/digitalpixo_api:latest && docker push vergnetp/digitalpixo_api:latest && docker image prune -a -f; docker rm $(docker stop api);docker run -i -e APP_ENV=prod -p 1001:1000 --name api vergnetp/digitalpixo_api:latest \" && docker image prune -a -f",
+        "release_web_uat": "(FOR /F \"tokens=*\" %g IN ('npm run get_version') do (SET APP_VERSION=%g)) && call cd branches/%APP_VERSION% && FOR /F \"tokens=*\" %g IN ('ECHO %time%#%date%') do (SET BUILD_TIME=%g) && call docker build --pull --build-arg APP_BUILD_TIME=%^BUILD_TIME% --build-arg APP_VERSION=%APP_VERSION% --build-arg APP_ENV=uat -f Dockerfile.website -t vergnetp/digitalpixo_web_uat:latest . && docker login && docker push vergnetp/digitalpixo_web_uat:latest && ssh root@SERVER_IP_REDACTED \"docker image prune -a -f&&  docker pull vergnetp/digitalpixo_web_uat:latest && docker rm $(docker stop web_uat) ; docker run -e APP_ENV=uat -p 3000:3000 --name web_uat vergnetp/digitalpixo_web_uat:latest\"",
+        "release_Web_prod": "(FOR /F \"tokens=*\" %g IN ('npm run get_version') do (SET APP_VERSION=%g)) && call cd branches/%APP_VERSION% && FOR /F \"tokens=*\" %g IN ('ECHO %time%#%date%') do (SET BUILD_TIME=%g) && call docker build --pull --build-arg APP_BUILD_TIME=%^BUILD_TIME% --build-arg APP_VERSION=%APP_VERSION% --build-arg APP_ENV=prod -f Dockerfile.website -t vergnetp/digitalpixo_web:latest . && docker login && docker push vergnetp/digitalpixo_web:latest && ssh root@SERVER_IP_REDACTED \"docker image prune -a -f&&  docker pull vergnetp/digitalpixo_web:latest && docker rm $(docker stop web) ; docker run -e APP_ENV=prod -p 3001:3000 --name web vergnetp/digitalpixo_web:latest\""
+    },
+    "dependencies": {
+        "mammoth": "^1.8.0",
+        "pptx-parser": "^1.1.7-beta.9",
+        "xlsx": "^0.18.5"
+    }
+}

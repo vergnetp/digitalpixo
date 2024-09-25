@@ -1,8 +1,25 @@
-import React, { useEffect, useRef, useState } from "react";
-import * as pdfjsLib from "pdfjs-dist/build/pdf";
-import "pdfjs-dist/web/pdf_viewer.css";
+"use client";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = "pdf.worker.mjs";
+if (typeof Promise.withResolvers === "undefined") {
+  if (window)
+    // @ts-expect-error This does not exist outside of polyfill which this is doing
+    window.Promise.withResolvers = function () {
+      let resolve, reject;
+      const promise = new Promise((res, rej) => {
+        resolve = res;
+        reject = rej;
+      });
+      return { promise, resolve, reject };
+    };
+}
+
+import React, { useEffect, useRef, useState } from "react";
+import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf";
+import "pdfjs-dist/legacy/web/pdf_viewer.css";
+
+
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = "pdf.worker.min.mjs";//"pdf.worker.mjs";
 
 export const PDFViewer = ({
   url,
