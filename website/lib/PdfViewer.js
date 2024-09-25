@@ -38,8 +38,7 @@ export const PDFViewer = ({
     loadingTask.promise
       .then((pdf) => {
         setPdfDoc(pdf);
-        onNumPages(pdf.numPages);
-        console.log(pdf.numPages);
+        onNumPages(pdf.numPages);       
         renderPage(pdf, currentPage);
       })
       .catch((error) => {
@@ -53,6 +52,9 @@ export const PDFViewer = ({
     }
   }, [currentPage, pdfDoc]);
 
+
+
+
   const renderPage = (pdf, pageNum) => {
     if (pageNum < 1 || pageNum > pdf.numPages) {
       return;
@@ -63,11 +65,11 @@ export const PDFViewer = ({
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d");
       let scale = 1;
-      if (onPageDimension) {
-        onPageDimension({
-          width: viewport.width * scale,
-          height: viewport.height * scale,
-        });
+      if (true) {
+        //onPageDimension({
+       //   width: viewport.width * scale,
+       //   height: viewport.height * scale,
+       // });
         // Set canvas dimensions based on scale
         canvas.width = viewport.width * scale;
         canvas.height = viewport.height * scale;
@@ -120,6 +122,7 @@ export const PDFViewer = ({
   return (
     <div
       ref={viewerRef}
+      className="bg-primary"
       style={{
         ...style,
         display: "flex", // Center using flexbox
@@ -127,6 +130,7 @@ export const PDFViewer = ({
         alignItems: "center", // Center vertically
         width: "100%",
         height: "100%",
+        
       }}
     />
   );

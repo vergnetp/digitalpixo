@@ -9,6 +9,7 @@ import {
 import { PDFViewer } from "../../lib/PdfViewer";
 import * as server from "../../server";
 import * as utils from "../../utils";
+import { Comparator } from "./Comparator";
 
 const startZoomLevel = 1;
 
@@ -128,11 +129,11 @@ export const StatusBarModal = ({
     <div className={`modal ${show ? "d-block" : "d-none"}`} tabIndex="-1">
       <div
         className="modal-dialog modal-dialog-centered modal-lg"
-        style={{ maxWidth: "72vw", width: "fit-content" }}
+        style={{ maxWidth: "98vw", width: "fit-content" ,overflow:'hidden'}}
       >
         <div
-          className="modal-content"
-          style={{ transform: `scale(${zoomLevel})`, maxHeight: "90vh" }}
+          className="modal-content"         
+          style={{ transform: `scale(${zoomLevel})`  }}
         >
           <div className="header modal-header text-white p-3 d-flex justify-content-between align-items-center">
             <BiZoomIn
@@ -145,7 +146,7 @@ export const StatusBarModal = ({
               onClick={() => handleZoom(-0.2)}
               title="Zoom Out"
             />
-            <span className="mx-auto text-center">{originalFile?.name}</span>
+            <span className="mx-auto text-center" style={{maxWidth:screenWidth<500?'200px':'600px'}}>{originalFile?.name}</span>
             <button
               type="button"
               className="btn-close btn-close-white ms-0"
@@ -154,10 +155,13 @@ export const StatusBarModal = ({
             ></button>
           </div>
           <div
-            className="modal-body text-center"
-            style={{ overflow: "scroll" }}
+            className="modal-body text-center m-auto"
+            
+            //style={{ overflow: "scroll" }}
           >
-            <div className="row" style={{ height: "100%" }}>
+          
+
+
               <div className="row justify-content-center p-0">
                 <div className="col-auto">
                   <button
@@ -185,6 +189,7 @@ export const StatusBarModal = ({
                 </div>
               </div>
 
+{true?<Comparator/>:
               <div className="row" style={{ height: "100%" }}>
                 <div
                   className="col-sm-6 p-3"
@@ -217,7 +222,10 @@ export const StatusBarModal = ({
                   )}
                 </div>
               </div>
-            </div>
+}
+
+
+
           </div>
         </div>
       </div>

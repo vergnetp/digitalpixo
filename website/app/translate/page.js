@@ -216,6 +216,8 @@ const Trial = () => {
     });
   };
 
+  const cellClass='col-xlg-1 col-lg-3 col-md-3 col-sm-6 col-12'
+
   return (
     <div>
       <section className="pb-0" />
@@ -254,10 +256,10 @@ const Trial = () => {
           </div>
           {/* Translation model */}
           <div className="my-0 row g-3">
-            <label className="col-sm-3 col-form-label">
+            <label className="col-12 col-form-label" style={{width:'150px'}}>
               Translation model:
             </label>
-            <div className="col-sm-3">
+            <div className={`${cellClass}`}>
               <select
                 value={translationModel}
                 className="form-select form-select-sm"
@@ -273,8 +275,10 @@ const Trial = () => {
           </div>
           {/* Target language */}
           <div className="my-0 row g-3">
-            <label className="col-sm-3 col-form-label">Target Language:</label>
-            <div className="col-sm-3">
+          <label className="col-12 col-form-label" style={{width:'150px'}}>
+            Target Language:
+            </label>
+            <div className={`${cellClass}`}>
               <select
                 value={targetLanguage}
                 className="form-select form-select-sm"
@@ -293,10 +297,10 @@ const Trial = () => {
           </div>
           {/* API Key + Translate button */}
           <div className="my-0 row g-3 align-items-center">
-            <div className="col-sm-3">
-              <label className="col-form-label mb-0">Your API Key:</label>
-            </div>
-            <div className="col-sm-3">
+          <label className="col-12 col-form-label" style={{width:'150px'}}>
+              Your API Key:
+            </label>
+            <div className={`${cellClass}`}>
               <input
                 type={showApiKey ? "text" : "password"}
                 defaultValue={apiKey || ""}
@@ -305,8 +309,8 @@ const Trial = () => {
                 placeholder="..."
               />
             </div>
-            <div className="col-sm-1 d-flex align-items-center">
-              <div className="form-check mb-0">
+            <div className="col-auto d-flex align-items-center">
+              <div className="form-check mb-0" style={{width:'60px'}}>
                 <input
                   className="form-check-input mt-1"
                   type="checkbox"
@@ -319,7 +323,7 @@ const Trial = () => {
                 </label>
               </div>
             </div>
-            <div className="col-12 col-md-4  d-flex align-items-center">
+            <div className="col-lg-4 col-12 d-flex align-items-center">
               <SmartButton
                 text={allFilesTranslatedOrErrored ? "Reset" : "Translate"}
                 loading={loading}
