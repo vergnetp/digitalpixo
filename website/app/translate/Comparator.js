@@ -1,131 +1,124 @@
+"use client";
+import { useEffect, useState } from "react";
 
-'use client'
-import { PDFViewer } from "../../lib/PdfViewer";
-import { useEffect, useState } from 'react';
+/**
+ * Comparator component adjusts the dimensions of child components
+ * based on the screen size and the number of components. It ensures
+ * that each component fits within the available screen space.
+ *
+ * @param {Object} props - Component props.
+ * @param {int} width - largest width of all children
+ * @param {int} height - largest height of all children
+ * @param {React.ReactNode[]} props.children - Components to be displayed.
+ * @returns JSX.Element - A responsive layout that resizes its components.
+ */
+export const Comparator = ({ width, height, children }) => {
+  if (!children || !Array.isArray(children) || width === 0 || height === 0)
+    return null;
 
+  const [dim, setDim] = useState({
+    width: Math.max(200, width * 0.5),
+    height: Math.max(200, height * 0.5),
+  });
 
-export const Comparator = ({width=200,height=200*1.41 }) => {
-    const [dim, setDim] = useState({ width: width, height: height });
+  /**
+   * Dynamically update dimensions of the layout based on screen size and the number of components.
+   */
+  const updateDimensions = () => {
+    console.log("Updating dimensions...", height / width);
 
-    const updateDimensions = () => {
-        console.log('updateDimesnsions',width,height)
-        let w=width
-        let h=height
-        const screenWidth = window.innerWidth;
-        const screenHeight = window.innerHeight;
-        const smallScreen = screenWidth < 768;
-        if(smallScreen){
-            while(w<(screenWidth - 80)) {//&& h*2<screenHeight*0.9){
-                w=w*1.1
-                h=h*1.1
-            }
-            h=h*2
-        }
-        else{
-            console.log('before',w,h)
-            while(w*2<(screenWidth *0.7) && h<(screenHeight*0.8)){
-                w=w*1.1
-                h=h*1.1
-            }
-            console.log('after',w,h)
-            
-            w=w*2
-        }
-        const newDim = { width: `${w}px`, height: `${h}px` };
-        setDim(newDim);
-        console.log(`screen width: ${screenWidth}, new dim: ${JSON.stringify(newDim)}`)
+    let w = width / width;
+    let h = height / width;
+
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
+    const smallScreen = screenWidth < 768;
+
+    if (smallScreen) {
+      // Increase size to fit within the screen on small devices
+      while (w < screenWidth - 80) {
+        w *= 1.1;
+        h *= 1.1;
+      }
+      // Stack components vertically on small screens
+      h *= children.length;
+    } else {
+      // Scale components to fill the available space on larger screens
+      while (
+        w * children.length < screenWidth * 0.7 &&
+        h < screenHeight * 0.8
+      ) {
+        w *= 1.1;
+        h *= 1.1;
+      }
+      w *= children.length;
+    }
+
+    // Handle cases where there are more than 12 components
+    if (children.length > 12) {
+      w = Math.min(w, screenWidth * 0.9); // Restrict max width
+      h = Math.min(h, screenHeight * 0.9); // Restrict max height
+    }
+    console.log(
+      "final total dimensions for each:",
+      w / children.length,
+      h,
+      h / (w / children.length)
+    );
+    setDim({ width: `${w}px`, height: `${h}px` });
+  };
+
+  useEffect(() => {
+    //if (dim.width === Math.max(200, width * 0.5))
+    updateDimensions(); // Initial dimension update on mount
+    window.addEventListener("resize", updateDimensions); // Update dimensions on window resize
+
+    return () => {
+      window.removeEventListener("resize", updateDimensions); // Cleanup on unmount
+    };
+  }, [width, height, children]); // Re-run effect when children change
+
+  return (
+    <div className="row m-1" style={dim}>
+      {children.map((child, i) => (
+        <div
+          key={i}
+          className={`col-12 col-md-${
+            Math.min(12 / children.length, 12) || 12
+          } p-1 border`}
+        >
+          {child}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export const ImageViewer = ({ src, alt, className, style, onDimensions }) => {
+  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const img = new Image();
+    img.src = src;
+
+    img.onload = () => {
+      const newDim = { width: img.naturalWidth, height: img.naturalHeight };
+      setDimensions(newDim);
+      console.log("onDimensions", newDim);
+      onDimensions(newDim);
     };
 
-    useEffect(() => {    
-               if (dim.width===width){          
-            updateDimensions();}       
-        window.addEventListener('resize', updateDimensions);        
-        return () => window.removeEventListener('resize', updateDimensions);
-    }, []);
+    img.onerror = () => {
+      console.error("Failed to load image");
+    };
+  }, [src]);
 
-    return (
-        <div className="row m-1" style={dim}>
-           
-    
-    <div className="col-12 col-md-6 p-1 border">
-    
-    <PDFViewer
-                url={             
-                  "https://raw.githubusercontent.com/mozilla/pdf.js/ba2edeae/web/compressed.tracemonkey-pldi-09.pdf" ||
-                  content
-                }
-                currentPage={1}
-                style={{ width: "100%", height: "100%" }}
-               
-              />
-    
-    </div>
-    <div className="col-12 col-md-6 p-1 border">
-    <PDFViewer
-                url={             
-                  "https://raw.githubusercontent.com/mozilla/pdf.js/ba2edeae/web/compressed.tracemonkey-pldi-09.pdf" ||
-                  content
-                }
-                currentPage={1}
-                style={{ width: "100%", height: "100%" }}
-               
-              />
-    
-    
-    </div>
-    </div>
-    
-            )
+  return (
+    <img
+      src={src}
+      alt={alt || "image preview"}
+      style={{ ...style }}
+      className={`img-fluid ${className}`}
+    />
+  );
 };
-
-
-
-export const OldComparator = ({w,h }) => {
-    const [dim, setDim] = useState({ width: '100%', height: 'auto' });
-
-    useEffect(() => {
-        const updateDimensions = () => {
-            const screenWidth = window.innerWidth;
-            const smallScreen = screenWidth < 768;
-            const newDim = smallScreen
-                ? { width: `${screenWidth - 16*3*2}px`, height: `${(screenWidth - 6*3*2)* 1.41}px` }
-                : { width: `${0.66 * screenWidth}px`, height: `${0.33 * screenWidth * 1.41}px` };
-            setDim(newDim);
-            console.log(`screen width: ${screenWidth}, new dim: ${JSON.stringify(newDim)}`)
-        };
-
-        // Set dimensions on load
-        updateDimensions();
-
-        // Listen for window resize events
-        window.addEventListener('resize', updateDimensions);
-
-        // Cleanup listener on component unmount
-        return () => window.removeEventListener('resize', updateDimensions);
-    }, []);
-
-    return (
-        <div className="row m-1" style={dim}>
-           
-    
-    <div className="col-12 col-md-6 p-1 border">
-    
-    <PDFViewer
-                url={             
-                  "https://raw.githubusercontent.com/mozilla/pdf.js/ba2edeae/web/compressed.tracemonkey-pldi-09.pdf" ||
-                  content
-                }
-                currentPage={1}
-                style={{ width: "100%", height: "100%" }}
-               
-              />
-    
-    </div>
-    <div className="col-12 col-md-6 p-1 border">
-    
-    </div>
-    </div>
-    
-            )
-};
-

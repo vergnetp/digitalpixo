@@ -17,16 +17,14 @@ import React, { useEffect, useRef, useState } from "react";
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf";
 import "pdfjs-dist/legacy/web/pdf_viewer.css";
 
-
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = "pdf.worker.min.mjs";//"pdf.worker.mjs";
+pdfjsLib.GlobalWorkerOptions.workerSrc = "pdf.worker.min.mjs"; //"pdf.worker.mjs";
 
 export const PDFViewer = ({
   url,
   currentPage = 1,
   style,
   onNumPages,
-  onPageDimension,
+  onDimensions,
 }) => {
   const [pdfDoc, setPdfDoc] = useState(null);
   const viewerRef = useRef(null);
@@ -38,7 +36,7 @@ export const PDFViewer = ({
     loadingTask.promise
       .then((pdf) => {
         setPdfDoc(pdf);
-        onNumPages(pdf.numPages);       
+        onNumPages(pdf.numPages);
         renderPage(pdf, currentPage);
       })
       .catch((error) => {
@@ -52,9 +50,6 @@ export const PDFViewer = ({
     }
   }, [currentPage, pdfDoc]);
 
-
-
-
   const renderPage = (pdf, pageNum) => {
     if (pageNum < 1 || pageNum > pdf.numPages) {
       return;
@@ -66,10 +61,10 @@ export const PDFViewer = ({
       const context = canvas.getContext("2d");
       let scale = 1;
       if (true) {
-        //onPageDimension({
-       //   width: viewport.width * scale,
-       //   height: viewport.height * scale,
-       // });
+        onDimensions({
+          width: viewport.width * scale,
+          height: viewport.height * scale,
+        });
         // Set canvas dimensions based on scale
         canvas.width = viewport.width * scale;
         canvas.height = viewport.height * scale;
@@ -130,7 +125,6 @@ export const PDFViewer = ({
         alignItems: "center", // Center vertically
         width: "100%",
         height: "100%",
-        
       }}
     />
   );

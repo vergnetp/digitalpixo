@@ -9,7 +9,7 @@ import {
 import { PDFViewer } from "../../lib/PdfViewer";
 import * as server from "../../server";
 import * as utils from "../../utils";
-import { Comparator } from "./Comparator";
+import { Comparator, ImageViewer } from "./Comparator";
 
 const startZoomLevel = 1;
 
@@ -25,13 +25,12 @@ export const StatusBarModal = ({
   const [error, setError] = useState(null); // Error state for failed conversions
   const [currentPage, setCurrentPage] = useState(1);
   const [numPages, setNumPages] = useState(1);
-  const [width, setWidth] = useState(200);
-  const [height, setHeight] = useState(300);
+  const [dim, setDim] = useState({ width: 200, height: 200 });
 
   // Handles zoom in and out functionality
   const handleZoom = (zoomChange) => {
     setZoomLevel(
-      (prevZoom) => Math.max(0.5, Math.min(prevZoom + zoomChange, 1.1)) // Cap zoom level between 0.5 and 3
+      (prevZoom) => Math.max(0.5, Math.min(prevZoom + zoomChange, 3)) // Cap zoom level between 0.5 and 3
     );
   };
 
@@ -84,56 +83,57 @@ export const StatusBarModal = ({
     };
   }, [show, originalFile, translatedFile]);
 
-  const renderContent = (content, fileName, currentPage, old = false) => {
+  const handleDimensions = (newDim) => {
+    console.log("handleDimensions", newDim);
+    setDim((prev) => ({
+      width: Math.max(prev.width, newDim.width),
+      height: Math.max(prev.height, newDim.height),
+    }));
+  };
+
+  const renderContent = (content, fileName) => {
     if (!content && fileName) return <span>Loading...</span>;
     if (!content) return null;
     if (error) return <div className="alert alert-danger">{error}</div>;
 
-    if (["pdf", "docx", "xlsx", "pptx"].some((ext) => fileName.endsWith(ext))) {
-      if (!old)
-        return (
-          <PDFViewer
-            url={
-              content ||
-              "https://raw.githubusercontent.com/mozilla/pdf.js/ba2edeae/web/compressed.tracemonkey-pldi-09.pdf" ||
-              content
-            }
-            currentPage={currentPage}
-            style={{ width: "100%", height: "100%" }}
-            onNumPages={(nb) => setNumPages((prev) => Math.max(prev, nb))}
-            onPageDimension={(dim) => {
-              setWidth((prev) => Math.max(prev, dim.width));
-              setHeight((prev) => Math.max(prev, dim.height));
-            }}
-          />
-        );
-      return <embed src={content} style={{ width: "100%", height: "100%" }} />;
-    }
+    const isPDF = ["pdf", "docx", "xlsx", "pptx"].some((ext) =>
+      fileName.endsWith(ext)
+    );
 
-    return utils.isImage(originalFile.name) ? (
-      <img
+    return isPDF ? (
+      <PDFViewer
+        url={content || "https://example.com/sample.pdf"}
+        currentPage={currentPage}
+        style={{ width: "100%", height: "100%" }}
+        onNumPages={(nb) => setNumPages((prev) => Math.max(prev, nb))}
+        onDimensions={handleDimensions}
+      />
+    ) : utils.isImage(fileName) ? (
+      <ImageViewer
         src={content}
         alt={`${fileName} preview`}
-        style={{ maxWidth: "100%", height: "auto", objectFit: "contain" }}
+        onDimensions={handleDimensions}
       />
     ) : (
       <div style={{ height: "100%", overflow: "auto" }}>{content}</div>
     );
   };
 
-  const screenWidth = window.innerWidth;
-  const screenHeight = window.innerHeight;
-  const screenAspectRatio = screenWidth / screenHeight;
+  const originalComponent = renderContent(originalContent, originalFile?.name);
+  const translatedComponent = renderContent(
+    translatedContent,
+    translatedFile?.name
+  );
 
   return (
     <div className={`modal ${show ? "d-block" : "d-none"}`} tabIndex="-1">
       <div
         className="modal-dialog modal-dialog-centered modal-lg"
-        style={{ maxWidth: "98vw", width: "fit-content" ,overflow:'hidden'}}
+        style={{ maxWidth: "98vw", width: "fit-content", overflow: "hidden" }}
       >
         <div
-          className="modal-content"         
-          style={{ transform: `scale(${zoomLevel})`  }}
+          className="modal-content"
+          style={{ transform: `scale(${zoomLevel})` }}
         >
           <div className="header modal-header text-white p-3 d-flex justify-content-between align-items-center">
             <BiZoomIn
@@ -146,7 +146,9 @@ export const StatusBarModal = ({
               onClick={() => handleZoom(-0.2)}
               title="Zoom Out"
             />
-            <span className="mx-auto text-center" style={{maxWidth:screenWidth<500?'200px':'600px'}}>{originalFile?.name}</span>
+            <span className="mx-auto text-center" style={{ maxWidth: "600px" }}>
+              {originalFile?.name}
+            </span>
             <button
               type="button"
               className="btn-close btn-close-white ms-0"
@@ -154,78 +156,37 @@ export const StatusBarModal = ({
               onClick={handleClose}
             ></button>
           </div>
-          <div
-            className="modal-body text-center m-auto"
-            
-            //style={{ overflow: "scroll" }}
-          >
-          
+          <div className="modal-body text-center m-auto">
+            <div className="row justify-content-center p-0">
+              <div className="col-auto">
+                <button
+                  className="btn btn-secondary btn-sm me-1"
+                  style={{ fontSize: "0.5rem" }}
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.max(1, prev - 1))
+                  }
+                >
+                  <BiCaretLeft />
+                </button>
 
-
-              <div className="row justify-content-center p-0">
-                <div className="col-auto">
-                  <button
-                    className="btn btn-secondary btn-sm me-1"
-                    style={{ fontSize: "0.5rem" }}
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.max(1, prev - 1))
-                    }
-                  >
-                    <BiCaretLeft />
-                  </button>
-
-                  <button
-                    className="btn btn-secondary btn-sm ms-1"
-                    style={{ fontSize: "0.5rem" }}
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.min(numPages, prev + 1))
-                    }
-                  >
-                    <BiCaretRight />
-                  </button>
-                  <div>
-                    {currentPage}/{numPages}
-                  </div>
+                <button
+                  className="btn btn-secondary btn-sm ms-1"
+                  style={{ fontSize: "0.5rem" }}
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(numPages, prev + 1))
+                  }
+                >
+                  <BiCaretRight />
+                </button>
+                <div>
+                  {currentPage}/{numPages} - {JSON.stringify(dim)}
                 </div>
               </div>
-
-{true?<Comparator/>:
-              <div className="row" style={{ height: "100%" }}>
-                <div
-                  className="col-sm-6 p-3"
-                  style={{
-                    height: height + "px",
-                    width: width + "px",
-                    padding: "10px",
-                    //overflow: "hidden",
-                  }}
-                >
-                  {renderContent(
-                    originalContent,
-                    originalFile?.name,
-                    currentPage
-                  )}
-                </div>
-                <div
-                  className="col-sm-6 p-3"
-                  style={{
-                    height: height + "px",
-                    width: width + "px",
-                    padding: "10px",
-                    // overflow: "hidden",
-                  }}
-                >
-                  {renderContent(
-                    translatedContent, //todo
-                    translatedFile?.name,
-                    currentPage
-                  )}
-                </div>
-              </div>
-}
-
-
-
+            </div>
+            <Comparator width={dim.width} height={dim.height}>
+              {renderContent(originalContent, originalFile?.name)}
+              {renderContent(translatedContent, translatedFile?.name)}
+            </Comparator>
           </div>
         </div>
       </div>
