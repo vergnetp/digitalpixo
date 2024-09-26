@@ -36,18 +36,10 @@ export const Comparator = ({width=200,height=200*1.41 }) => {
         console.log(`screen width: ${screenWidth}, new dim: ${JSON.stringify(newDim)}`)
     };
 
-    useEffect(() => {
-       
-
-        // Set dimensions on load
-        if (dim.width===width){
-            console.log('uodate');
-            updateDimensions();}
-
-        // Listen for window resize events
-        window.addEventListener('resize', updateDimensions);
-
-        // Cleanup listener on component unmount
+    useEffect(() => {    
+               if (dim.width===width){          
+            updateDimensions();}       
+        window.addEventListener('resize', updateDimensions);        
         return () => window.removeEventListener('resize', updateDimensions);
     }, []);
 
