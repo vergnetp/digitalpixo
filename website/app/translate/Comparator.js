@@ -25,7 +25,7 @@ export const Comparator = ({ width, height, children }) => {
    * Dynamically update dimensions of the layout based on screen size and the number of components.
    */
   const updateDimensions = () => {
-    console.log("Updating dimensions...", height / width);
+    // console.log("Updating dimensions...", height / width);
 
     let w = width / width;
     let h = height / width;
@@ -59,12 +59,12 @@ export const Comparator = ({ width, height, children }) => {
       w = Math.min(w, screenWidth * 0.9); // Restrict max width
       h = Math.min(h, screenHeight * 0.9); // Restrict max height
     }
-    console.log(
+    /* console.log(
       "final total dimensions for each:",
       w / children.length,
       h,
       h / (w / children.length)
-    );
+    ); */
     setDim({ width: `${w}px`, height: `${h}px` });
   };
 
@@ -79,13 +79,13 @@ export const Comparator = ({ width, height, children }) => {
   }, [width, height, children]); // Re-run effect when children change
 
   return (
-    <div className="row m-1" style={dim}>
+    <div className="row m-2" style={dim}>
       {children.map((child, i) => (
         <div
           key={i}
           className={`col-12 col-md-${
             Math.min(12 / children.length, 12) || 12
-          } p-1 border`}
+          }  p-1 `}
         >
           {child}
         </div>
@@ -118,7 +118,7 @@ export const ImageViewer = ({ src, alt, className, style, onDimensions }) => {
       src={src}
       alt={alt || "image preview"}
       style={{ ...style }}
-      className={`img-fluid ${className}`}
+      className={`img-fluid w-100 h-100 ${className}`}
     />
   );
 };

@@ -126,7 +126,7 @@ const helper = async (
       throw "No response from fetch";
     }
   } catch (e) {
-    console.error("1. Error while fetching the server", e);
+    console.log("1. Error while fetching the server", e);
     throw "Error 1: Network Problems.";
   }
 
@@ -213,28 +213,28 @@ const helper = async (
 export default helper;
 
 export const sendMessage = async (data) => {
-  return helper("email/send", data);
+  return await helper("email/send", data);
 };
 
 export const createSession = async (quantity, product_name) => {
   let data = { quantity: quantity, product_name: product_name };
-  return helper("payment/create_checkout", data);
+  return await helper("payment/create_checkout", data);
 };
 
 export const getSession = async (order_id) => {
   let data = { order_id: order_id };
-  const res = helper("payment/finalize_order", data, "GET");
+  const res = await helper("payment/finalize_order", data, "GET");
   return res;
 };
 
 export const create_trial = async (product_name, email) => {
   let data = { quantity: 1, product_name: product_name, customer_email: email };
-  const res = helper("payment/create_trial", data);
+  const res = await helper("payment/create_trial", data);
   return res;
 };
 
 export const subscribe = async (email) => {
   let data = { email: email };
-  const res = helper("users/subscribe", data);
+  const res = await helper("users/subscribe", data);
   return res;
 };

@@ -20,17 +20,17 @@ export const StatusBarModal = ({
   translatedFile,
 }) => {
   const [zoomLevel, setZoomLevel] = useState(startZoomLevel);
-  const [originalContent, setOriginalContent] = useState(null);
-  const [translatedContent, setTranslatedContent] = useState(null);
+  const [originalFileUrl, setOriginalFileUrl] = useState(null);
+  const [translatedFileUrl, setTranslatedFileUrl] = useState(null);
   const [error, setError] = useState(null); // Error state for failed conversions
   const [currentPage, setCurrentPage] = useState(1);
   const [numPages, setNumPages] = useState(1);
-  const [dim, setDim] = useState({ width: 200, height: 200 });
+  const [dim, setDim] = useState({ width: 1, height: 1.41 });
 
   // Handles zoom in and out functionality
   const handleZoom = (zoomChange) => {
     setZoomLevel(
-      (prevZoom) => Math.max(0.5, Math.min(prevZoom + zoomChange, 3)) // Cap zoom level between 0.5 and 3
+      (prevZoom) => Math.max(0.5, Math.min(prevZoom + zoomChange, 1.1)) // Cap zoom level between 0.5 and 1.1
     );
   };
 
@@ -41,14 +41,9 @@ export const StatusBarModal = ({
   };
 
   // Read and process file content based on type with fallback in case of failure
-  const readFile = async (file, setUrl) => {
+  const setFileUrl = async (file, setUrl) => {
     const fileExtension = file.name.split(".").pop().toLowerCase();
-
     if (["html", "txt", "xml"].includes(fileExtension)) {
-      const arrayBuffer = await file.arrayBuffer();
-      const textContent = new TextDecoder("utf-8").decode(arrayBuffer);
-      setUrl(textContent);
-      return;
     } else if (["pptx", "docx", "xlsx"].includes(fileExtension)) {
       try {
         const result = await server.document_convert_to_pdf(file);
@@ -59,27 +54,22 @@ export const StatusBarModal = ({
         setError(
           `Failed to convert ${file.name} to PDF. You can view the original file instead.`
         );
-        setUrl(window.URL.createObjectURL(file)); // Fallback to original file
-        return;
       }
     }
-
     const fileUrl = window.URL.createObjectURL(file);
     setUrl(fileUrl);
-
-    return () => window.URL.revokeObjectURL(fileUrl);
+    return fileUrl;
   };
 
   // Only read files when the modal is shown
   useEffect(() => {
     if (show) {
-      if (originalFile) readFile(originalFile, setOriginalContent);
-      if (translatedFile) readFile(translatedFile, setTranslatedContent);
+      if (originalFile) setFileUrl(originalFile, setOriginalFileUrl);
+      if (translatedFile) setFileUrl(translatedFile, setTranslatedFileUrl);
     }
-
     return () => {
-      if (originalContent) window.URL.revokeObjectURL(originalContent);
-      if (translatedContent) window.URL.revokeObjectURL(translatedContent);
+      if (originalFileUrl) window.URL.revokeObjectURL(originalFileUrl);
+      if (translatedFileUrl) window.URL.revokeObjectURL(translatedFileUrl);
     };
   }, [show, originalFile, translatedFile]);
 
@@ -91,39 +81,43 @@ export const StatusBarModal = ({
     }));
   };
 
-  const renderContent = (content, fileName) => {
-    if (!content && fileName) return <span>Loading...</span>;
-    if (!content) return null;
-    if (error) return <div className="alert alert-danger">{error}</div>;
-
-    const isPDF = ["pdf", "docx", "xlsx", "pptx"].some((ext) =>
+  const renderViewer = (url, fileName) => {
+    if (!url && fileName)
+      return (
+        <button className="btn btn-primary m-3" type="button" disabled>
+          <span
+            className="spinner-grow spinner-grow-sm me-3"
+            role="status"
+            aria-hidden="true"
+          ></span>
+          Converting to PDF...
+        </button>
+      );
+    if (!url) return null;
+    if (error) return <div className="alert alert-danger m-3">{error}</div>;
+    const wasConvertedToPDF = ["pdf", "docx", "xlsx", "pptx"].some((ext) =>
       fileName.endsWith(ext)
     );
-
-    return isPDF ? (
-      <PDFViewer
-        url={content || "https://example.com/sample.pdf"}
-        currentPage={currentPage}
-        style={{ width: "100%", height: "100%" }}
-        onNumPages={(nb) => setNumPages((prev) => Math.max(prev, nb))}
-        onDimensions={handleDimensions}
-      />
-    ) : utils.isImage(fileName) ? (
-      <ImageViewer
-        src={content}
-        alt={`${fileName} preview`}
-        onDimensions={handleDimensions}
-      />
-    ) : (
-      <div style={{ height: "100%", overflow: "auto" }}>{content}</div>
-    );
+    if (wasConvertedToPDF)
+      return (
+        <PDFViewer
+          url={url} //|| "https://example.com/sample.pdf"}
+          currentPage={currentPage}
+          style={{ width: "100%", height: "100%" }}
+          onNumPages={(nb) => setNumPages((prev) => Math.max(prev, nb))}
+          onDimensions={handleDimensions}
+        />
+      );
+    if (utils.isImage(fileName))
+      return (
+        <ImageViewer
+          src={url}
+          alt={`${fileName} preview`}
+          onDimensions={handleDimensions}
+        />
+      );
+    return <iframe style={{ height: "100%", width: "100%" }} src={url} />;
   };
-
-  const originalComponent = renderContent(originalContent, originalFile?.name);
-  const translatedComponent = renderContent(
-    translatedContent,
-    translatedFile?.name
-  );
 
   return (
     <div className={`modal ${show ? "d-block" : "d-none"}`} tabIndex="-1">
@@ -135,6 +129,7 @@ export const StatusBarModal = ({
           className="modal-content"
           style={{ transform: `scale(${zoomLevel})` }}
         >
+          {/*Header*/}
           <div className="header modal-header text-white p-3 d-flex justify-content-between align-items-center">
             <BiZoomIn
               className="bi bi-zoom-in me-3 text-white cursor-pointer"
@@ -156,7 +151,10 @@ export const StatusBarModal = ({
               onClick={handleClose}
             ></button>
           </div>
+
+          {/*Content*/}
           <div className="modal-body text-center m-auto">
+            {/*Pagination*/}
             <div className="row justify-content-center p-0">
               <div className="col-auto">
                 <button
@@ -168,7 +166,6 @@ export const StatusBarModal = ({
                 >
                   <BiCaretLeft />
                 </button>
-
                 <button
                   className="btn btn-secondary btn-sm ms-1"
                   style={{ fontSize: "0.5rem" }}
@@ -179,13 +176,15 @@ export const StatusBarModal = ({
                   <BiCaretRight />
                 </button>
                 <div>
-                  {currentPage}/{numPages} - {JSON.stringify(dim)}
+                  {currentPage}/{numPages}
                 </div>
               </div>
             </div>
+
+            {/*Previews*/}
             <Comparator width={dim.width} height={dim.height}>
-              {renderContent(originalContent, originalFile?.name)}
-              {renderContent(translatedContent, translatedFile?.name)}
+              {renderViewer(originalFileUrl, originalFile?.name)}
+              {renderViewer(translatedFileUrl, translatedFile?.name)}
             </Comparator>
           </div>
         </div>

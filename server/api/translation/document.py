@@ -157,7 +157,7 @@ def get_translation_status(document_id: str) -> dict:
         media_type = utils.get_mime_type(file_path)
         return FileResponse(file_path, media_type=media_type, filename=os.path.basename(file_path))
     if response.get('status') == 'error':
-        response['error'] = 'Internal Error'
+        response['detail'] = 'Internal Error'
     return response
     
 @router.post('/document/convert_to_pdf', tags=['document'])

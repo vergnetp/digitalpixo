@@ -117,7 +117,6 @@ export const PDFViewer = ({
   return (
     <div
       ref={viewerRef}
-      className="bg-primary"
       style={{
         ...style,
         display: "flex", // Center using flexbox

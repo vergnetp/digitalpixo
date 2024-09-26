@@ -14,6 +14,7 @@ export const StatusBar = ({
   emailAddress,
   onClose,
   onToggleEmail,
+  sendEmail,
 }) => {
   const [displayedLanguage, setDisplayedLanguage] = useState(language);
   const [showModal, setShowModal] = useState(false);
@@ -39,7 +40,7 @@ export const StatusBar = ({
       xm: "assets/img/extensions/xml.png",
       ht: "assets/img/extensions/html.png",
       pd: "assets/img/extensions/pdf.png",
-      tx: "assets/img/extensions/text.png",
+      tx: "assets/img/extensions/txt.png",
       do: "assets/img/extensions/word.png",
       pp: "assets/img/extensions/powerpoint.png",
     };
@@ -94,8 +95,8 @@ export const StatusBar = ({
     }
   };
 
-  const fixedCell = "col-12 col-lg d-flex align-items-center"; // on phones, takes full width, takes 1/12 on computer. Align the children vertically.
-  const fittedCell = "col-12 col-lg-auto d-flex align-items-center"; // on phones, takes full width, fits to content on computer. Align the children vertically.
+  const fixedCell = "col-12 col-lg d-flex align-items-center mb-2"; // on phones, takes full width, takes 1/12 on computer. Align the children vertically.
+  const fittedCell = "col-12 col-lg-auto d-flex align-items-center mb-2"; // on phones, takes full width, fits to content on computer. Align the children vertically.
   const cellHeight = "48px";
 
   return (
@@ -106,7 +107,7 @@ export const StatusBar = ({
         style={{ cursor: "pointer" }}
       >
         {/* File Display */}
-        <div className={fixedCell}>
+        <div className={fixedCell} style={{ height: cellHeight }}>
           <img
             height={cellHeight}
             width={cellHeight}
@@ -118,12 +119,58 @@ export const StatusBar = ({
             className="d-flex align-items-center ms-2"
             style={{ height: "100%" }}
           >
-            <div>{originalFile.name}</div>
+            <div style={{ minWidth: "150px" }}>{originalFile.name}</div>
           </div>
         </div>
 
-        {/* Progress Bar or Download Link */}
         <div className={fixedCell} style={{ height: cellHeight }}>
+          {translatedFileUrl || error ? (
+            translatedFileUrl ? (
+              <>
+                <img
+                  height={cellHeight}
+                  width={cellHeight}
+                  src={translatedFileUrl}
+                  alt={`Translated file - ${translatedFile?.name}`}
+                  className="me-2"
+                />
+                <a
+                  className=" ms-2"
+                  href={translatedFileUrl}
+                  data-nopreview
+                  download
+                >
+                  Download file
+                </a>
+              </>
+            ) : (
+              <SmartError
+                error={error}
+                dismissable={false}
+                additionalClasses={"m-0 p-2"}
+              />
+            )
+          ) : (
+            <div className="progress" style={{ width: "160px" }}>
+              <div
+                className={`progress-bar progress-bar-striped ${progressStatus()}`}
+                role="progressbar"
+                style={{ width: `${progress || 0}%` }}
+                aria-valuenow={progress || 0}
+                aria-valuemin="0"
+                aria-valuemax="100"
+              ></div>
+            </div>
+          )}
+        </div>
+
+        {/* Language */}
+        <div className={fixedCell} style={{ height: cellHeight }}>
+          <div className="p-2">Translation language: {displayedLanguage}</div>
+        </div>
+
+        {/* Progress Bar */}
+        {/*  <div className={fixedCell} style={{ height: cellHeight }}>
           <div className="progress" style={{ width: "200px" }}>
             <div
               className={`progress-bar progress-bar-striped ${progressStatus()}`}
@@ -134,58 +181,28 @@ export const StatusBar = ({
               aria-valuemax="100"
             ></div>
           </div>
-        </div>
+        </div> */}
 
         {/* Error Message */}
 
-        <div className={fixedCell} style={{ height: cellHeight }}>
-          {translatedFileUrl ? (
-            <div>
-              <img
-                height={cellHeight}
-                width={cellHeight}
-                src={translatedFileUrl}
-                alt={`Translated file - ${translatedFile?.name}`}
-                className="me-2"
-              />
-              <a
-                className="fw-bold"
-                href={translatedFileUrl}
-                data-nopreview
-                download
-              >
-                Download
-              </a>
-            </div>
-          ) : (
-            <SmartError
-              error={error}
-              dismissable={false}
-              additionalClasses={"m-0"}
-            />
-          )}
-        </div>
-
-        {/* Language */}
-        <div className={fixedCell} style={{ height: cellHeight }}>
-          <div className="p-2">Translation language: {displayedLanguage}</div>
-        </div>
         {/* Email Address */}
-        <div className={fixedCell} style={{ height: cellHeight }}>
-          <div>
-            <input
-              type="checkbox"
-              defaultChecked
-              data-nopreview
-              className="form-check-input"
-              id="exampleCheck1"
-              onClick={onToggleEmail}
-            />
-            <label className="form-check-label ms-2" htmlFor="exampleCheck1">
-              Email to {emailAddress}
-            </label>
+        {emailAddress && (
+          <div className={fixedCell} style={{ height: cellHeight }}>
+            <div>
+              <input
+                type="checkbox"
+                checked={sendEmail}
+                data-nopreview
+                className="form-check-input"
+                id="exampleCheck1"
+                onChange={onToggleEmail}
+              />
+              <label className="form-check-label ms-2" htmlFor="exampleCheck1">
+                Email to {emailAddress}
+              </label>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Actions */}
         <div

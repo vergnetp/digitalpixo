@@ -73,7 +73,7 @@ export function useFunction(fn, deps = []) {
           });
         }
 
-        return Promise.reject(error);
+        return error;
       }
     },
     [fn, ...deps, isMounted]
@@ -100,8 +100,8 @@ export function useFunction(fn, deps = []) {
  *   maxAttempts = 50,
  *   latency = 3000,
  *   onProgress = (attemptNumber, result) => console.log(`Attempt ${attemptNumber}:`, result),
- *   onSuccess = (result) => console.log(`Translation completed!`, result),
- *   onError = (error) => console.error(`Error: ${error}`)
+ *   onSuccess = ({status:'done',result:data}) => console.log(`Translation completed!`, data),
+ *   onError = ({status:'error',detail:err) => console.error(`Error: ${er}`)
  * );
  *
  * Logic:
@@ -137,7 +137,7 @@ export const pollServer = async (
         onSuccess(result);
       } else {
         if (result.status === "error") {
-          console.log("polling errored", result.error);
+          console.log("polling errored", result);
           onError(result);
         } else {
           onProgress(attempts, result);
@@ -148,7 +148,8 @@ export const pollServer = async (
         }
       }
     } catch (error) {
-      onError(`Polling error: ${error}`);
+      console.log("polling errored due to network", error);
+      onError({ status: "error", detail: error });
     }
   };
 
