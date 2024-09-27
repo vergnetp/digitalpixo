@@ -36,9 +36,9 @@ COPY ./server/requirements.txt /code/trunk/server/requirements.txt
 RUN pip install --no-cache-dir --upgrade -r /code/trunk/server/requirements.txt
 
 # Replace opencv with container compliant version
-RUN pip uninstall --no-cache-dir -y opencv-python
-RUN pip uninstall --no-cache-dir -y opencv-contrib-python
-RUN pip uninstall --no-cache-dir -y opencv-contrib-python-headless
+#RUN pip uninstall --no-cache-dir -y opencv-python
+#RUN pip uninstall --no-cache-dir -y opencv-contrib-python
+#RUN pip uninstall --no-cache-dir -y opencv-contrib-python-headless
 RUN pip install --no-cache-dir opencv-python-headless==4.4.0.46
 
 # Copy the list of python libraries required by the service
