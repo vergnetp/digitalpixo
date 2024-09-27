@@ -19,7 +19,7 @@ const Trial = () => {
   const [apiKey, setApiKey] = useState(
     server.get_env() === "prod"
       ? null
-      : process.env.NEXT_PUBLIC_APP_ADMIN_TOKEN.trim()
+      : process.env.NEXT_PUBLIC_APP_ADMIN_TOKEN?.trim()
   );
   const [showApiKey, setShowApiKey] = useState(false);
   const [loading, setLoading] = useState(false);
