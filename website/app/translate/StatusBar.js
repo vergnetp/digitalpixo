@@ -205,13 +205,19 @@ export const StatusBar = ({
         )}
 
         {/* Actions */}
+
         <div
           className={fittedCell}
           data-nopreview
           style={{ height: cellHeight }}
-          onClick={onClose}
         >
-          <BiX data-nopreview size={24} style={{ color: "red" }}></BiX>
+          <BiX data-nopreview size={24} style={{ color: "black" }}></BiX>
+          <BiX
+            data-nopreview
+            size={24}
+            style={{ color: "red" }}
+            onClick={onClose}
+          ></BiX>
         </div>
       </div>
 
