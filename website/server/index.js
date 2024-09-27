@@ -6,7 +6,7 @@ export const DEV_DOMAIN = "http://localhost:1000";
 export const UAT_DOMAIN = "https://uat.api.digitalpixo.com";
 export const PROD_DOMAIN = "https://api.digitalpixo.com";
 
-const get_env = () => {
+export const get_env = () => {
   if (process.env.NEXT_PUBLIC_APP_ENV) {
     return process.env.NEXT_PUBLIC_APP_ENV;
   } else {
@@ -14,7 +14,7 @@ const get_env = () => {
   }
 };
 
-const get_server_domain = () => {
+export const get_server_domain = () => {
   let env = get_env();
   switch (env) {
     case "prod":

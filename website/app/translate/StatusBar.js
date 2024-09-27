@@ -95,8 +95,8 @@ export const StatusBar = ({
     }
   };
 
-  const fixedCell = "col-12 col-lg d-flex align-items-center mb-2"; // on phones, takes full width, takes 1/12 on computer. Align the children vertically.
-  const fittedCell = "col-12 col-lg-auto d-flex align-items-center mb-2"; // on phones, takes full width, fits to content on computer. Align the children vertically.
+  const fixedCell = "col-12 col-lg d-flex align-items-center "; // on phones, takes full width, takes 1/12 on computer. Align the children vertically.
+  const fittedCell = "col-12 col-lg-auto d-flex align-items-center "; // on phones, takes full width, fits to content on computer. Align the children vertically.
   const cellHeight = "48px";
 
   return (
@@ -211,11 +211,17 @@ export const StatusBar = ({
           data-nopreview
           style={{ height: cellHeight }}
         >
-          <BiX data-nopreview size={24} style={{ color: "black" }}></BiX>
+          <img
+            className="me-1"
+            width="32px"
+            height="32px"
+            alt="preview of the 2 documents"
+            src="assets/img/preview.png"
+          />
           <BiX
             data-nopreview
-            size={24}
-            style={{ color: "red" }}
+            size={32}
+            style={{ color: "black" }}
             onClick={onClose}
           ></BiX>
         </div>

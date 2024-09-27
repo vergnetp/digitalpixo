@@ -16,7 +16,11 @@ import {
 const Trial = () => {
   const remaining_credits_call = useFunction(server.get_remaining_credits);
   const [nbUses, setNbUses] = useState(0);
-  const [apiKey, setApiKey] = useState("ADMIN_TOKEN_REDACTED"); //todo: delete
+  const [apiKey, setApiKey] = useState(
+    server.get_env() === "prod"
+      ? null
+      : process.env.NEXT_PUBLIC_APP_ADMIN_TOKEN.trim()
+  );
   const [showApiKey, setShowApiKey] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -92,7 +96,6 @@ const Trial = () => {
           ...newStatuses[index],
           progress: 0,
           error: null,
-          sendEmail: true,
         };
         return newStatuses;
       });
@@ -178,7 +181,7 @@ const Trial = () => {
         progress: 0,
         translatedFile: null,
         error: null,
-        sendEmail: true,
+        sendEmail: false,
       })),
     ]);
   };
@@ -273,7 +276,7 @@ const Trial = () => {
                     <input
                       type="checkbox"
                       className="form-check-input me-2"
-                      defaultChecked={true}
+                      defaultChecked={false}
                       onChange={(e) => handleToggleEmailAll(e.target.checked)}
                     />
                     <label className="form-check-label" htmlFor="exampleCheck1">

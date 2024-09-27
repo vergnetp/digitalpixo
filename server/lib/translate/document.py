@@ -416,6 +416,8 @@ def translate_image(image_file_path: str, output_file_path: str, target_language
         img_deleted = np.copy(img)
         segments = im.MODELS.get_segments(img, im.MODELS.GOOGLEOCR)
         onProgressChanged(30)
+        print('++++++++++++')
+        print(len(segments))
         if len(segments) > 0:
             locale = segments[0][-1]
             segments = segments[1:]
@@ -442,10 +444,10 @@ def translate_image(image_file_path: str, output_file_path: str, target_language
                     if translated_text:
                         color = im.get_text_color(im.crop_image(img, box, margin=0))            
                         pil_img = im.add_text_in_box(pil_img, translated_text, box, color)
+            im.save_pil(pil_img, output_file_path)
         else:
-            pil_img = im.cv_to_pil(img)        
-        onProgressChanged(80)
-        im.save_pil(pil_img, output_file_path)
+            shutil.copyfile(image_file_path, output_file_path)        
+        onProgressChanged(80)        
     except Exception as e:
         raise TrackError(e)
 
