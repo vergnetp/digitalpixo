@@ -187,7 +187,11 @@ export const StatusBar = ({
 
         {/* Email Address */}
         {emailAddress && (
-          <div className={fixedCell} style={{ height: cellHeight }}>
+          <div
+            data-nopreview
+            className={fixedCell}
+            style={{ height: cellHeight }}
+          >
             <div>
               <input
                 type="checkbox"
@@ -197,7 +201,11 @@ export const StatusBar = ({
                 id="exampleCheck1"
                 onChange={onToggleEmail}
               />
-              <label className="form-check-label ms-2" htmlFor="exampleCheck1">
+              <label
+                data-nopreview
+                className="form-check-label ms-2"
+                htmlFor="exampleCheck1"
+              >
                 Email to {emailAddress}
               </label>
             </div>

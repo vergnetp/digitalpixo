@@ -383,14 +383,17 @@ def translate_html(html_file_path: str, output_file_path: str, target_language: 
         doc = page.getroot()
         cache = []
         for node in doc.iter():
-            cache.append(node.text)
+            if node.tag not in ['script', 'link','style']:
+                cache.append(node.text)
         onProgressChanged(30)
         res = translation.translate_sentences(cache, target_language, translation_model, delete_only)
         onProgressChanged(80)
         for node in doc.iter():
-            final_text = res.pop(0)       
-            node.text = final_text
-        page.write(output_file_path)
+            if node.tag not in ['script', 'link','style']:
+                final_text = res.pop(0)       
+                node.text = final_text
+        with open(output_file_path, 'wb') as file:
+            file.write(HTML.tostring(page, pretty_print=True, method="html", encoding='utf-8'))
     except Exception as e:
         raise TrackError(e)
 
