@@ -11,6 +11,7 @@ from app.logic.errors import log_error
 import app.config
 
 mock_nb = 1000
+lock = threading.Lock()
 
 def _get_key_info(api_key: str, decrement: bool=True, increment: bool=False):
     if api_key == app.config.get_admin_token():
@@ -21,6 +22,7 @@ def _get_key_info(api_key: str, decrement: bool=True, increment: bool=False):
             mock_nb = mock_nb + 1        
         return {'remaining_credits': mock_nb, 'email': 'vergnetp@yahoo.fr'}
     try:
+        lock.acquire()
         store = config.get_store()
         order = store.get_entity_by(store.order, {'api_key': api_key}, exception_safe=False)
     except Exception as e:
@@ -37,10 +39,13 @@ def _get_key_info(api_key: str, decrement: bool=True, increment: bool=False):
         if increment:
             rem = rem + 1 
         order['remaining_uses'] = rem
-        store.launch_save_entity(store.order, order)          
+        if decrement or increment:
+            store.save_entity(store.order, order)          
     except Exception as e:
         err = Error(e)        
-        raise err      
+        raise err     
+    finally:
+        lock.release() 
     return {'remaining_credits': rem, 'email':order.get('customer_email', None)}
 
 def get_remaining_credits(api_key: str):
