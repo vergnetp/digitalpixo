@@ -18,8 +18,9 @@ export const StatusBar = ({
 }) => {
   const [displayedLanguage, setDisplayedLanguage] = useState(language);
   const [showModal, setShowModal] = useState(false);
-  const [originalFileUrl, setOriginalFileUrl] = useState(null);
+  const [originalFileIcon, setOriginalFileIcon] = useState(null);
   const [translatedFileUrl, setTranslatedFileUrl] = useState(null);
+  const [translatedFileIcon, setTranslatedFileIcon] = useState(null);
   const [isClient, setIsClient] = useState(false);
 
   // Ensure the component renders only after mounting
@@ -50,23 +51,26 @@ export const StatusBar = ({
   };
 
   // Reusable function to handle object URL creation and revocation
-  const handleFileUrl = (file, setUrl) => {
+  const handleFileUrl = (file, setIconUrl, setFileUrl = null) => {
     if (!file) return;
+    const fileUrl = window.URL.createObjectURL(file);
     if (utils.isImage(originalFile.name)) {
-      const fileUrl = window.URL.createObjectURL(file);
-      setUrl(fileUrl);
-      return () => {
-        window.URL.revokeObjectURL(fileUrl);
-      };
+      setIconUrl(fileUrl);
+      if (setFileUrl) setFileUrl(fileUrl);
     } else {
-      setUrl(getFileIcon(file)); // Set image based on file extension
+      setIconUrl(getFileIcon(file)); // Set image based on file extension
+      if (setFileUrl) setFileUrl(fileUrl);
     }
+    return () => {
+      window.URL.revokeObjectURL(fileUrl);
+    };
   };
 
   useEffect(() => {
-    const cleanupOriginal = handleFileUrl(originalFile, setOriginalFileUrl);
+    const cleanupOriginal = handleFileUrl(originalFile, setOriginalFileIcon);
     const cleanupTranslated = handleFileUrl(
       translatedFile,
+      setTranslatedFileIcon,
       setTranslatedFileUrl
     );
     return () => {
@@ -111,7 +115,7 @@ export const StatusBar = ({
           <img
             height={cellHeight}
             width={cellHeight}
-            src={originalFileUrl}
+            src={originalFileIcon}
             alt={`Original file - ${originalFile.name}`}
             className="me-2"
           />
@@ -130,7 +134,7 @@ export const StatusBar = ({
                 <img
                   height={cellHeight}
                   width={cellHeight}
-                  src={translatedFileUrl}
+                  src={translatedFileIcon}
                   alt={`Translated file - ${translatedFile?.name}`}
                   className="me-2"
                 />
