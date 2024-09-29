@@ -146,10 +146,7 @@ const ReturnedFormats = () => (
     {FILE_FORMATS.includes("pdf") ? (
       <div className="my-3">
         Please note that pictures are always returned as PNG to avoid any loss
-        in quality, and PDFs are returned as DOCX files to allow for further
-        editing.
-        <br />
-        You can easily convert them back to PDF using various tools.
+        in quality.
       </div>
     ) : (
       <div className="my-3">
@@ -259,6 +256,20 @@ const Instructions = () => (
               description: `Wether to delete the text only. Especially relevant for images. Defaults to false.`,
               example: true,
             },
+            {
+              name: "editable",
+              type: "bool",
+              isRequired: false,
+              description: `Wether to return an editable file format (i.e. docx for pdf). Defaults to false.`,
+              example: true,
+            },
+            {
+              name: "email_addresses",
+              type: "string",
+              isRequired: false,
+              description: `A list of email addresses (comma separated) to send the translated document to. Defaults to none.`,
+              example: "contact@digitalpixo.com,example@gmail.com",
+            },
           ]}
         />
 
@@ -314,6 +325,20 @@ const Instructions = () => (
               isRequired: false,
               description: `Wether to delete the text only. Especially relevant for images. Defaults to false.`,
               example: true,
+            },
+            {
+              name: "editable",
+              type: "bool",
+              isRequired: false,
+              description: `Wether to return an editable file format (i.e. docx for pdf). Defaults to false.`,
+              example: true,
+            },
+            {
+              name: "email_addresses",
+              type: "string",
+              isRequired: false,
+              description: `A list of email addresses (comma separated) to send the translated document to. Defaults to none.`,
+              example: "contact@digitalpixo.com,example@gmail.com",
             },
           ]}
         />
