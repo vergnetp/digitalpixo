@@ -219,7 +219,7 @@ def convert_to_pdf(input_file_path: str, pdf_file_path: str) -> None:
         result = subprocess.run(command, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         print("stdout:", result.stdout.decode())
         print("stderr:", result.stderr.decode())
-        #raise TrackError(Exception(f"Error converting file to PDF: {input_file_path}: {e}"))
+        raise TrackError(Exception(f"Error converting file to PDF: {input_file_path}: {e}"))
     
 def docx_find_segments(doc_obj, cache=[]) -> None:
     try:
@@ -227,7 +227,7 @@ def docx_find_segments(doc_obj, cache=[]) -> None:
             inline = p.runs        
             for i in range(len(inline)):
                 original = str(inline[i].text)
-                if original != '' and original != '\t' and original != '\n':
+                if original != '' and original != '\t' and original != '\n' and original != '•':
                     cache.append(original)
         for table in doc_obj.tables:
             for row in table.rows:
@@ -238,12 +238,14 @@ def docx_find_segments(doc_obj, cache=[]) -> None:
 
 
 def docx_replace_segments(doc_obj, cache=[], delete_only: bool=False) -> None:
+    if len(cache) == 0:
+        return
     try:
         for p in doc_obj.paragraphs:
             inline = p.runs     
             for i in range(len(inline)):
                 original = str(inline[i].text)
-                if original != '' and original != '\t' and original != '\n':
+                if original != '' and original != '\t' and original != '\n' and original != '•':
                     replace = cache.pop(0)                
                     if delete_only:
                         inline[i].text = ''
@@ -273,7 +275,7 @@ def translate_docx(docx_file_path: str, output_file_path: str, target_language: 
         cache = []
         docx_find_segments(doc, cache)
         sep = ' '
-        if 'Chinese' in target_language:
+        if 'Chinese' in target_language: # should be source_language somehow
             sep = ''
         context = sep.join(cache)
         onProgressChanged(40)
