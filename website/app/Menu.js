@@ -85,8 +85,8 @@ export const Menu = (props) => {
         </nav>
         <a
           className="btn-getstarted "
-          href="/register"
-          title="Link to the Register page"
+          href="/translate"
+          title="Link to the Translate page"
         >
           Translate
         </a>

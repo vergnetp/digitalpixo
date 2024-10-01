@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import * as server from "../../server";
 import { useFunction, pollServer } from "../../server";
 import { FileUploader } from "../../lib/drag/FileUploader";
@@ -391,7 +392,13 @@ const DocumentTranslator = () => {
           {/* Handle credit display */}
 
           <div className="mt-0 row g-3 fst-italic">
-            {!apiKey && <div>You need to enter your key.</div>}
+            {!apiKey && (
+              <div>
+                You need to enter your key or{" "}
+                <Link href="/register">register for free</Link> if you don't
+                have one.
+              </div>
+            )}
             {apiKey && remaining_credits_call.serverError && (
               <div>There might be an issue with this key.</div>
             )}

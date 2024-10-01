@@ -41,12 +41,12 @@ const Register = () => {
       <div className="container section-title ">
         <div>
           Sign up to enjoy {nbUses} free uses of our product or click{" "}
-          <Link href="/translate">here</Link> if you already have an API.
+          <Link href="/translate">here</Link> if you already have a Key.
         </div>
         <div className="my-3 row g-3">
           <div className="col-sm-3"></div>
           <div className="col-sm-6">
-            <div className="row">
+            <div className="row mb-3">
               <label className="col-sm-2 col-form-label mb-2">Email:</label>
               <div className="col-sm-6 mb-2">
                 <input
