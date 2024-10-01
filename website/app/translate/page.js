@@ -13,7 +13,7 @@ import {
   FILE_MAX_SIZE,
 } from "../../config";
 
-const Trial = () => {
+const DocumentTranslator = () => {
   const remaining_credits_call = useFunction(server.get_remaining_credits);
   const [nbUses, setNbUses] = useState(0);
   const [apiKey, setApiKey] = useState(
@@ -443,4 +443,4 @@ const Trial = () => {
   );
 };
 
-export default Trial;
+export default DocumentTranslator;
