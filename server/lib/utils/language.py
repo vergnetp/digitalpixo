@@ -1,4 +1,5 @@
 import lib.utils.path as path
+from lib.errors import TrackError
 import json
 
 def get_language_details(lang='English'):
@@ -11,12 +12,15 @@ def get_language_details(lang='English'):
     Args:
         lang (str, optional): The language of interest. Defaults to 'English'. 
     """
-    json_file = path.build_path(path.get_config_folder(), 'languages.json')
-    with open(json_file,'r') as f:
-        txt = f.read()        
-        js=json.loads(txt)       
-        data=js['data']
-        for l in data:
-            if l['language'] == lang:
-                return l
-    return None
+    try:
+        json_file = path.build_path(path.get_config_folder(), 'languages.json')
+        with open(json_file,'r') as f:
+            txt = f.read()        
+            js=json.loads(txt)       
+            data=js['data']
+            for l in data:
+                if l['language'] == lang:
+                    return l
+        return None
+    except Exception as e:
+        raise TrackError(e)

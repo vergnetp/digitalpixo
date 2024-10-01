@@ -65,7 +65,7 @@ def translate_text(text, target_language='English', logLevel=2, model='google', 
             import lib.generate as openai
             prompt = f"Please translate the following text into {target_language}, ensuring that all instances of <keepme> remain intact (same number as in the original text) as they have an internal meaning: {text}"    
             if context:
-                prompt = f"Part of {context}, translate the following list in {target_language}, returning the result directly: {text}"
+                prompt = f'Part of {context}, translate the following list in {target_language}, returning the result directly (no other comment please, it needs to be: ["aa","bb"]): {text}'
             res = openai.call_chatGpt(prompt, logLevel)
             
             return res
@@ -141,7 +141,7 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
                 print(f"Error translating '{original}': {e}")
                 return original  # Fallback to original text if translation fails
         
-        useOld = False
+        useOld = True
         if useOld:       
             with multiprocessing.pool.ThreadPool(nb_threads) as pool:
                 res = pool.map(_translate, sentences)        
@@ -150,17 +150,17 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
         else:
             if True:
                 translation_model = 'openai'
-                newWay = [f'["{",".join(sentences)}"]']
+                newWay = [f'["{'","'.join(sentences)}"]']
                 with multiprocessing.pool.ThreadPool(nb_threads) as pool:
                     res = pool.map(_translate, newWay)                
                 logger.info(f'Finished translating the {len(newWay)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
+                res=res[0]
+                print('Result from chatgpt:')
                 print(res)
-                try:
-                    res = res.remove('["')
-                    res=res.remove('"]')
-                except:
-                    pass
-                #res =res.split('","')
+                import ast
+                res=ast.literal_eval(res)
+                print('Result after splitting the string:')
+                print(res)
                 return res
             else:
             #translation_model = 'openai'

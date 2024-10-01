@@ -113,19 +113,22 @@ def prepare_app(token, save_in_stripe=True):
         raise Error(e)
 
 def check_resources_folder():
-    resources = utils.build_path(utils.get_root(), 'server', 'resources')
-    files = utils.build_path(utils.get_root(), 'server', 'resources', 'files')
-    images = utils.build_path(utils.get_root(), 'server', 'resources', 'images')
-    databases = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'databases')
-    logs = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'logs')
-    dev = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'databases', 'dev')
-    test = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'databases', 'test')
-    uat = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'databases', 'uat')
-    prod = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'databases', 'prod')
-    folders = [resources, files, images, databases, logs, dev, test, uat, prod]
-    if not os.path.exists(resources):
-        for folder in folders:
-            os.mkdir(folder)        
-   
+    try:
+        resources = utils.build_path(utils.get_root(), 'server', 'resources')
+        files = utils.build_path(utils.get_root(), 'server', 'resources', 'files')
+        images = utils.build_path(utils.get_root(), 'server', 'resources', 'images')
+        databases = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'databases')
+        logs = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'logs')
+        dev = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'databases', 'dev')
+        test = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'databases', 'test')
+        uat = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'databases', 'uat')
+        prod = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'databases', 'prod')
+        folders = [resources, files, images, databases, logs, dev, test, uat, prod]
+        if not os.path.exists(resources):
+            for folder in folders:
+                os.mkdir(folder)        
+    except Exception as e:        
+        raise TrackError(e)
+    
 check_resources_folder()
 check_systems()

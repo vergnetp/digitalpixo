@@ -127,8 +127,11 @@ class Database:
             raise TrackError(e)
 
     def _primary_key_clause(self) -> str:
-        return 'PRIMARY KEY' if self.type() == 'sqlite' else ', PRIMARY KEY (id)'
-
+        try:
+            return 'PRIMARY KEY' if self.type() == 'sqlite' else ', PRIMARY KEY (id)'
+        except Exception as e:
+            raise TrackError(e)
+        
     def save_entity(self, entity_name: str, entity: Entity) -> None:
         """
         Insert or replace an entity.
@@ -136,14 +139,14 @@ class Database:
         Args:
             entity_name (str): The name of the entity to save.
             entity (Entity): The entity to save.
-        """
-        pl = self.placeholder()
-        or_replace = 'OR REPLACE' if self.type() == 'sqlite' else ''
-        on_duplicate_meta = 'ON DUPLICATE KEY UPDATE name=COALESCE(VALUES(name),name), type=COALESCE(VALUES(type),type)' if self.type() != 'sqlite' else ''
-        on_duplicate = 'ON DUPLICATE KEY UPDATE ' if self.type() != 'sqlite' else ''
-        
+        """      
         try:
             self.begin_transaction()
+            pl = self.placeholder()
+            or_replace = 'OR REPLACE' if self.type() == 'sqlite' else ''
+            on_duplicate_meta = 'ON DUPLICATE KEY UPDATE name=COALESCE(VALUES(name),name), type=COALESCE(VALUES(type),type)' if self.type() != 'sqlite' else ''
+            on_duplicate = 'ON DUPLICATE KEY UPDATE ' if self.type() != 'sqlite' else ''
+            
             self._ensure_tables_exist(entity_name)
 
             # Ensure we work on a dictionary:

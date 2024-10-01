@@ -1,5 +1,5 @@
 import lib.stripe.config as config
-
+from lib.errors import TrackError
 
 def create_checkout_session(price_id, quantity=1, customer_id=None, customer_email=None, shipping_countries=None, domain="http://localhost:3000"):
     """
@@ -18,22 +18,25 @@ def create_checkout_session(price_id, quantity=1, customer_id=None, customer_ema
         The session object 
         {id,amount_total,created:1679600215,currency:'usd',customer:{},customer_email:'',payment_status:'paid/unpaid'...}
     """
-    stripe = config.get_stripe()
-    checkout = stripe.checkout.Session.create(
-                success_url = domain + '/success?session_id={CHECKOUT_SESSION_ID}',
-                cancel_url = domain + '/#pricing',
-                mode = 'payment',
-                customer = customer_id,
-                customer_email = customer_email,
-                customer_creation = 'always',
-                automatic_tax = {'enabled': True},
-                shipping_address_collection = None if shipping_countries is None else {'allowed_countries': shipping_countries},
-                line_items = [{
-                    'price': price_id,
-                    'quantity': quantity,
-                }]
-            )
-    return checkout
+    try:
+        stripe = config.get_stripe()
+        checkout = stripe.checkout.Session.create(
+                    success_url = domain + '/success?session_id={CHECKOUT_SESSION_ID}',
+                    cancel_url = domain + '/#pricing',
+                    mode = 'payment',
+                    customer = customer_id,
+                    customer_email = customer_email,
+                    customer_creation = 'always',
+                    automatic_tax = {'enabled': True},
+                    shipping_address_collection = None if shipping_countries is None else {'allowed_countries': shipping_countries},
+                    line_items = [{
+                        'price': price_id,
+                        'quantity': quantity,
+                    }]
+                )
+        return checkout
+    except Exception as e:
+        raise TrackError(e)
 
 def get_checkout_session(id):
     """
@@ -46,12 +49,18 @@ def get_checkout_session(id):
         The session json
         {id,amount_total,created:1679600215,currency:'usd',customer:{},customer_email:'',payment_status:'paid/unpaid'...}
     """
-    stripe = config.get_stripe()
-    return stripe.checkout.Session.retrieve(id)
+    try:
+        stripe = config.get_stripe()
+        return stripe.checkout.Session.retrieve(id)
+    except Exception as e:
+        raise TrackError(e)
 
 def get_checkout_sessions():
     """
     Retruns the list of checkout sessions saved in Stripe
     """
-    stripe = config.get_stripe()
-    return stripe.checkout.Session.list()
+    try:
+        stripe = config.get_stripe()
+        return stripe.checkout.Session.list()
+    except Exception as e:
+        raise TrackError(e)

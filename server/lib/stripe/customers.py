@@ -1,4 +1,5 @@
 import lib.stripe.config as config
+from lib.errors import TrackError
 
 def save_customer(customer):
     """
@@ -16,12 +17,15 @@ def save_customer(customer):
     Returns:
         The customer json from Stripe
     """
-    stripe = config.get_stripe()
-    if customer.get('id',None) is None or get_customer(customer['id']) is None:
-        ret = stripe.Customer.create(address=customer.get('address', None), shipping=customer.get('shipping', None), name=customer.get('name', None), email=customer.get('email', None), phone=customer.get('phone',None))
-    else:
-        ret = stripe.Customer.modify(id=customer['id'], address=customer.get('address', None), shipping=customer.get('shipping', None), name=customer.get('name', None), email=customer.get('email', None), phone=customer.get('phone',None))
-    return ret
+    try:
+        stripe = config.get_stripe()
+        if customer.get('id',None) is None or get_customer(customer['id']) is None:
+            ret = stripe.Customer.create(address=customer.get('address', None), shipping=customer.get('shipping', None), name=customer.get('name', None), email=customer.get('email', None), phone=customer.get('phone',None))
+        else:
+            ret = stripe.Customer.modify(id=customer['id'], address=customer.get('address', None), shipping=customer.get('shipping', None), name=customer.get('name', None), email=customer.get('email', None), phone=customer.get('phone',None))
+        return ret
+    except Exception as e:
+        raise TrackError(e)
 
 def get_customer(id:str):
     """
@@ -30,19 +34,27 @@ def get_customer(id:str):
     Args:
         id (str): The id (e.g cus_sk7998700)
     """
-    stripe = config.get_stripe()
     try:
-        return stripe.Customer.retrieve(id)
-    except:
-        return None
-
+        stripe = config.get_stripe()
+        try:
+            return stripe.Customer.retrieve(id)
+        except:
+            return None
+    except Exception as e:
+        raise TrackError(e)
+    
 def get_customers():
     """
     Returns the list of customers saved in Stripe
     """
-    stripe = config.get_stripe()
-    return stripe.Customer.list()
-
+    try:
+        stripe = config.get_stripe()
+        return stripe.Customer.list()
+    except Exception as e:
+        raise TrackError(e)
 def delete_customer(id):
-    stripe = config.get_stripe()
-    stripe.Customer.delete(id)
+    try:
+        stripe = config.get_stripe()
+        stripe.Customer.delete(id)
+    except Exception as e:
+        raise TrackError(e)

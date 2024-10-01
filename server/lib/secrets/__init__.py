@@ -1,8 +1,12 @@
 import os
 import lib.utils as utils
+from lib.errors import TrackError
 
 def get_google_credentials_path():
-    return utils.build_path(utils.get_file_parent_folder(__file__), 'google.json')
+    try:
+        return utils.build_path(utils.get_file_parent_folder(__file__), 'google.json')
+    except Exception as e:
+        raise TrackError(e)
 
 def get_google_translate_key():
     # Google Translate (to translate text): https://cloud.google.com/translate/docs/reference/rest

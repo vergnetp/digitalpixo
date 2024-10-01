@@ -1,4 +1,5 @@
 from datetime import datetime
+from lib.errors import TrackError
 
 def get_current_date() -> tuple:
     """
@@ -49,7 +50,10 @@ def get_now(format: str = "%d/%m/%Y %H:%M:%S:%f") -> str:
         - get_now("%Y-%m-%d %H:%M:%S") -> "2024-09-01 15:30:45"
         - get_now("%A, %d %B %Y") -> "Sunday, 01 September 2024"
     """
-    return datetime.now().strftime(format)
+    try:
+        return datetime.now().strftime(format)
+    except Exception as e:
+        raise TrackError(e)
 
 def timestamp_to_string(timestamp, format: str = "%d/%m/%Y %H:%M:%S:%f") -> str:
     """
@@ -71,9 +75,12 @@ def timestamp_to_string(timestamp, format: str = "%d/%m/%Y %H:%M:%S:%f") -> str:
         - timestamp_to_string(1672531199, "%Y-%m-%d %H:%M:%S") -> "2023-01-01 00:00:00"
         - timestamp_to_string(1672531199, "%A, %d %B %Y") -> "Sunday, 01 January 2023"
     """
-    # Ensure timestamp is a float or int for fromtimestamp
-    dt = datetime.fromtimestamp(float(timestamp))
-    return dt.strftime(format)
+    try:
+        # Ensure timestamp is a float or int for fromtimestamp
+        dt = datetime.fromtimestamp(float(timestamp))
+        return dt.strftime(format)
+    except Exception as e:
+        raise TrackError(e)
 
 def string_to_timestamp(formatted_timestamp, format: str = "%d/%m/%Y %H:%M:%S:%f") -> float:
     """
@@ -95,6 +102,9 @@ def string_to_timestamp(formatted_timestamp, format: str = "%d/%m/%Y %H:%M:%S:%f
         - string_to_timestamp("2023-01-01 12:00:00", "%Y-%m-%d %H:%M:%S") -> 1672555200.0
         - string_to_timestamp("Sunday, 01 January 2023", "%A, %d %B %Y") -> 1672531199.0
     """
-    dt = datetime.strptime(formatted_timestamp, format)
-    return dt.timestamp()
+    try:
+        dt = datetime.strptime(formatted_timestamp, format)
+        return dt.timestamp()
+    except Exception as e:
+        raise TrackError(e)
 

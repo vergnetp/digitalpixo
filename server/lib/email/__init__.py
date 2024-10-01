@@ -8,14 +8,18 @@ from email.mime.base import MIMEBase
 from email import encoders
 from typing import List, Optional
 import lib.log as logger
+from lib.errors import TrackError
 MAX_FILE_SIZE_MB = 25 # MB file size limit
 
 def compress_file(file_path):
-    zip_path = file_path + ".zip"
-    with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
-        zipf.write(file_path, os.path.basename(file_path))
-    return zip_path
-
+    try:
+        zip_path = file_path + ".zip"
+        with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
+            zipf.write(file_path, os.path.basename(file_path))
+        return zip_path
+    except Exception as e:
+        raise TrackError(e)
+    
 def send_email(subject: str, recipients: List[str], text: Optional[str] = None, html: Optional[str] = None, 
                use_gmail: bool = False, attached_file_path: Optional[str] = None, compress: Optional[bool] = False):
     """

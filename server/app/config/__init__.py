@@ -1,7 +1,7 @@
 import random, json, os
 from enum import Enum
 import lib.stripe as stripe
-from lib.errors import Error
+from lib.errors import Error, TrackError
 import lib.log as logger
 import lib.utils as utils
 import app.model as model
@@ -103,41 +103,44 @@ def get_config():
     - build_time (str, optional): The Docker build time
     - app_admin_token (str, optional): The admin secret token to pass when calling admin functions
     """
-    global _shown
-    if _override_config is not None and _override_config.get('app_env', None) is not None:
-        env = _override_config.get('app_env', None)
-    else:   
-        env = os.environ.get('APP_ENV', None)
-        if env is None:
-            env = 'dev'            
-            if not _shown:
-                logger.debug('APP_ENV not found in environment variables, reverting to "dev"')               
-    json_file = utils.build_path(utils.get_file_parent_folder(__file__), 'config_{0}.json'.format(env))
-    if not os.path.exists(json_file):
-        logger.info('WARNING: {0} does not exist'.format(json_file))
-        config = App_Config()
-    else:
-        with open(json_file, 'r') as f:
-            text = f.read()
-            js = json.loads(text)
-            config = App_Config(**js)
-            config.store_env = config.store_env
-            config.stripe_mode = stripe.Stripe_Mode(config.stripe_mode)
-            if not config.app_env == env:
-                config.app_env = env
-            if not os.environ.get('APP_VERSION', None) is None:
-                config.version = os.environ.get('APP_VERSION', None)
-    if _override_config is not None:
-        dic = _override_config.__dict__
-        for key in dic.keys():
-            if dic[key] is not None:
-                config.__setattr__(key, dic[key])
-    _check_config(config)
-    stripe.config.initialize(stripe.config.Stripe_Config(config.stripe_mode))
-    if not _shown:
-        logger.debug("Config: {0}".format(config.__dict__))
-        _shown = True    
-    return config
+    try:
+        global _shown
+        if _override_config is not None and _override_config.get('app_env', None) is not None:
+            env = _override_config.get('app_env', None)
+        else:   
+            env = os.environ.get('APP_ENV', None)
+            if env is None:
+                env = 'dev'            
+                if not _shown:
+                    logger.debug('APP_ENV not found in environment variables, reverting to "dev"')               
+        json_file = utils.build_path(utils.get_file_parent_folder(__file__), 'config_{0}.json'.format(env))
+        if not os.path.exists(json_file):
+            logger.info('WARNING: {0} does not exist'.format(json_file))
+            config = App_Config()
+        else:
+            with open(json_file, 'r') as f:
+                text = f.read()
+                js = json.loads(text)
+                config = App_Config(**js)
+                config.store_env = config.store_env
+                config.stripe_mode = stripe.Stripe_Mode(config.stripe_mode)
+                if not config.app_env == env:
+                    config.app_env = env
+                if not os.environ.get('APP_VERSION', None) is None:
+                    config.version = os.environ.get('APP_VERSION', None)
+        if _override_config is not None:
+            dic = _override_config.__dict__
+            for key in dic.keys():
+                if dic[key] is not None:
+                    config.__setattr__(key, dic[key])
+        _check_config(config)
+        stripe.config.initialize(stripe.config.Stripe_Config(config.stripe_mode))
+        if not _shown:
+            logger.debug("Config: {0}".format(config.__dict__))
+            _shown = True    
+        return config
+    except Exception as e:
+        raise TrackError(e)
 
 def get_admin_token():
     """

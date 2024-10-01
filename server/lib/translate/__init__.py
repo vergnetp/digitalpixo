@@ -1,6 +1,6 @@
 from lib.translate.text import *
 from lib.translate.document import *
-
+from lib.errors import TrackError
 import lib.utils as utils
 
 def get_language_code(target_language: str='English', translation_model: str='google'):
@@ -17,11 +17,14 @@ def get_language_code(target_language: str='English', translation_model: str='go
 
     Returns:
         str: Short code for the language, as understood by the translation model
-    """    
-    language_details = utils.get_language_details(target_language)
-    if language_details is None:
-        raise Exception(f'{target_language} is not supported. Check the spelling or refer to the list of supported languages')
-    language_code = language_details.get(translation_model, None)
-    if language_code is None:
-        raise Exception(f'{target_language} is not supported by {translation_model}. Refer to the list of supported languages')
-    return language_code
+    """   
+    try: 
+        language_details = utils.get_language_details(target_language)
+        if language_details is None:
+            raise Exception(f'{target_language} is not supported. Check the spelling or refer to the list of supported languages')
+        language_code = language_details.get(translation_model, None)
+        if language_code is None:
+            raise Exception(f'{target_language} is not supported by {translation_model}. Refer to the list of supported languages')
+        return language_code
+    except Exception as e:
+        raise TrackError(e)

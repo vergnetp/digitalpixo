@@ -1,5 +1,6 @@
 import lib.stripe.config as config
 import lib.stripe.products as products
+from lib.errors import TrackError
 
 def save_price(price):
     """
@@ -22,29 +23,32 @@ def save_price(price):
     Returns:
         The price json from Stripe
     """
-    stripe = config.get_stripe()
-    if price.get('id', None) is None or get_price(price['id']) is None:
-        nickname = price.get('nickname',None)
-        if nickname is None:
-            raise Exception('The nickname field is mandatory, but missing in {0}'.format(str(price)))
-        ccy = price.get('currency',None)
-        if ccy is None:
-            raise Exception('The currency field is mandatory, but missing in {0}'.format(str(price)))
-        if ccy not in config.get_currencies():
-            raise Exception('{0} is not a valid Stripe currency, such as "usd" or "gbp"'.format(ccy))
-        prd = price.get('product',None)
-        if prd is None:
-            raise Exception('The product field is mandatory, but missing in {0}'.format(str(price)))
-        if products.get_product(prd) is None:
-            raise Exception('{0} doesn not exist in Stripe yet. Please create it first'.format(prd))
-        amount = price.get('unit_amount_decimal', None)
-        if amount is None:
-            raise Exception('The unit_amount_decimal field is mandatory, but missing in {0}'.format(str(price)))
-        ret = stripe.Price.create(recurring=price.get('recurring', None), currency=ccy, nickname=price.get('nickname', None), active=price.get('active', True),product=prd,unit_amount_decimal=amount)    
-    else:
-        ret = stripe.Price.modify(id=price['id'], nickname=price.get('nickname', None), active=price.get('active', True))
-    return ret
-
+    try:
+        stripe = config.get_stripe()
+        if price.get('id', None) is None or get_price(price['id']) is None:
+            nickname = price.get('nickname',None)
+            if nickname is None:
+                raise Exception('The nickname field is mandatory, but missing in {0}'.format(str(price)))
+            ccy = price.get('currency',None)
+            if ccy is None:
+                raise Exception('The currency field is mandatory, but missing in {0}'.format(str(price)))
+            if ccy not in config.get_currencies():
+                raise Exception('{0} is not a valid Stripe currency, such as "usd" or "gbp"'.format(ccy))
+            prd = price.get('product',None)
+            if prd is None:
+                raise Exception('The product field is mandatory, but missing in {0}'.format(str(price)))
+            if products.get_product(prd) is None:
+                raise Exception('{0} doesn not exist in Stripe yet. Please create it first'.format(prd))
+            amount = price.get('unit_amount_decimal', None)
+            if amount is None:
+                raise Exception('The unit_amount_decimal field is mandatory, but missing in {0}'.format(str(price)))
+            ret = stripe.Price.create(recurring=price.get('recurring', None), currency=ccy, nickname=price.get('nickname', None), active=price.get('active', True),product=prd,unit_amount_decimal=amount)    
+        else:
+            ret = stripe.Price.modify(id=price['id'], nickname=price.get('nickname', None), active=price.get('active', True))
+        return ret
+    except Exception as e:
+        raise TrackError(e)
+    
 def get_price(id:str):
     """
     Returns the price json from Stripe, as identified by its id, or None if not found
@@ -52,12 +56,15 @@ def get_price(id:str):
     Args:
         id (str): The id (e.g price_sk7998700)
     """
-    stripe = config.get_stripe()
     try:
-        return stripe.Price.retrieve(id)
-    except:
-        return None
-
+        stripe = config.get_stripe()
+        try:
+            return stripe.Price.retrieve(id)
+        except:
+            return None
+    except Exception as e:
+        raise TrackError(e)
+    
 def get_prices(active:bool=None):
     """
     Returns the list of prices saved in Stripe
@@ -65,5 +72,8 @@ def get_prices(active:bool=None):
     Args:
         active (bool, optional): if passed, filter the prices based on their "active" status
     """
-    stripe = config.get_stripe()
-    return stripe.Price.list(active=active)
+    try:
+        stripe = config.get_stripe()
+        return stripe.Price.list(active=active)
+    except Exception as e:
+        raise TrackError(e)

@@ -5,6 +5,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import lib.utils as utils
 import lib.log as logger
+from lib.errors import TrackError
+
 def get_text_color(img, debug=False):
     """
     Determine the most dominant color used in the text within an image.
@@ -16,56 +18,59 @@ def get_text_color(img, debug=False):
     Returns:
         tuple: The RGB color of the text within the image.
     """
-    if not img.any():
-        return (0, 0, 0)
-    
-    o_img = cv_to_pil(img).convert('RGB')
-    g_img = o_img.convert("L")
-    THRESHOLD_VALUE = 100
-    pimg = g_img.point(lambda x: 255 if x > THRESHOLD_VALUE else 0, mode='1')
-   
-    if len(pimg.getcolors()) == 1:
-        THRESHOLD_VALUE = 200
+    try:
+        if not img.any():
+            return (0, 0, 0)
+        
+        o_img = cv_to_pil(img).convert('RGB')
+        g_img = o_img.convert("L")
+        THRESHOLD_VALUE = 100
         pimg = g_img.point(lambda x: 255 if x > THRESHOLD_VALUE else 0, mode='1')
-       
-    dominance = get_background_color(pimg)
-    if isinstance(dominance, tuple):
-        is_light = sum(dominance) > 128 * 3
-    else:
-        is_light = dominance > 128
     
-    if debug:
-        print(f'is_light: {str(is_light)}')
-    
-    target_color = 0 if is_light else 255
-    pixels = list(pimg.getdata())
-    cache = []
-    
-    for i in range(len(pixels) - 2):
-        if pixels[i] == target_color and pixels[i + 1] == target_color and pixels[i + 2] == target_color:
-            cache.append(i + 1)
-            if len(cache) > 200:
-                break
-    
-    pixels = list(o_img.getdata())
-    text_color = [0, 0, 0]
-    
-    for i in range(len(pixels)):
-        if i in cache:
-            r, g, b = pixels[i]
-            text_color[0] += r
-            text_color[1] += g
-            text_color[2] += b
-    
-    if len(cache) > 0:
-        text_color = tuple([int(c / len(cache)) for c in text_color])
-    else:
-        text_color = tuple(text_color)
-    
-    if abs(sum(text_color) - sum(dominance)) < 300:
-        print('not good')
-    
-    return text_color
+        if len(pimg.getcolors()) == 1:
+            THRESHOLD_VALUE = 200
+            pimg = g_img.point(lambda x: 255 if x > THRESHOLD_VALUE else 0, mode='1')
+        
+        dominance = get_background_color(pimg)
+        if isinstance(dominance, tuple):
+            is_light = sum(dominance) > 128 * 3
+        else:
+            is_light = dominance > 128
+        
+        if debug:
+            print(f'is_light: {str(is_light)}')
+        
+        target_color = 0 if is_light else 255
+        pixels = list(pimg.getdata())
+        cache = []
+        
+        for i in range(len(pixels) - 2):
+            if pixels[i] == target_color and pixels[i + 1] == target_color and pixels[i + 2] == target_color:
+                cache.append(i + 1)
+                if len(cache) > 200:
+                    break
+        
+        pixels = list(o_img.getdata())
+        text_color = [0, 0, 0]
+        
+        for i in range(len(pixels)):
+            if i in cache:
+                r, g, b = pixels[i]
+                text_color[0] += r
+                text_color[1] += g
+                text_color[2] += b
+        
+        if len(cache) > 0:
+            text_color = tuple([int(c / len(cache)) for c in text_color])
+        else:
+            text_color = tuple(text_color)
+        
+        if abs(sum(text_color) - sum(dominance)) < 300:
+            print('not good')
+        
+        return text_color
+    except Exception as e:
+        raise TrackError(e)
 
 def read(img_path):
     """
@@ -77,9 +82,12 @@ def read(img_path):
     Returns:
         numpy.ndarray: The image in BGR format.
     """
-    img = cv2.imread(img_path)
-    return img
-
+    try:
+        img = cv2.imread(img_path)
+        return img
+    except Exception as e:
+        raise TrackError(e)
+    
 def show(img):
     """
     Display an image.
@@ -87,9 +95,12 @@ def show(img):
     Args:
         img (numpy.ndarray): The input image in BGR format.
     """
-    pimg = cv_to_pil(img)
-    pimg.show()
-
+    try:
+        pimg = cv_to_pil(img)
+        pimg.show()
+    except Exception as e:
+        raise TrackError(e)
+    
 def cv_to_pil(img):
     """
     Convert an OpenCV image (BGR) to a PIL image (RGB).
@@ -100,12 +111,15 @@ def cv_to_pil(img):
     Returns:
         PIL.Image.Image: The converted PIL image in RGB format.
     """
-    #if not img.any():
-        #return img
-    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    pimg = Image.fromarray(img_rgb)
-    return pimg
-
+    try:
+        #if not img.any():
+            #return img
+        img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        pimg = Image.fromarray(img_rgb)
+        return pimg
+    except Exception as e:
+        raise TrackError(e)
+    
 def save_pil(pimg, name):
     """
     Save a PIL image to a file.
@@ -114,8 +128,11 @@ def save_pil(pimg, name):
         pimg (PIL.Image.Image): The input PIL image.
         name (str): The file name to save the image to.
     """
-    pimg.save(name)
-
+    try:
+        pimg.save(name)
+    except Exception as e:
+        raise TrackError(e)
+    
 def pil_to_cv(pimg):
     """
     Convert a PIL image (RGB) to an OpenCV image (BGR).
@@ -126,9 +143,12 @@ def pil_to_cv(pimg):
     Returns:
         numpy.ndarray: The converted OpenCV image in BGR format.
     """
-    img = np.array(pimg.convert('RGB'))[:, :, ::-1].copy()
-    return img
-
+    try:
+        img = np.array(pimg.convert('RGB'))[:, :, ::-1].copy()
+        return img
+    except Exception as e:
+        raise TrackError(e)
+    
 def save_image(img, name):
     """
     Save an OpenCV image to a file.
@@ -137,12 +157,15 @@ def save_image(img, name):
         img (numpy.ndarray): The input image in BGR format.
         name (str): The file name to save the image to.
     """
-    if img is None or img.size == 0:
-        print(f'{name} is empty!')
-        return
-    img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    cv2.imwrite(name, img_rgb, [cv2.IMWRITE_JPEG_QUALITY, 100])
-
+    try:
+        if img is None or img.size == 0:
+            print(f'{name} is empty!')
+            return
+        img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+        cv2.imwrite(name, img_rgb, [cv2.IMWRITE_JPEG_QUALITY, 100])
+    except Exception as e:
+        raise TrackError(e)
+    
 def cv_to_string(img):
     """
     Convert an OpenCV image to a Base64 encoded string.
@@ -153,10 +176,13 @@ def cv_to_string(img):
     Returns:
         str: The Base64 encoded image as a string.
     """
-    st = base64.b64encode(cv2.imencode('.png', img)[1]).decode()
-    st = f'data:image/png;base64,{st}' + '=' * (-len(st) % 4)
-    return st
-
+    try:
+        st = base64.b64encode(cv2.imencode('.png', img)[1]).decode()
+        st = f'data:image/png;base64,{st}' + '=' * (-len(st) % 4)
+        return st
+    except Exception as e:
+        raise TrackError(e)
+    
 def decode_base64(data, altchars=b'+/'):
     """
     Decode a Base64 encoded string.
@@ -168,11 +194,14 @@ def decode_base64(data, altchars=b'+/'):
     Returns:
         bytes: The decoded data.
     """
-    data = re.sub(rb'[^a-zA-Z0-9%s]+' % altchars, b'', data)  # Normalize
-    missing_padding = len(data) % 4
-    if missing_padding:
-        data += b'=' * (4 - missing_padding)
-    return base64.b64decode(data, altchars)
+    try:
+        data = re.sub(rb'[^a-zA-Z0-9%s]+' % altchars, b'', data)  # Normalize
+        missing_padding = len(data) % 4
+        if missing_padding:
+            data += b'=' * (4 - missing_padding)
+        return base64.b64decode(data, altchars)
+    except Exception as e:
+        raise TrackError(e)
 
 def fix_base64_padding(b64_string):
     """
@@ -184,10 +213,13 @@ def fix_base64_padding(b64_string):
     Returns:
         str: The Base64 encoded string with correct padding.
     """
-    b64_string = b64_string.split("base64,")[1]
-    res = b64_string + '=' * (-len(b64_string) % 4)
-    return res
-
+    try:
+        b64_string = b64_string.split("base64,")[1]
+        res = b64_string + '=' * (-len(b64_string) % 4)
+        return res
+    except Exception as e:
+        raise TrackError(e)
+    
 def string_to_cv(st):
     """
     Convert a Base64 encoded string back to an OpenCV image.
@@ -201,22 +233,25 @@ def string_to_cv(st):
     Raises:
         ValueError: If the image cannot be decoded.
     """
-    jpg_original = fix_base64_padding(st)
-    
     try:
-        jpg_original = base64.b64decode(jpg_original)
-    except base64.binascii.Error as e:
-        print("Failed to decode Base64 string:", e)
-        raise
+        jpg_original = fix_base64_padding(st)
+        
+        try:
+            jpg_original = base64.b64decode(jpg_original)
+        except base64.binascii.Error as e:
+            print("Failed to decode Base64 string:", e)
+            raise
+        
+        jpg_as_np = np.frombuffer(jpg_original, dtype=np.uint8)
+        img = cv2.imdecode(jpg_as_np, flags=1)
+        
+        if img is None:
+            raise ValueError("Failed to decode the image. The input data may be corrupted or not represent an image.")
+        
+        return img
+    except Exception as e:
+        raise TrackError(e)
     
-    jpg_as_np = np.frombuffer(jpg_original, dtype=np.uint8)
-    img = cv2.imdecode(jpg_as_np, flags=1)
-    
-    if img is None:
-        raise ValueError("Failed to decode the image. The input data may be corrupted or not represent an image.")
-    
-    return img
-
 def get_dominant_color(pil_img):
     """
     Get the dominant color of a PIL image.
@@ -227,10 +262,13 @@ def get_dominant_color(pil_img):
     Returns:
         tuple: The dominant RGB color in the image.
     """
-    img = pil_img.copy().convert("RGB")
-    dominant_color = sorted(list(img.getcolors(img.size[0] * img.size[1])))[-1][1]
-    return dominant_color
-
+    try:
+        img = pil_img.copy().convert("RGB")
+        dominant_color = sorted(list(img.getcolors(img.size[0] * img.size[1])))[-1][1]
+        return dominant_color
+    except Exception as e:
+        raise TrackError(e)
+    
 def get_background_color(pil_img):
     """
     Calculate the background color by averaging the colors of the four corners.
@@ -241,14 +279,17 @@ def get_background_color(pil_img):
     Returns:
         tuple: The average RGB color of the image corners.
     """
-    img = pil_img.convert("RGB")
-    corners = [img.getpixel((0, 0)), img.getpixel((0, img.size[1] - 1)),
-               img.getpixel((img.size[0] - 1, img.size[1] - 1)), img.getpixel((img.size[0] - 1, 0))]
-    r_avg = sum([c[0] for c in corners]) // 4
-    g_avg = sum([c[1] for c in corners]) // 4
-    b_avg = sum([c[2] for c in corners]) // 4
-    return (r_avg, g_avg, b_avg)
-
+    try:
+        img = pil_img.convert("RGB")
+        corners = [img.getpixel((0, 0)), img.getpixel((0, img.size[1] - 1)),
+                img.getpixel((img.size[0] - 1, img.size[1] - 1)), img.getpixel((img.size[0] - 1, 0))]
+        r_avg = sum([c[0] for c in corners]) // 4
+        g_avg = sum([c[1] for c in corners]) // 4
+        b_avg = sum([c[2] for c in corners]) // 4
+        return (r_avg, g_avg, b_avg)
+    except Exception as e:
+        raise TrackError(e)
+    
 def split(img, nb=2):
     """
     Split an image into horizontal parts.
@@ -260,10 +301,13 @@ def split(img, nb=2):
     Returns:
         list of numpy.ndarray: A list of the split images.
     """
-    height = img.shape[0]
-    part_height = height // nb
-    return [img[i * part_height:(i + 1) * part_height, :] for i in range(nb)]
-
+    try:
+        height = img.shape[0]
+        part_height = height // nb
+        return [img[i * part_height:(i + 1) * part_height, :] for i in range(nb)]
+    except Exception as e:
+        raise TrackError(e)
+    
 def merge(splits):
     """
     Merge multiple image parts back into a single image.
@@ -274,8 +318,11 @@ def merge(splits):
     Returns:
         numpy.ndarray: The merged image in BGR format.
     """
-    return np.concatenate(splits, axis=0)
-
+    try:
+        return np.concatenate(splits, axis=0)
+    except Exception as e:
+        raise TrackError(e)
+    
 def load_font(name, size=1):
     """
     Load a font from a file.
@@ -287,13 +334,16 @@ def load_font(name, size=1):
     Returns:
         PIL.ImageFont.ImageFont: The loaded font.
     """
-    path = utils.lib.utils.path.build_relative_path('fonts', 'ofl', 'lato', 'Lato-Regular.ttf')
     try:
-        return ImageFont.truetype(path, size=size)
-    except IOError:
-        print(f'Could not find font {path}, falling back to default.')
-        return ImageFont.load_default()
-
+        path = utils.lib.utils.path.build_relative_path('fonts', 'ofl', 'lato', 'Lato-Regular.ttf')
+        try:
+            return ImageFont.truetype(path, size=size)
+        except IOError:
+            print(f'Could not find font {path}, falling back to default.')
+            return ImageFont.load_default()
+    except Exception as e:
+        raise TrackError(e)
+    
 def get_main_color(img, nbColors=256):
     """
     Get the most common color from an image.
@@ -308,12 +358,15 @@ def get_main_color(img, nbColors=256):
     Raises:
         Exception: If there are too many colors to process.
     """
-    colors = img.getcolors(nbColors)
-    if colors is None:
-        raise Exception("Too many colors in the image")
-    max_occurence, most_present = max(colors, key=lambda x: x[0])
-    return most_present
-
+    try:
+        colors = img.getcolors(nbColors)
+        if colors is None:
+            raise Exception("Too many colors in the image")
+        max_occurence, most_present = max(colors, key=lambda x: x[0])
+        return most_present
+    except Exception as e:
+        raise TrackError(e)
+    
 def find_font(word, width, height):
     """
     Find the font size that fits a given word within specified dimensions.
@@ -326,17 +379,20 @@ def find_font(word, width, height):
     Returns:
         PIL.ImageFont.ImageFont: The font object with appropriate size.
     """
-    file_name = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'fonts', 'DejaVuSans.ttf')
-    font = ImageFont.truetype(file_name, 1)
+    try:
+        file_name = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'fonts', 'DejaVuSans.ttf')
+        font = ImageFont.truetype(file_name, 1)
+        
+        for size in range(1, 150):
+            font = ImageFont.truetype(file_name, size)
+            left, top, right, bottom = font.getbbox(word)
+            if (right - left) >= width - 1 or (bottom - top) >= height - 1:
+                break
+        
+        return font
+    except Exception as e:
+        raise TrackError(e)
     
-    for size in range(1, 150):
-        font = ImageFont.truetype(file_name, size)
-        left, top, right, bottom = font.getbbox(word)
-        if (right - left) >= width - 1 or (bottom - top) >= height - 1:
-            break
-    
-    return font
-
 def pre_process(img):
     """
     Apply a series of image processing techniques to enhance image features.
@@ -347,23 +403,26 @@ def pre_process(img):
     Returns:
         numpy.ndarray: The processed image in BGR format.
     """
-    img = cv2.resize(img, None, fx=1.2, fy=1.2, interpolation=cv2.INTER_CUBIC)
-    img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    mask = np.zeros(img.shape, dtype=np.uint8)
-    ret = cv2.bitwise_not(img, mask)
+    try:
+        img = cv2.resize(img, None, fx=1.2, fy=1.2, interpolation=cv2.INTER_CUBIC)
+        img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        mask = np.zeros(img.shape, dtype=np.uint8)
+        ret = cv2.bitwise_not(img, mask)
+        
+        kernel = np.ones((1, 1), np.uint8)
+        img = cv2.dilate(img, kernel, iterations=1)
+        img = cv2.erode(img, kernel, iterations=1)
+        img = cv2.threshold(cv2.GaussianBlur(img, (5, 5), 0), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+        img = cv2.threshold(cv2.bilateralFilter(img, 5, 75, 75), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+        img = cv2.threshold(cv2.medianBlur(img, 3), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+        img = cv2.adaptiveThreshold(cv2.GaussianBlur(img, (5, 5), 0), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 2)
+        img = cv2.adaptiveThreshold(cv2.bilateralFilter(img, 9, 75, 75), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 2)
+        img = cv2.adaptiveThreshold(cv2.medianBlur(img, 3), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 2)
+        
+        return img
+    except Exception as e:
+        raise TrackError(e)
     
-    kernel = np.ones((1, 1), np.uint8)
-    img = cv2.dilate(img, kernel, iterations=1)
-    img = cv2.erode(img, kernel, iterations=1)
-    img = cv2.threshold(cv2.GaussianBlur(img, (5, 5), 0), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
-    img = cv2.threshold(cv2.bilateralFilter(img, 5, 75, 75), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
-    img = cv2.threshold(cv2.medianBlur(img, 3), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
-    img = cv2.adaptiveThreshold(cv2.GaussianBlur(img, (5, 5), 0), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 2)
-    img = cv2.adaptiveThreshold(cv2.bilateralFilter(img, 9, 75, 75), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 2)
-    img = cv2.adaptiveThreshold(cv2.medianBlur(img, 3), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 2)
-    
-    return img
-
 def remove_text_from_box(img, box, margin_x=0, margin_y=0):
     """
     Remove text within a specified box by inpainting.
@@ -377,18 +436,21 @@ def remove_text_from_box(img, box, margin_x=0, margin_y=0):
     Returns:
         numpy.ndarray: The image with text removed from the box.
     """
-    x0, y0 = box[0]
-    x1, y1 = box[1]
-    x2, y2 = box[2]
-    x3, y3 = box[3]
-    mx = margin_x
-    my = margin_y
-    pts = np.array([[x0 + mx, y0 + my], [x1 + mx, y1 - my], [x2 - mx, y2 - my], [x3 - mx, y3 + my]], dtype="int32")
-    mask = np.zeros(img.shape[:2], dtype="uint8")
-    cv2.fillPoly(mask, [pts], 255)
-    img = cv2.inpaint(img, mask, 3, cv2.INPAINT_NS)
-    return img
-
+    try:
+        x0, y0 = box[0]
+        x1, y1 = box[1]
+        x2, y2 = box[2]
+        x3, y3 = box[3]
+        mx = margin_x
+        my = margin_y
+        pts = np.array([[x0 + mx, y0 + my], [x1 + mx, y1 - my], [x2 - mx, y2 - my], [x3 - mx, y3 + my]], dtype="int32")
+        mask = np.zeros(img.shape[:2], dtype="uint8")
+        cv2.fillPoly(mask, [pts], 255)
+        img = cv2.inpaint(img, mask, 3, cv2.INPAINT_NS)
+        return img
+    except Exception as e:
+        raise TrackError(e)
+    
 def crop_image(img, box, margin=0):
     """
     Crop an image to the specified box with an optional margin.
@@ -401,13 +463,16 @@ def crop_image(img, box, margin=0):
     Returns:
         numpy.ndarray: The cropped image in BGR format.
     """
-    x0, y0 = box[0]
-    x1, y1 = box[1]
-    x2, y2 = box[2]
-    x3, y3 = box[3]
-    m = margin
-    return img[int(y0) + m:int(y1) - m, int(x0) + m:int(x2) - m]
-
+    try:
+        x0, y0 = box[0]
+        x1, y1 = box[1]
+        x2, y2 = box[2]
+        x3, y3 = box[3]
+        m = margin
+        return img[int(y0) + m:int(y1) - m, int(x0) + m:int(x2) - m]
+    except Exception as e:
+        raise TrackError(e)
+    
 def add_text_in_box(pimg, text, box, color=None):
     """
     Add text to a PIL image within a specified box.
@@ -421,17 +486,20 @@ def add_text_in_box(pimg, text, box, color=None):
     Returns:
         PIL.Image.Image: The PIL image with the text added.
     """
-    if text is None:
+    try:
+        if text is None:
+            return pimg
+        x0, y0 = box[0]
+        x1, y1 = box[1]
+        x2, y2 = box[2]
+        draw = ImageDraw.Draw(pimg)
+        font = find_font(text, x2 - x0, y1 - y0)
+        color = color or 'white'
+        draw.text((int(x1), (int(y1 + y0) // 2)), text, fill=color, anchor='lm', font=font)
         return pimg
-    x0, y0 = box[0]
-    x1, y1 = box[1]
-    x2, y2 = box[2]
-    draw = ImageDraw.Draw(pimg)
-    font = find_font(text, x2 - x0, y1 - y0)
-    color = color or 'white'
-    draw.text((int(x1), (int(y1 + y0) // 2)), text, fill=color, anchor='lm', font=font)
-    return pimg
-
+    except Exception as e:
+        raise TrackError(e)
+    
 def add_rectangle_to_box(img, box, rgb=(0, 255, 0), margin=0):
     """
     Draw a rectangle around a specified box in an image.
@@ -442,13 +510,16 @@ def add_rectangle_to_box(img, box, rgb=(0, 255, 0), margin=0):
         rgb (tuple): The RGB color of the rectangle. Defaults to green.
         margin (int): Margin around the box. Defaults to 0.
     """
-    x0, y0 = box[0]
-    x1, y1 = box[1]
-    x2, y2 = box[2]
-    x3, y3 = box[3]
-    m = margin
-    cv2.rectangle(img, (int(x0 + m), int(y0 + m)), (int(x2 - m), int(y2 - m)), rgb, 2)
-
+    try:
+        x0, y0 = box[0]
+        x1, y1 = box[1]
+        x2, y2 = box[2]
+        x3, y3 = box[3]
+        m = margin
+        cv2.rectangle(img, (int(x0 + m), int(y0 + m)), (int(x2 - m), int(y2 - m)), rgb, 2)
+    except Exception as e:
+        raise TrackError(e)
+    
 def test():
     """
     Test function to demonstrate the use of various image processing functions.
