@@ -1,6 +1,6 @@
 {
     "scripts": {
-        "backup": "ssh root@SERVER_IP_REDACTED \"mysqldump -u root -p'%APP_ADMIN_TOKEN%' digitalpixo_db | gzip > digitalpixo_db_$(date +\\%Y\\%m\\%d).sql.gz && echo Backup created on the server cwd: digitalpixo_db_$(date +\\%Y\\%m\\%d).sql.gz\" && set BACKUP_DATE=digitalpixo_db_%DATE:~6,4%%DATE:~3,2%%DATE:~0,2%.sql.gz && call echo Will download the backup to the local backups folder: %BACKUP_DATE% && call scp root@SERVER_IP_REDACTED:%BACKUP_DATE% backups",
+        "backup": "ssh root@SERVER_IP_REDACTED \"mysqldump -u root -p'%APP_ADMIN_TOKEN%' digitalpixo_db | gzip > digitalpixo_db_$(date +%Y%m%d).sql.gz && echo Backup created on the server cwd: digitalpixo_db_$(date +%Y%m%d).sql.gz\" && set BACKUP_DATE=digitalpixo_db_%DATE:~6,4%%DATE:~3,2%%DATE:~0,2%.sql.gz && call echo Will download the backup to the local backups folder: %BACKUP_DATE% && call scp root@SERVER_IP_REDACTED:%BACKUP_DATE% backups",
         "send_to_server": "set BACKUP_DATE=backups\\digitalpixo_db_%DATE:~6,4%%DATE:~3,2%%DATE:~0,2%.sql.gz && call echo Will upload this to the server cwd: %BACKUP_DATE% && call scp %BACKUP_DATE% root@SERVER_IP_REDACTED:",
         "restore":"echo Will restore the dump to the uat database (change the script for PROD) && ssh root@SERVER_IP_REDACTED \" gunzip < digitalpixo_db_$(date +\\%Y\\%m\\%d).sql.gz | mysql -u root -p'%APP_ADMIN_TOKEN%' digitalpixo_db_uat\"",
         "login": "ssh root@SERVER_IP_REDACTED",
