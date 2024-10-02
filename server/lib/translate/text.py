@@ -147,50 +147,35 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
                 res = pool.map(_translate, sentences)        
             logger.info(f'Finished translating the {len(sentences)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
             return res
-        else:
-            if True:
-                translation_model = 'openai'
-                newWay = [f'["{'","'.join(sentences)}"]']
-                with multiprocessing.pool.ThreadPool(nb_threads) as pool:
-                    res = pool.map(_translate, newWay)                
-                logger.info(f'Finished translating the {len(newWay)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
-                res=res[0]
-                print('Result from chatgpt:')
-                print(res)
-                import ast
-                res=ast.literal_eval(res)
-                print('Result after splitting the string:')
-                print(res)
-                return res
-            else:
+        else:            
             #translation_model = 'openai'
-                sep = ''' ~~ '''
-                newWay = []
-                window = 4
-                for idx in range(0, len(sentences)):
-                    start_idx = max(0, idx - window // 2)
-                    end_idx = min(len(sentences), idx + window // 2 + 1)
-                    neighbors = sentences[start_idx:end_idx]
-                    sentence = sentences[idx]
-                    txt = f'{'|'.join(neighbors)}{sep}{sentence}'
-                    newWay.append(txt)
-                #print(newWay)
-                with multiprocessing.pool.ThreadPool(nb_threads) as pool:
-                    res = pool.map(_translate, newWay)
+            sep = ''' ~~ '''
+            newWay = []
+            window = 4
+            for idx in range(0, len(sentences)):
+                start_idx = max(0, idx - window // 2)
+                end_idx = min(len(sentences), idx + window // 2 + 1)
+                neighbors = sentences[start_idx:end_idx]
+                sentence = sentences[idx]
+                txt = f'{'|'.join(neighbors)}{sep}{sentence}'
+                newWay.append(txt)
+            #print(newWay)
+            with multiprocessing.pool.ThreadPool(nb_threads) as pool:
+                res = pool.map(_translate, newWay)
                     
-                logger.info(f'Finished translating the {len(newWay)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
-                print(res)
-                newRes = []
-                for idx in range(0, len(res)):
-                    tokens = res[idx].split(sep)
-                    if len(tokens) > 1:
-                        translated_sentence = tokens[-1]
-                    else:
-                        translated_sentence = tokens[0]
-                    newRes.append(translated_sentence)
-                
-                #print(newRes)
-                print(f'There are {len(sentences)} original sentences and {len(newRes)} translated ones.')
-                return newRes
+            logger.info(f'Finished translating the {len(newWay)} sentences in {profiler.get_elapsed_time()} ms. That was initiated at {start}.')
+            print(res)
+            newRes = []
+            for idx in range(0, len(res)):
+                tokens = res[idx].split(sep)
+                if len(tokens) > 1:
+                    translated_sentence = tokens[-1]
+                else:
+                    translated_sentence = tokens[0]
+                newRes.append(translated_sentence)
+            
+            #print(newRes)
+            print(f'There are {len(sentences)} original sentences and {len(newRes)} translated ones.')
+            return newRes
     except Exception as e:
         raise TrackError(e)
