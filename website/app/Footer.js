@@ -99,10 +99,10 @@ export const Footer = (props) => {
                 <span
                   style={{ cursor: "pointer" }}
                   onClick={(e) =>
-                    (window.location = "mailto:contact@digitalpixo.com")
+                    (window.location = "mailto:info@digitalpixo.com")
                   }
                 >
-                  contact@digitalpixo.com
+                  info@digitalpixo.com
                 </span>
               </p>
             </div>

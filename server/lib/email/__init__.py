@@ -21,7 +21,7 @@ def compress_file(file_path):
         raise TrackError(e)
     
 def send_email(subject: str, recipients: List[str], text: Optional[str] = None, html: Optional[str] = None, 
-               use_gmail: bool = False, attached_file_path: Optional[str] = None, compress: Optional[bool] = False):
+               use_gmail: bool = True, attached_file_path: Optional[str] = None, compress: Optional[bool] = False):
     """
     Sends an email with optional text, HTML content, and an attached file.
 
@@ -30,7 +30,7 @@ def send_email(subject: str, recipients: List[str], text: Optional[str] = None, 
         recipients (List[str]): List of recipient email addresses.
         text (Optional[str]): Plain text version of the email content. Defaults to None.
         html (Optional[str]): HTML version of the email content. Defaults to None.
-        use_gmail (bool): Whether to use Gmail as the SMTP server. If False, a private email server is used. Defaults to False.
+        use_gmail (bool): Whether to use Gmail as the SMTP server. If False, a private email server is used. Defaults to True.
         attached_file_path (Optional[str]): Path to a file to attach to the email. Defaults to None.
         compress (Optiona[bool]): Wether to zip the attached file. Default to False.
         
@@ -47,8 +47,8 @@ def send_email(subject: str, recipients: List[str], text: Optional[str] = None, 
         # Set SMTP server and sender credentials
         if use_gmail:
             smtp_server = 'smtp.gmail.com'
-            sender = 'robinworld.contact@gmail.com'
-            password = 'rnjf ffeu rvzl phye'  # Ideally, avoid hardcoding passwords
+            sender = 'info@digitalpixo.com'
+            password = os.environ.get("APP_GMAIL_PWD", "")
         else:
             smtp_server = "mail.privateemail.com"
             sender = 'contact@digitalpixo.com'

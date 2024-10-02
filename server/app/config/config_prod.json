@@ -1,7 +1,7 @@
 {
     "error_mode": false, 
     "error_proba": 0, 
-    "support_emails": ["vergnetp@yahoo.fr", "robinworld.contact@gmail.com"], 
+    "support_emails": ["vergnetp@yahoo.fr", "info@digitalpixo.com"], 
     "store_env": "prod",
     "store_alias": "digitalpixo", 
     "stripe_mode": "live", 
