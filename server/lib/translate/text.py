@@ -157,7 +157,7 @@ def translate_sentences(sentences: list = [], target_language: str = 'English', 
                 end_idx = min(len(sentences), idx + window // 2 + 1)
                 neighbors = sentences[start_idx:end_idx]
                 sentence = sentences[idx]
-                txt = f'{'|'.join(neighbors)}{sep}{sentence}'
+                txt = f'{"|".join(neighbors)}{sep}{sentence}'
                 newWay.append(txt)
             #print(newWay)
             with multiprocessing.pool.ThreadPool(nb_threads) as pool:
