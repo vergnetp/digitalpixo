@@ -26,6 +26,10 @@ export const get_server_domain = () => {
   }
 };
 
+export const get_admin_token = () => {
+  return process.env.NEXT_PUBLIC_APP_ADMIN_TOKEN;
+};
+
 var exampleSocket;
 
 function connect() {
@@ -214,6 +218,10 @@ export default helper;
 
 export const sendMessage = async (data) => {
   return await helper("email/send", data);
+};
+
+export const sendMessageTo = async (data) => {
+  return await helper("email/send_to", data);
 };
 
 export const createSession = async (quantity, product_name) => {
