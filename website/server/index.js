@@ -2,9 +2,13 @@
 export * from "./useFunction";
 export * from "./image";
 
-export const DEV_DOMAIN = "http://localhost:1000";
-export const UAT_DOMAIN = "https://uat.api.digitalpixo.com";
-export const PROD_DOMAIN = "https://api.digitalpixo.com";
+export const SERVER_DEV_DOMAIN = "http://localhost:1000";
+export const SERVER_UAT_DOMAIN = "https://uat.api.digitalpixo.com";
+export const SERVER_PROD_DOMAIN = "https://api.digitalpixo.com";
+
+export const WEB_DEV_DOMAIN = "http://localhost:3000";
+export const WEB_UAT_DOMAIN = "https://uat.digitalpixo.com";
+export const WEB_PROD_DOMAIN = "https://digitalpixo.com";
 
 export const get_env = () => {
   if (process.env.NEXT_PUBLIC_APP_ENV) {
@@ -18,16 +22,28 @@ export const get_server_domain = () => {
   let env = get_env();
   switch (env) {
     case "prod":
-      return PROD_DOMAIN;
+      return SERVER_PROD_DOMAIN;
     case "uat":
-      return UAT_DOMAIN;
+      return SERVER_UAT_DOMAIN;
     default:
-      return DEV_DOMAIN;
+      return SERVER_DEV_DOMAIN;
+  }
+};
+
+export const get_website_domain = () => {
+  let env = get_env();
+  switch (env) {
+    case "prod":
+      return WEB_PROD_DOMAIN;
+    case "uat":
+      return WEB_UAT_DOMAIN;
+    default:
+      return WEB_DEV_DOMAIN;
   }
 };
 
 export const get_admin_token = () => {
-  return process.env.NEXT_PUBLIC_APP_ADMIN_TOKEN;
+  return process.env.NEXT_PUBLIC_APP_ADMIN_TOKEN.trim();
 };
 
 var exampleSocket;
