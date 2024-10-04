@@ -43,7 +43,7 @@ export const get_website_domain = () => {
 };
 
 export const get_admin_token = () => {
-  return process.env.NEXT_PUBLIC_APP_ADMIN_TOKEN.trim();
+  return process.env.NEXT_PUBLIC_APP_ADMIN_TOKEN?.trim();
 };
 
 var exampleSocket;
