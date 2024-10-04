@@ -114,18 +114,37 @@ export const LiveEditor = ({ csv, onHtml = null }) => {
       <img src="https://digitalpixo.com/logo-black.png" alt="Company Logo">
   </div>
   <div class="content">
-      <h1>Thank You for using DigitalPixo</h1>
+      <h1>Complimentary Translation Services</h1>
       <p>Dear [name],</p>
-      <p>Thank you for choosing DigitalPixo</p>
-      <p>We're delighted to have you with us and excited for you to experience your new product.</p>
-      <p><strong>Your API Key:</strong> [api_key]</p>
-      <p>You can read the <a href="https://digitalpixo.com/instructions">instructions</a> or <a href="https://digitalpixo.com/trial?key=[api_key]">try it online</a> . If you have any questions, feel free to contact our friendly support team.</p>
-      <div class="button">
-          <a href="https://digitalpixo.com/#contact">Contact Us</a>
-      </div>
-      <p>We hope you enjoy translating with us!</p>
-      <p>Warm regards,<br>
-      The DigitalPixo Team</p>
+      <p>I hope you're well.</p>
+<p>We are offering complimentary access to our premium translation service to help streamline your document translation needs—quickly and free of charge, with a limit of 50 translations.</p>
+<p>
+Key Features:
+</p>
+<ul>
+<li>
+<strong>Wide Language Support:</strong> Translate documents in hundreds of languages.
+</li>
+<li>
+<strong>File Formats:</strong> Supports pictures, PDFs, Word, PowerPoint, XML, HTML, and more.
+</li>
+<li>
+<strong>Bulk Upload:</strong> Easily drag and drop multiple documents—no technical skills required.
+</li>
+<li>
+<strong>Free Access (50 Translations):</strong> Use your dedicated key for up to 50 translations at no cost.
+</li>
+</ul>
+<p>
+If you would like your access key, let me know, and we will provide it right away.
+
+</p>
+      <p>Warm Regards,<br>
+      The DigitalPixo Team<br/>
+<a href="https://digitalpixo.com">www.digitalpixo.com</a></p>
+<div class="example">
+<img src="https://digitalpixo.com/Example3.jpg" alt="example">
+<img src="https://digitalpixo.com/Interface.jpg" alt="interface"></div>
   </div>
   <div class="footer">
       <p>DigitalPixo | info@digitalpixo.com</p>
@@ -149,9 +168,13 @@ export const LiveEditor = ({ csv, onHtml = null }) => {
     border-radius: 10px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
-.header {
+.header, .example {
     text-align: center;
     padding-bottom: 10px;
+}
+.example img {
+    margin-top: 20px;
+    max-width: 350px;
 }
 .header img {
     max-width: 150px;
