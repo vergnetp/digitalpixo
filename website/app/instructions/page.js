@@ -9,7 +9,7 @@ import languages from "../../../config/languages.json";
 import * as server from "../../server";
 import { FILE_FORMATS, FILE_MAX_SIZE } from "../../config/index,js";
 
-const DOMAIN = server.PROD_DOMAIN;
+const DOMAIN = server.SERVER_PROD_DOMAIN;
 
 const Parameter = ({ name, type, isRequired = false, children }) => (
   <li className="list-group-item">
