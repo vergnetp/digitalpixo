@@ -20,12 +20,12 @@ john@gmail.com,John Isner,r97fh9er-e8uw8e`
 
   const send = async () => {
     if (!template) return;
-    let html = template;
 
     const lines = csv.split("\n");
     const header = lines[0].split(",");
     let res = `${header.join(",")},status,sent\n`;
     for (var j = 1; j < lines.length; j++) {
+      let html = template;
       let email = null;
       let subject = "Email from DigitalPixo";
       const line = lines[j].split(",");
