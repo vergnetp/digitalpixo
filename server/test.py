@@ -4,6 +4,8 @@ import cv2
 import base64, re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import ai.fonts
+import ai.fonts.prep
 import lib.generate
 import lib.translate
 import lib.utils as utils
@@ -20,7 +22,8 @@ sys.path.append(pth)
 #from lazydocs import MarkdownGenerator
 
 import lib.email as emailer
-import lib.log as loggerimport lib.stripe as stripe
+import lib.log as logger
+import lib.stripe as stripe
 import lib.stripe.prices
 import lib.stripe.products
 import lib.stripe.checkout
@@ -35,7 +38,13 @@ import lib.stripe as stripe
 
 import requests
 import lib.secrets
+
+import ai.fonts.prep
+
+
+
 def test():
+    return
     try:
         lib.generate.call_chatGpt("Part of 'This is an important letter. My address is 20 Aldren Road London.', translate the following in French: 'My address is 20 Aldren Road London'")
         print('2')
@@ -188,7 +197,7 @@ def api():
 
 def run():       
     try:
-        test_ppt()
+        test()
         return
         #api()   
                        
