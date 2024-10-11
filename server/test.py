@@ -4,8 +4,7 @@ import cv2
 import base64, re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-import ai.fonts
-import ai.fonts.prep
+
 import lib.generate
 import lib.translate
 import lib.utils as utils
@@ -39,8 +38,8 @@ import lib.stripe as stripe
 import requests
 import lib.secrets
 
-import ai.fonts.prep
-
+#import ai.fonts.prep
+import ai.fonts.train
 
 
 def test():

@@ -1,8 +1,6 @@
 import "../styles/hero.css";
 //import { PlayCircle } from "react-bootstrap-icons";
-import { BiPlayCircle
-
- } from "../smart/SmartIcons";
+import { BiPlayCircle } from "../smart/SmartIcons";
 export const Hero = (props) => (
   <section id="hero" className="hero section dark-background">
     <div className="container">
@@ -22,7 +20,8 @@ export const Hero = (props) => (
               Get Started
             </a>
             <a
-              href="Demo.mp4"
+              href="https://dai.ly/k6uqN5CZKT51cvBDx5q"
+              target="_blank"
               className="glightbox btn-watch-video d-flex align-items-center"
               title="Link to a demo video of DigitalPixo image translation service"
             >
@@ -35,15 +34,15 @@ export const Hero = (props) => (
           className="col-lg-6 order-1 order-lg-2 hero-img"
           data-aos="zoom-out"
           data-aos-delay={200}
-        >         
+        >
           <img
-           srcSet="assets/img/hero-img-small.png 546w, assets/img/hero-img.png 780w"
-           sizes="(max-width: 600px) 546px,
+            srcSet="assets/img/hero-img-small.png 546w, assets/img/hero-img.png 780w"
+            sizes="(max-width: 600px) 546px,
                   780px"
             src="assets/img/hero-img.png"
             className="img-fluid animated"
             alt="Business cartoon"
-          />         
+          />
         </div>
       </div>
     </div>
