@@ -4,7 +4,7 @@
         "send_to_server": "set BACKUP_DATE=backups\\digitalpixo_db_%DATE:~6,4%%DATE:~3,2%%DATE:~0,2%.sql.gz && call echo Will upload this to the server cwd: %BACKUP_DATE% && call scp %BACKUP_DATE% root@SERVER_IP_REDACTED:",
         "restore":"echo Will restore the dump to the uat database (change the script for PROD) && ssh root@SERVER_IP_REDACTED \" gunzip < digitalpixo_db_$(date +\\%Y\\%m\\%d).sql.gz | mysql -u root -p'%APP_ADMIN_TOKEN%' digitalpixo_db_uat\"",
         "login": "ssh root@SERVER_IP_REDACTED",
-        "t0est_app": "python server/test.py",
+        "test_app": "python server/test.py",
         "local_web_dev": "SET NEXT_PUBLIC_APP_ADMIN_TOKEN=%APP_ADMIN_TOKEN% && cd website && npm run dev",
         "local_server_dev": "(FOR /F \"tokens=5\" %g IN ('netstat -ano ^| findstr :1000') do (taskkill /F /PID %g)) & SET APP_ENV=dev&& python server/api/main.py",
         "local_server_test": "SET APP_ENV=test&& python server/api/main.py",
