@@ -175,7 +175,11 @@ const Instructions = () => (
           model you choose.
           <br />
           <br />
-          The api url is <Link href={DOMAIN}>{DOMAIN}</Link>.
+          The api url is{" "}
+          <Link href={DOMAIN} target="_blank" rel="noopener noreferrer">
+            {DOMAIN}
+          </Link>
+          .
         </div>
 
         <h4 className="my-3" id="Credits">
@@ -382,18 +386,11 @@ const Instructions = () => (
         <div className="my-3">
           <div className="row">
             <div className="col">
-              <p>Google support those languages:</p>
+              <p>Supported languages:</p>
 
               {languages.data.map(
                 (l) =>
                   l.google && <li key={"google_" + l.language}>{l.language}</li>
-              )}
-            </div>
-            <div className="col">
-              <p>DeepL support those languages:</p>
-              {languages.data.map(
-                (l) =>
-                  l.deepl && <li key={"deepl_" + l.language}>{l.language}</li>
               )}
             </div>
           </div>

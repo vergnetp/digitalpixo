@@ -78,7 +78,7 @@ export const FileUploader = ({
     onDrop
   );
   return (
-    <div ref={labelRef} onClick={blockEvent}>
+    <div ref={labelRef} onClick={blockEvent} style={{ cursor: "pointer" }}>
       {children ? children : <Uploader />}
       <input
         style={{ display: "none" }}

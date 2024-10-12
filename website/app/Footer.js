@@ -132,6 +132,14 @@ export const Footer = (props) => {
                   Terms of service
                 </Link>
               </li>
+              <li>
+                <i>
+                  <BiChevronRight />
+                </i>{" "}
+                <Link title="Link to the Privacy page" href="privacy">
+                  Privacy
+                </Link>
+              </li>
             </ul>
           </div>
           <div className="col-lg-4 col-md-12">
@@ -140,18 +148,24 @@ export const Footer = (props) => {
               <a
                 href="https://x.com/DigitalPixo"
                 title="Link to DigitalPixo's Twitter page"
+                target="_blank"
+                rel="noopener noreferrer"
               >
                 <BiTwitterX />
               </a>
               <a
                 href="https://www.facebook.com/profile.php?id=61564919715066"
                 title="Link to DigitalPixo's Facebook page"
+                target="_blank"
+                rel="noopener noreferrer"
               >
                 <BiFacebook />
               </a>
               <a
                 href="https://www.instagram.com/digital_pixo/"
                 title="Link to DigitalPixo's Instagram page"
+                target="_blank"
+                rel="noopener noreferrer"
               >
                 <BiInstagram />
               </a>

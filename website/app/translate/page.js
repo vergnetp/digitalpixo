@@ -362,7 +362,7 @@ const DocumentTranslator = () => {
               <SmartButton
                 text={allFilesTranslatedOrErrored ? "Reset" : "Translate"}
                 loading={loading}
-                disabled={loading || !files.length}
+                disabled={loading || !files.length || !apiKey}
                 onClick={
                   allFilesTranslatedOrErrored
                     ? resetTranslation
