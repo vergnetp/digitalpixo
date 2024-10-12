@@ -386,8 +386,6 @@ const Instructions = () => (
         <div className="my-3">
           <div className="row">
             <div className="col">
-              <p>Supported languages:</p>
-
               {languages.data.map(
                 (l) =>
                   l.google && <li key={"google_" + l.language}>{l.language}</li>

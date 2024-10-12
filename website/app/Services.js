@@ -59,9 +59,9 @@ export const Services = (props) => {
                 <BiActivity size={36} className="bi bi-activity icon" />
               </div>
               <h4>
-                <a rel="nofollow" href="" className="stretched-link">
+                <span className="stretched-link" style={{ cursor: "default" }}>
                   Picture
-                </a>
+                </span>
               </h4>
               <p>
                 Translate your images seamlessly: choose between a new image
@@ -82,10 +82,10 @@ export const Services = (props) => {
                 />
               </div>
               <h4>
-                <a rel="nofollow" href="" className="stretched-link">
+                <span className="stretched-link" style={{ cursor: "default" }}>
                   Text documents{" "}
                   {FILE_FORMATS.includes("pdf") ? "" : "(Upcoming)"}
-                </a>
+                </span>
               </h4>
               <p>
                 Translate entire{" "}
@@ -104,9 +104,9 @@ export const Services = (props) => {
                 <BiBroadcast size={36} className="bi bi-broadcast icon" />
               </div>
               <h4>
-                <a rel="nofollow" href="" className="stretched-link">
+                <span className="stretched-link" style={{ cursor: "default" }}>
                   Audio (Upcoming)
-                </a>
+                </span>
               </h4>
               <p>
                 Translate your audio documents and select the perfect voice to
@@ -127,9 +127,9 @@ export const Services = (props) => {
                 />
               </div>
               <h4>
-                <a rel="nofollow" href="" className="stretched-link">
+                <span className="stretched-link" style={{ cursor: "default" }}>
                   Video (Upcoming)
-                </a>
+                </span>
               </h4>
               <p>
                 Enhance your videos with voice translation, speaker detection,

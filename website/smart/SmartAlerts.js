@@ -9,7 +9,7 @@ import { useState, useEffect } from "react";
  * @param {string} additionalClasses - Additional classes for the alert container.
  * @returns {JSX.Element|null} The rendered alert component or null if dismissed.
  */
-const AlertMessage = ({
+export const SmartAlert = ({
   message = "",
   dismissable = true,
   type = "danger",
@@ -69,7 +69,7 @@ export const SmartError = ({
   additionalClasses = "",
 }) => {
   return (
-    <AlertMessage
+    <SmartAlert
       message={error}
       dismissable={dismissable}
       additionalClasses={additionalClasses}
@@ -92,7 +92,7 @@ export const SmartSuccess = ({
   additionalClasses = "",
 }) => {
   return (
-    <AlertMessage
+    <SmartAlert
       message={message}
       dismissable={dismissable}
       additionalClasses={additionalClasses}

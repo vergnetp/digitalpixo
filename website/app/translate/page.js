@@ -32,6 +32,12 @@ const DocumentTranslator = () => {
   const [deleteOnly, setDeleteOnly] = useState(false);
 
   useEffect(() => {
+    const queryParameters = new URLSearchParams(window.location.search);
+    const key = queryParameters.get("key");
+    if (key) setApiKey(key);
+  }, []);
+
+  useEffect(() => {
     if (apiKey) remaining_credits_call.launch(apiKey);
   }, [apiKey, nbUses, files]);
 

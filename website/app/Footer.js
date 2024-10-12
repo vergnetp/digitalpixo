@@ -4,7 +4,7 @@ import Link from "next/link";
 import * as server from "../server";
 import { useFunction } from "../server";
 import { useForm } from "../utils";
-import { SmartError, SmartSuccess, SmartButton } from "../smart";
+import { SmartError, SmartSuccess, SmartAlert, SmartButton } from "../smart";
 import {
   BiChevronRight,
   BiTwitterX,
@@ -77,6 +77,9 @@ export const Footer = (props) => {
                 </div>
 
                 <SmartError error={validationError || serverError} />
+                {serverWorking && (
+                  <SmartAlert message={"Registering.."} type="warning" />
+                )}
                 <SmartSuccess message={data} />
               </div>
             </div>
