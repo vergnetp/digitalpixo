@@ -1,18 +1,18 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import "../styles/hero.css";
 //import { PlayCircle } from "react-bootstrap-icons";
 import { BiPlayCircle } from "../smart/SmartIcons";
 
 export const DemoModal = ({ show, onClose }) => {
+  const iframeRef = useRef(null);
   const handleClose = () => {
-    onClose();
+    // Send a message to stop the video playback
+    if (iframeRef.current) {
+      iframeRef.current.contentWindow.postMessage('{"method":"pause"}', "*");
+    }
+    onClose(); // Call the onClose function to close the modal
   };
-  useEffect(() => {
-    //const script = document.createElement("script");
-    //script.src = "https://api.dailymotion.com/player.js";
-    //document.body.appendChild(script);
-  }, []);
 
   return (
     <div className={`modal ${show ? "d-block" : "d-none"}`} tabIndex="-1">
@@ -23,7 +23,7 @@ export const DemoModal = ({ show, onClose }) => {
         <div className="modal-content">
           {/* Header */}
           <div className="header modal-header text-white p-3 d-flex justify-content-between align-items-center">
-            <span className="mx-auto text-center" style={{ maxWidth: "600px" }}>
+            <span className="mx-auto text-center" style={{}}>
               Demo
             </span>
             <button
@@ -36,27 +36,22 @@ export const DemoModal = ({ show, onClose }) => {
 
           {/* Content */}
           <div
-            className="modal-body text-center m-auto"
-            style={{ overflow: "hidden" }}
+            className="modal-body text-center p-0" // Remove margin
+            style={{ height: "80vh", overflow: "hidden" }} // Calculate height without header
           >
             {/* Dailymotion video */}
-            <div style={{ position: "relative", overflow: "hidden" }}>
-              <iframe
-                src="https://geo.dailymotion.com/player.html?video=x9745bg"
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  position: "absolute",
-                  left: "0px",
-                  top: "0px",
-                  overflow: "hidden",
-                  border: "none",
-                }}
-                allowfullscreen
-                title="Dailymotion Video Player"
-                allow="web-share"
-              ></iframe>
-            </div>
+            <iframe
+              ref={iframeRef}
+              src="https://geo.dailymotion.com/player.html?video=x9745bg"
+              style={{
+                width: "100%",
+                height: "100%",
+                border: "none",
+              }}
+              allowFullScreen
+              title="Dailymotion Video Player"
+              allow="web-share"
+            ></iframe>
           </div>
         </div>
       </div>
