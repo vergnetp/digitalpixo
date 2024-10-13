@@ -1,24 +1,64 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import "../styles/hero.css";
-//import { PlayCircle } from "react-bootstrap-icons";
 import { BiPlayCircle } from "../smart/SmartIcons";
 
 export const DemoModal = ({ show, onClose }) => {
-  const iframeRef = useRef(null);
-  const handleClose = () => {
-    // Send a message to stop the video playback
-    if (iframeRef.current) {
-      iframeRef.current.contentWindow.postMessage('{"method":"pause"}', "*");
+  const [isSDKLoaded, setIsSDKLoaded] = useState(false);
+  const [player, setPlayer] = useState(null);
+
+  useEffect(() => {
+    const loadDailymotionSDK = () => {
+      if (!document.getElementById("dailymotion_script")) {
+        const script = document.createElement("script");
+        script.id = "dailymotion_script";
+        script.src = "https://geo.dailymotion.com/libs/player.js";
+        script.onload = () => {
+          setIsSDKLoaded(true);
+        };
+        script.onerror = () =>
+          console.error("Failed to load Dailymotion library");
+        document.body.appendChild(script);
+      } else {
+        setIsSDKLoaded(true);
+      }
+    };
+
+    loadDailymotionSDK();
+  }, []);
+
+  useEffect(() => {
+    if (isSDKLoaded && !player) {
+      window.dailymotion
+        ?.createPlayer("my-dailymotion-player", {
+          video: "x9745bg",
+          params: {
+            startTime: 0,
+            mute: false,
+            loop: true,
+          },
+        })
+        .then((player) => {
+          setPlayer(player);
+        })
+        .catch((e) => console.error(e));
     }
-    onClose(); // Call the onClose function to close the modal
+  }, [isSDKLoaded, show]);
+
+  const handleClose = () => {
+    // Pause the video when the modal is closed
+    player?.pause();
+    onClose(); // Close the modal
   };
 
   return (
     <div className={`modal ${show ? "d-block" : "d-none"}`} tabIndex="-1">
       <div
         className="modal-dialog modal-dialog-centered modal-lg"
-        style={{ maxWidth: "90vw", width: "90vw", height: "90vh" }} // Adjusted dimensions
+        style={{
+          height: "90vh",
+          maxHeight: "90vh",
+        }}
       >
         <div className="modal-content">
           {/* Header */}
@@ -37,21 +77,13 @@ export const DemoModal = ({ show, onClose }) => {
           {/* Content */}
           <div
             className="modal-body text-center p-0" // Remove margin
-            style={{ height: "80vh", overflow: "hidden" }} // Calculate height without header
           >
             {/* Dailymotion video */}
-            <iframe
-              ref={iframeRef}
-              src="https://geo.dailymotion.com/player.html?video=x9745bg"
-              style={{
-                width: "100%",
-                height: "100%",
-                border: "none",
-              }}
-              allowFullScreen
-              title="Dailymotion Video Player"
-              allow="web-share"
-            ></iframe>
+            <div style={{ color: "black" }}>
+              <div id="my-dailymotion-player">
+                Video loading. Please close and open again..
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -87,6 +119,7 @@ export const Hero = (props) => {
                 onClick={(e) => setShowDemoModal(true)}
                 className="glightbox btn-watch-video d-flex align-items-center"
                 title="Link to a demo video of DigitalPixo image translation service"
+                style={{ cursor: "pointer" }}
               >
                 <BiPlayCircle size={32} className="me-2" />
                 <span>Watch Video</span>
