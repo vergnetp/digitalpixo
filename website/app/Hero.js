@@ -105,15 +105,19 @@ export const Hero = (props) => {
             className="col-lg-6 order-2 order-lg-1 d-flex flex-column justify-content-center"
             data-aos="zoom-out"
           >
-            <h1>Digital Languages Translations</h1>
-            <p>Bridging Cultures One Document at a Time</p>
+            <h1>High-Speed Grid Document Translation</h1>
+            <p>
+              Translate in bulk, preserve formatting, and achieve professional
+              results across all file types—text, images, and more. <br />
+              Save time and resources at a fraction of the usual cost.
+            </p>
             <div className="d-flex">
               <a
                 href="/register"
                 className="btn-get-started"
                 title="Link to the Register page"
               >
-                Get Started
+                Free plan
               </a>
               <a
                 onClick={(e) => setShowDemoModal(true)}

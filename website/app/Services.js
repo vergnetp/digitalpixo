@@ -16,35 +16,38 @@ export const Services = (props) => {
     <section id="services" className="services section light-background">
       <div className="container section-title" data-aos="fade-up">
         <h2>Services</h2>
+        <p className="m-3">
+          <span style={{ fontWeight: "bold" }}>
+            Welcome to DigitalPixo, your ultimate solution for automated
+            document translation.
+          </span>
+        </p>
         <p>
-          Welcome to DigitalPixo, your go-to solution for automated document
-          translation. Unlike standard tools like Google Translate, DigitalPixo
-          offers a powerful API that allows you to programmatically translate
-          large volumes of documents with ease. Whether you need to translate
-          pictures, PDFs, Word files, XML, or HTML, our service ensures that the
-          original formatting is preserved, providing a seamless experience for
-          your business.
+          Unlike basic tools like Google Translate, DigitalPixo offers a
+          powerful web-based platform and API to easily translate large volumes
+          of documents. Whether it's images, PDFs, Word files, XML, or HTML, we
+          preserve your original formatting, ensuring a seamless and
+          professional experience.
         </p>
         <h3 className="m-3">Why Choose DigitalPixo?</h3>
         <p>
-          <span className="fw-bold">Automate Translations:</span> Use our API to
-          translate documents in bulk, saving time and resources.
+          <span className="fw-bold">Versatile Formats: </span>
+          Translate images, PowerPoint files, web content, and more.
         </p>
         <p>
-          <span className="fw-bold">Comprehensive Support:</span> Translate
-          various document formats including images, text files, and web
-          content.
+          <span className="fw-bold">Automate Bulk Translations: </span>
+          Use our platform or API to translate documents quickly, saving time
+          and effort.
         </p>
         <p>
-          <span className="fw-bold">Maintain Formatting:</span> Our translations
-          keep the original structure and design intact, so your documents stay
-          professional.
+          <span className="fw-bold">Maintain Original Formatting: </span>
+          We ensure your documents retain their structure and design so your
+          documents stay professional.
         </p>
-
         <p className="mt-3">
-          For businesses needing scalable and efficient translation services,
-          DigitalPixo is the perfect choice. Enhance your global communication
-          strategy today!
+          For businesses seeking fast, scalable, and efficient translations,
+          DigitalPixo is the perfect choice. Elevate your global communication
+          today!
         </p>
       </div>
       <div className="container">
