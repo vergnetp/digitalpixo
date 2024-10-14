@@ -107,8 +107,9 @@ export const Hero = (props) => {
           >
             <h1>High-Speed Grid Document Translation</h1>
             <p>
-              Translate in bulk, preserve formatting, and achieve professional
-              results across all file types—text, images, and more. <br />
+              Translate in bulk using AI, preserve formatting, and achieve
+              professional results across all file types—text, images, and more.
+              <br />
               Save time and resources at a fraction of the usual cost.
             </p>
             <div className="d-flex">
@@ -117,7 +118,7 @@ export const Hero = (props) => {
                 className="btn-get-started"
                 title="Link to the Register page"
               >
-                Free plan
+                Try it for free
               </a>
               <a
                 onClick={(e) => setShowDemoModal(true)}
