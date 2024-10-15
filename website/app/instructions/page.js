@@ -7,7 +7,11 @@ import d from "react-syntax-highlighter/dist/esm/styles/hljs/shades-of-purple"; 
 SyntaxHighlighter.registerLanguage("javascript", js);
 import languages from "../../../config/languages.json";
 import * as server from "../../server";
-import { FILE_FORMATS, FILE_MAX_SIZE } from "../../config/index,js";
+import {
+  FILE_FORMATS,
+  FILE_MAX_SIZE,
+  SHOW_MODELS,
+} from "../../config/index.js";
 
 const DOMAIN = server.SERVER_PROD_DOMAIN;
 
@@ -246,13 +250,17 @@ const Instructions = () => (
               description: `The language to translate to. Defaults to "English".`,
               example: "German",
             },
-            {
-              name: "translation_model",
-              type: "string",
-              isRequired: false,
-              description: `Which translation platform to use. Either "google" or "deepl". Defaults to "google".`,
-              example: "deepl",
-            },
+            ...(SHOW_MODELS
+              ? [
+                  {
+                    name: "translation_model",
+                    type: "string",
+                    isRequired: false,
+                    description: `Which translation platform to use. Either "google" or "deepl". Defaults to "google".`,
+                    example: "deepl",
+                  },
+                ]
+              : []),
             {
               name: "delete_only",
               type: "bool",
@@ -316,13 +324,17 @@ const Instructions = () => (
               description: `The language to translate to. Defaults to "English".`,
               example: "German",
             },
-            {
-              name: "translation_model",
-              type: "string",
-              isRequired: false,
-              description: `Which translation platform to use. Either "google" or "deepl". Defaults to "google".`,
-              example: "deepl",
-            },
+            ...(SHOW_MODELS
+              ? [
+                  {
+                    name: "translation_model",
+                    type: "string",
+                    isRequired: false,
+                    description: `Which translation platform to use. Either "google" or "deepl". Defaults to "google".`,
+                    example: "deepl",
+                  },
+                ]
+              : []),
             {
               name: "delete_only",
               type: "bool",

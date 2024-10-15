@@ -12,6 +12,7 @@ import {
   POLL_LATENCY,
   FILE_FORMATS,
   FILE_MAX_SIZE,
+  SHOW_MODELS,
 } from "../../config";
 
 const DocumentTranslator = () => {
@@ -296,24 +297,29 @@ const DocumentTranslator = () => {
             </div>
           </div>
           {/* Translation model */}
-          <div className="my-0 row g-3">
-            <label className="col-12 col-form-label" style={{ width: "150px" }}>
-              Translation model:
-            </label>
-            <div className={`${cellClass}`}>
-              <select
-                value={translationModel}
-                className="form-select form-select-sm"
-                onChange={(e) => setTranslationModel(e.target.value)}
+          {SHOW_MODELS && (
+            <div className="my-0 row g-3">
+              <label
+                className="col-12 col-form-label"
+                style={{ width: "150px" }}
               >
-                {TRANSLATION_MODELS.map((model) => (
-                  <option key={model.serverName} value={model.serverName}>
-                    {model.browserName}
-                  </option>
-                ))}
-              </select>
+                Translation model:
+              </label>
+              <div className={`${cellClass}`}>
+                <select
+                  value={translationModel}
+                  className="form-select form-select-sm"
+                  onChange={(e) => setTranslationModel(e.target.value)}
+                >
+                  {TRANSLATION_MODELS.map((model) => (
+                    <option key={model.serverName} value={model.serverName}>
+                      {model.browserName}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-          </div>
+          )}
           {/* Target language */}
           <div className="my-0 row g-3">
             <label className="col-12 col-form-label" style={{ width: "150px" }}>

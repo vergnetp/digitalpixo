@@ -22,3 +22,4 @@ const ALL_FORMATS = [
 const LIMITED_FORMATS = ["jpg", "jpeg", "png", "gif", "tiff", "bmp"];
 export const FILE_FORMATS = ALL_FORMATS;
 export const FILE_MAX_SIZE = 5;
+export const SHOW_MODELS = false;
