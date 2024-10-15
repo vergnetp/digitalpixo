@@ -6,7 +6,7 @@ import {
   BiBroadcast,
   BiCalendar4Week,
 } from "../smart/SmartIcons";
-import { FILE_FORMATS } from "../config/index,js";
+import { FILE_FORMATS } from "../config";
 
 export const Services = (props) => {
   useEffect(() => {
