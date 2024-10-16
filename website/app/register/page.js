@@ -11,6 +11,11 @@ import products from "../../../config/products.json";
 const nbUses =
   products.data.filter((p) => p.id === "Trial_Pack")[0]?.number_uses || 1;
 
+export const metadata = {
+  title: "Register with DigitalPixo",
+  description: "Enter a valid email to get free access to DigitalPixo.",
+};
+
 const Register = () => {
   const { data, serverError, serverWorking, launch, reset } = useFunction(
     server.create_trial

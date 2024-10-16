@@ -9,12 +9,11 @@ import { Footer } from "./Footer";
 import { BiArrowUpShort } from "../smart/SmartIcons";
 
 export const metadata = {
-  title:
-    "Effortless Document and Image Translation Online: Automate with Our API.",
+  title: "Batch Document and Image Translation Online",
   applicationName: "DigitalPixo",
   referrer: "origin-when-cross-origin",
   description:
-    "Automate your document translations from one language to another with DigitalPixo’s robust API. Translate pictures, PDFs, Word, XML, and HTML files efficiently, keeping formatting intact. Perfect for businesses needing large-scale, accurate translations.",
+    "Automate your document translations from one language to another with DigitalPixo’s batch tool. Translate pictures, PDFs, Word, XML, and HTML files efficiently, keeping formatting intact. Perfect for businesses needing large-scale, accurate translations.",
   keywords: ["translation", "documents", "images", "pictures"],
 };
 
@@ -39,7 +38,7 @@ export default function RootLayout({ children }) {
           className="scroll-top d-flex align-items-center justify-content-center"
           title="Link to the top of this page"
         >
-          <BiArrowUpShort size={32}/>
+          <BiArrowUpShort size={32} />
         </a>
       </body>
 

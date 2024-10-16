@@ -15,6 +15,12 @@ import {
   SHOW_MODELS,
 } from "../../config";
 
+export const metadata = {
+  title: "DigitalPixo Translation Tool",
+  description:
+    "Translate multiple documents and pictures in bulk with this online tool.",
+};
+
 const DocumentTranslator = () => {
   const remaining_credits_call = useFunction(server.get_remaining_credits);
   const [nbUses, setNbUses] = useState(0);
@@ -241,224 +247,243 @@ const DocumentTranslator = () => {
   const cellClass = "col-xlg-1 col-lg-3 col-md-3 col-sm-6 col-12";
 
   return (
-    <div>
-      <section className="pb-0" />
-      <section className="section pb-0">
-        <div className="container section-title pb-0 mb-0" data-aos="fade-up">
-          <h2>Translate</h2>
-        </div>
-      </section>
+    <>
+      <div>
+        <section className="pb-0" />
+        <section className="section pb-0">
+          <div className="container section-title pb-0 mb-0" data-aos="fade-up">
+            <h2>Translate</h2>
+          </div>
+        </section>
 
-      <div className="mt-0 mb-3 row g-3 p-3 small">
-        <div className="col-sm-3"></div>
-        <div className="col-sm-6">
-          {/* File uploader */}
-          <FileUploader
-            multiple={true}
-            types={FILE_FORMATS}
-            maxSize={FILE_MAX_SIZE}
-            onError={setError}
-            onDrop={handleDrop}
-          />
-          {/* Delete only option */}
+        <div className="mt-0 mb-3 row g-3 p-3 small">
+          <div className="col-sm-3"></div>
+          <div className="col-sm-6">
+            {/* File uploader */}
+            <FileUploader
+              multiple={true}
+              types={FILE_FORMATS}
+              maxSize={FILE_MAX_SIZE}
+              onError={setError}
+              onDrop={handleDrop}
+            />
+            {/* Delete only option */}
 
-          <div className="my-0 row g-3">
-            <div className="col-12 col-form-label">
-              <div className="row">
-                <div className="col-auto">
-                  <input
-                    type="checkbox"
-                    className="form-check-input me-2"
-                    checked={deleteOnly}
-                    onChange={() => setDeleteOnly(!deleteOnly)}
-                  />
-                  <label
-                    className="form-check-label me-3"
-                    htmlFor="exampleCheck1"
-                  >
-                    Delete Text Only
-                  </label>
-                </div>
-                {remaining_credits_call.data?.email && (
+            <div className="my-0 row g-3">
+              <div className="col-12 col-form-label">
+                <div className="row">
                   <div className="col-auto">
                     <input
                       type="checkbox"
                       className="form-check-input me-2"
-                      defaultChecked={false}
-                      onChange={(e) => handleToggleEmailAll(e.target.checked)}
+                      checked={deleteOnly}
+                      onChange={() => setDeleteOnly(!deleteOnly)}
                     />
-                    <label className="form-check-label" htmlFor="exampleCheck1">
-                      Email each document to{" "}
-                      {remaining_credits_call.data?.email}
+                    <label
+                      className="form-check-label me-3"
+                      htmlFor="exampleCheck1"
+                    >
+                      Delete Text Only
                     </label>
                   </div>
-                )}
+                  {remaining_credits_call.data?.email && (
+                    <div className="col-auto">
+                      <input
+                        type="checkbox"
+                        className="form-check-input me-2"
+                        defaultChecked={false}
+                        onChange={(e) => handleToggleEmailAll(e.target.checked)}
+                      />
+                      <label
+                        className="form-check-label"
+                        htmlFor="exampleCheck1"
+                      >
+                        Email each document to{" "}
+                        {remaining_credits_call.data?.email}
+                      </label>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-          {/* Translation model */}
-          {SHOW_MODELS && (
+            {/* Translation model */}
+            {SHOW_MODELS && (
+              <div className="my-0 row g-3">
+                <label
+                  className="col-12 col-form-label"
+                  style={{ width: "150px" }}
+                >
+                  Translation model:
+                </label>
+                <div className={`${cellClass}`}>
+                  <select
+                    value={translationModel}
+                    className="form-select form-select-sm"
+                    onChange={(e) => setTranslationModel(e.target.value)}
+                  >
+                    {TRANSLATION_MODELS.map((model) => (
+                      <option key={model.serverName} value={model.serverName}>
+                        {model.browserName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+            {/* Target language */}
             <div className="my-0 row g-3">
               <label
                 className="col-12 col-form-label"
                 style={{ width: "150px" }}
               >
-                Translation model:
+                Target Language:
               </label>
               <div className={`${cellClass}`}>
                 <select
-                  value={translationModel}
+                  value={targetLanguage}
                   className="form-select form-select-sm"
-                  onChange={(e) => setTranslationModel(e.target.value)}
+                  onChange={(e) => setTargetLanguage(e.target.value)}
                 >
-                  {TRANSLATION_MODELS.map((model) => (
-                    <option key={model.serverName} value={model.serverName}>
-                      {model.browserName}
-                    </option>
-                  ))}
+                  {js.data.map(
+                    (l) =>
+                      (l[translationModel] ||
+                        translationModel === "openai") && (
+                        <option key={l.language} value={l.language}>
+                          {l.language}
+                        </option>
+                      )
+                  )}
                 </select>
               </div>
             </div>
-          )}
-          {/* Target language */}
-          <div className="my-0 row g-3">
-            <label className="col-12 col-form-label" style={{ width: "150px" }}>
-              Target Language:
-            </label>
-            <div className={`${cellClass}`}>
-              <select
-                value={targetLanguage}
-                className="form-select form-select-sm"
-                onChange={(e) => setTargetLanguage(e.target.value)}
+            {/* API Key + Translate button */}
+            <div className="my-0 row g-3 align-items-center">
+              <label
+                className="col-12 col-form-label"
+                style={{ width: "150px" }}
               >
-                {js.data.map(
-                  (l) =>
-                    (l[translationModel] || translationModel === "openai") && (
-                      <option key={l.language} value={l.language}>
-                        {l.language}
-                      </option>
-                    )
-                )}
-              </select>
-            </div>
-          </div>
-          {/* API Key + Translate button */}
-          <div className="my-0 row g-3 align-items-center">
-            <label className="col-12 col-form-label" style={{ width: "150px" }}>
-              Your API Key:
-            </label>
-            <div className={`${cellClass}`}>
-              <input
-                type={showApiKey ? "text" : "password"}
-                defaultValue={apiKey || ""}
-                onBlur={(e) => setApiKey(e.target.value)}
-                className="form-control form-control-sm"
-                placeholder="..."
-              />
-            </div>
-            <div className="col-auto d-flex align-items-center">
-              <div className="form-check mb-0" style={{ width: "60px" }}>
+                Your API Key:
+              </label>
+              <div className={`${cellClass}`}>
                 <input
-                  className="form-check-input mt-1"
-                  type="checkbox"
-                  checked={showApiKey}
-                  onChange={(e) => setShowApiKey((prev) => !prev)}
-                  id="flexCheckDefault"
+                  type={showApiKey ? "text" : "password"}
+                  defaultValue={apiKey || ""}
+                  onBlur={(e) => setApiKey(e.target.value)}
+                  className="form-control form-control-sm"
+                  placeholder="..."
                 />
-                <label className="form-check-label" htmlFor="flexCheckDefault">
-                  Show
-                </label>
               </div>
-            </div>
-            <div className="col-lg-4 col-12 d-flex align-items-center">
-              <SmartButton
-                text={allFilesTranslatedOrErrored ? "Reset" : "Translate"}
-                loading={loading}
-                disabled={loading || !files.length || !apiKey}
-                onClick={
-                  allFilesTranslatedOrErrored
-                    ? resetTranslation
-                    : translateAllFiles
-                }
-              >
-                {remaining_credits_call.data ? (
-                  <span
-                    className={
-                      "position-absolute top-0 start-100 translate-middle badge rounded-pill bg-" +
-                      (remaining_credits_call.data.remaining_credits > 0
-                        ? "success"
-                        : "danger")
-                    }
+              <div className="col-auto d-flex align-items-center">
+                <div className="form-check mb-0" style={{ width: "60px" }}>
+                  <input
+                    className="form-check-input mt-1"
+                    type="checkbox"
+                    checked={showApiKey}
+                    onChange={(e) => setShowApiKey((prev) => !prev)}
+                    id="flexCheckDefault"
+                  />
+                  <label
+                    className="form-check-label"
+                    htmlFor="flexCheckDefault"
                   >
-                    {remaining_credits_call.data.remaining_credits} left
-                    <span className="visually-hidden">
+                    Show
+                  </label>
+                </div>
+              </div>
+              <div className="col-lg-4 col-12 d-flex align-items-center">
+                <SmartButton
+                  text={allFilesTranslatedOrErrored ? "Reset" : "Translate"}
+                  loading={loading}
+                  disabled={loading || !files.length || !apiKey}
+                  onClick={
+                    allFilesTranslatedOrErrored
+                      ? resetTranslation
+                      : translateAllFiles
+                  }
+                >
+                  {remaining_credits_call.data ? (
+                    <span
+                      className={
+                        "position-absolute top-0 start-100 translate-middle badge rounded-pill bg-" +
+                        (remaining_credits_call.data.remaining_credits > 0
+                          ? "success"
+                          : "danger")
+                      }
+                    >
                       {remaining_credits_call.data.remaining_credits} left
+                      <span className="visually-hidden">
+                        {remaining_credits_call.data.remaining_credits} left
+                      </span>
                     </span>
-                  </span>
-                ) : (
-                  <></>
+                  ) : (
+                    <></>
+                  )}
+                </SmartButton>
+              </div>
+            </div>
+            {/* Handle credit display */}
+
+            <div className="mt-0 row g-3 fst-italic">
+              {!apiKey && (
+                <div>
+                  You need to enter your key or{" "}
+                  <Link href="/register">register for free</Link> if you don't
+                  have one.
+                </div>
+              )}
+              {apiKey && remaining_credits_call.serverError && (
+                <div>There might be an issue with this key.</div>
+              )}
+              {apiKey && remaining_credits_call.data?.remaining_credits > 1 && (
+                <div>
+                  With this key, you can access{" "}
+                  {remaining_credits_call.data.remaining_credits} more
+                  translations before it expires.
+                </div>
+              )}
+              {apiKey &&
+                remaining_credits_call.data?.remaining_credits === 1 && (
+                  <div>
+                    With this key, you can access 1 more translation before it
+                    expires.
+                  </div>
                 )}
-              </SmartButton>
+              {apiKey &&
+                remaining_credits_call.data?.remaining_credits === 0 && (
+                  <div>
+                    This key has been fully used. Please order another one.
+                  </div>
+                )}
+            </div>
+
+            {/* Error message */}
+            <SmartError
+              error={apiKey && (remaining_credits_call.serverError || error)}
+              additionalClasses="mt-3"
+            />
+            <div className="mt-3">
+              {/* Status bars for each file */}
+              {files.map((file, index) => (
+                <StatusBar
+                  key={index}
+                  originalFile={file}
+                  language={targetLanguage}
+                  progress={fileStatuses[index]?.progress}
+                  translatedFile={fileStatuses[index]?.translatedFile}
+                  translatedFileName={fileStatuses[index]?.translatedFileName}
+                  error={fileStatuses[index]?.error}
+                  emailAddress={remaining_credits_call.data?.email}
+                  onClose={(e) => handleCloseStatusBar(index)}
+                  onToggleEmail={(e) => handleToggleEmail(index)}
+                  sendEmail={fileStatuses[index]?.sendEmail}
+                />
+              ))}
             </div>
           </div>
-          {/* Handle credit display */}
-
-          <div className="mt-0 row g-3 fst-italic">
-            {!apiKey && (
-              <div>
-                You need to enter your key or{" "}
-                <Link href="/register">register for free</Link> if you don't
-                have one.
-              </div>
-            )}
-            {apiKey && remaining_credits_call.serverError && (
-              <div>There might be an issue with this key.</div>
-            )}
-            {apiKey && remaining_credits_call.data?.remaining_credits > 1 && (
-              <div>
-                With this key, you can access{" "}
-                {remaining_credits_call.data.remaining_credits} more
-                translations before it expires.
-              </div>
-            )}
-            {apiKey && remaining_credits_call.data?.remaining_credits === 1 && (
-              <div>
-                With this key, you can access 1 more translation before it
-                expires.
-              </div>
-            )}
-            {apiKey && remaining_credits_call.data?.remaining_credits === 0 && (
-              <div>This key has been fully used. Please order another one.</div>
-            )}
-          </div>
-
-          {/* Error message */}
-          <SmartError
-            error={apiKey && (remaining_credits_call.serverError || error)}
-            additionalClasses="mt-3"
-          />
-          <div className="mt-3">
-            {/* Status bars for each file */}
-            {files.map((file, index) => (
-              <StatusBar
-                key={index}
-                originalFile={file}
-                language={targetLanguage}
-                progress={fileStatuses[index]?.progress}
-                translatedFile={fileStatuses[index]?.translatedFile}
-                translatedFileName={fileStatuses[index]?.translatedFileName}
-                error={fileStatuses[index]?.error}
-                emailAddress={remaining_credits_call.data?.email}
-                onClose={(e) => handleCloseStatusBar(index)}
-                onToggleEmail={(e) => handleToggleEmail(index)}
-                sendEmail={fileStatuses[index]?.sendEmail}
-              />
-            ))}
-          </div>
+          <div className="col-sm-3"></div>
         </div>
-        <div className="col-sm-3"></div>
       </div>
-    </div>
+    </>
   );
 };
 

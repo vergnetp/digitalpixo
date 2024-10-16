@@ -15,6 +15,12 @@ import {
 
 const DOMAIN = server.SERVER_PROD_DOMAIN;
 
+export const metadata = {
+  title: "DigitalPixo API Instructions",
+  description:
+    "Instructions about the API to translate documents and pictures programatically.",
+};
+
 const Parameter = ({ name, type, isRequired = false, children }) => (
   <li className="list-group-item">
     <div>

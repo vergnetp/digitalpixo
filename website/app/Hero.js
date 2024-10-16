@@ -121,6 +121,8 @@ export const Hero = (props) => {
                 Try it for free
               </a>
               <a
+                href="#"
+                rel="nofollow"
                 onClick={(e) => setShowDemoModal(true)}
                 className="glightbox btn-watch-video d-flex align-items-center"
                 title="Link to a demo video of DigitalPixo image translation service"

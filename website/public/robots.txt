@@ -1,0 +1,6 @@
+# Allow all crawlers access to everything
+User-agent: *
+Disallow:
+
+# Specify the location of your sitemap
+Sitemap: https://www.digitalpixo.com/sitemap.xml

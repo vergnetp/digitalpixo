@@ -4,6 +4,11 @@ import Link from "next/link";
 import * as server from "../../server";
 import { useFunction } from "../../server";
 
+export const metadata = {
+  title: "Payment Processing",
+  description: "The payment to unlock DigitalPixo is being processed.",
+};
+
 const Loading = () => (
   <>
     <section />

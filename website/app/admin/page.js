@@ -7,6 +7,11 @@ import { useFunction } from "../../server";
 import * as utils from "../../utils";
 import { SmartError, SmartSuccess, SmartButton } from "../../smart";
 
+export const metadata = {
+  title: "Admin",
+  description: "Admin Page",
+};
+
 const Admin = () => {
   const [authorized, setAuthorized] = useState(false);
   const [csv, setCsv] = useState(
