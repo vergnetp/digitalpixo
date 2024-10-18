@@ -139,15 +139,16 @@ def generate_script_images(font_path, output_folder='output_images', font_size=6
         # Generate images for each character
         supported = False
         for char in chars:
-            #codepoint = ord(char)
+            codepoint = ord(char)
             if is_supported(font_path, char):
                 supported = True
-                generate_text_image(char, script_name, char, font_path, font_size=font_size, image_size=image_size, output_folder=output_folder)
+                generate_text_image(char, script_name, codepoint, font_path, font_size=font_size, image_size=image_size, output_folder=output_folder)
         
         if supported:
+            pass
             # Generate sample words for relevant scripts
-            sample_word = script_fox[script_name]
-            generate_text_image(sample_word, script_name, sample_word, font_path, font_size=16, image_size=(500,200), output_folder=output_folder)
+            #sample_word = script_fox[script_name]
+            #generate_text_image(sample_word, script_name, sample_word, font_path, font_size=16, image_size=(500,200), output_folder=output_folder)
 
 def is_supported(font_path, character):
     """
@@ -249,7 +250,8 @@ def generate_fonts_images():
         #filename='DejaVuSans.ttf'  
         if (filename.endswith('.ttf') or filename.endswith('.otf')):
             font_path = os.path.join(fonts_dir, filename)       
-            generate_script_images(font_path, target_dir)                     
+            generate_script_images(font_path, target_dir)
+        #return                     
 
 #import_fonts()   
 generate_fonts_images()

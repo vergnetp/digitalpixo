@@ -14,6 +14,7 @@ class Email(BaseModel):
     message:str
     name: str=None
     email: str
+    text_only: bool=False
 
 @router.post("/email/send",tags=["email"])
 def send_email(email: Email): 
@@ -22,7 +23,9 @@ def send_email(email: Email):
    
 @router.post("/email/send_to",tags=["email"])
 def send_email_to(email: Email):
-    html = email.message
-    emailer.send_email(recipients=[email.email], subject=email.subject, html=html) 
+    if email.text_only:
+        emailer.send_email(recipients=[email.email], subject=email.subject, text=email.message)
+    else:        
+        emailer.send_email(recipients=[email.email], subject=email.subject, html=email.message) 
     return 'Message sent'
 

@@ -38,8 +38,12 @@ import lib.stripe as stripe
 import requests
 import lib.secrets
 
+import lib.utils as utils
+
+
 #import ai.fonts.prep
-import ai.fonts.train
+#import ai.fonts.predict
+import ai.fonts.font_only
 
 
 def test():
@@ -227,3 +231,5 @@ def run():
         
 
 run()
+
+print('Bye!')

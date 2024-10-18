@@ -1,21 +1,49 @@
-import torch
+import torch, os
 from PIL import Image, ImageDraw, ImageFont
 import torchvision.transforms as transforms
 
-# Load the trained model (from the previous implementation)
+import lib.utils as utils
+
+target_dir = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'fonts')
+font_paths = []
+for root, dirs, files in os.walk(target_dir):
+    for file in files:
+        if (file.endswith('.ttf') or file.endswith('.otf')):            
+            font_paths.append(file)
+
+
+print('Hi')
+import torch
+import torch.nn as nn
+import torchvision.models as models
+import os
+from torchvision import datasets, transforms
+from torch.utils.data import DataLoader
+import torch.optim as optim
+
+# Define the model class
 class DeepFontModel(nn.Module):
-    def __init__(self, num_classes=3, num_fonts=10):  # Assuming 3 styles, 10 font names
+    def __init__(self, num_fonts, num_chars):
         super(DeepFontModel, self).__init__()
-        self.base_model = models.resnet50(weights='IMAGENET1K_V1')  # Pretrained on ImageNet
-        self.base_model.fc = nn.Linear(self.base_model.fc.in_features, num_classes + num_fonts)  # Output classes
+        self.base_model = models.resnet50(weights='IMAGENET1K_V1')  # Pretrained ResNet model
+        self.base_model.fc = nn.Linear(self.base_model.fc.in_features, num_fonts + num_chars)  # Fonts + Characters as output
 
     def forward(self, x):
         return self.base_model(x)
 
-# Load a saved model (replace 'path_to_trained_model.pth' with your trained model path)
-model = DeepFontModel(num_classes=3, num_fonts=10)
-model.load_state_dict(torch.load('path_to_trained_model.pth'))
+
+data_directory = utils.build_path(utils.get_root(), 'server', 'resources', 'files', 'fonts', 'dataset')
+im = utils.build_path(data_directory,  'download.png')
+mdl = utils.build_path(data_directory, 'font_model.pth')
+num_fonts = 160 # Update based on actual font count
+num_chars = 17*52  # Assume all Latin characters (A-Z, a-z) - adjust based on your script
+
+model = DeepFontModel(num_fonts=num_fonts, num_chars=num_chars)
+model.load_state_dict(torch.load(mdl))
 model.eval()  # Set the model to evaluation mode
+
+
+print('Model loaded')
 
 # List of font names and styles
 font_names = ['Arial', 'Times New Roman', 'Courier', 'Verdana', 'Helvetica', 'Georgia', 'Comic Sans MS', 'Impact', 'Trebuchet MS', 'Palatino Linotype']
@@ -38,6 +66,11 @@ def predict_font_style(image_path, model):
     with torch.no_grad():
         output = model(image_tensor)
     
+    print('Size:')
+    idx = torch.argmax(output[:, :], dim=1).item()
+    print(font_paths[idx])
+    return
+
     # Predict font style (first 3 outputs) and font name (remaining outputs)
     predicted_style_idx = torch.argmax(output[:, :3], dim=1).item()
     predicted_font_idx = torch.argmax(output[:, 3:], dim=1).item()
@@ -48,7 +81,7 @@ def predict_font_style(image_path, model):
     return predicted_font, predicted_style
 
 # Example usage:
-predicted_font, predicted_style = predict_font_style('path/to/your/image.png', model)
+predicted_font, predicted_style = predict_font_style(im, model)
 print(f"Predicted font: {predicted_font}, Predicted style: {predicted_style}")
 
 def write_with_predicted_font(text, predicted_font, predicted_style, output_image_path):
@@ -98,7 +131,7 @@ def complete_font_prediction_and_render(input_image_path, text, output_image_pat
     predicted_font, predicted_style = predict_font_style(input_image_path, model)
     
     # Write text with predicted font and style on a new image
-    write_with_predicted_font(text, predicted_font, predicted_style, output_image_path)
+    #write_with_predicted_font(text, predicted_font, predicted_style, output_image_path)
 
 # Example usage:
-complete_font_prediction_and_render('path/to/your/input_image.png', "Hello, World!", "output_image.png")
+#complete_font_prediction_and_render('path/to/your/input_image.png', "Hello, World!", "output_image.png")

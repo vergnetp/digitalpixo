@@ -7,6 +7,7 @@ import { SmartError, SmartSuccess, SmartButton } from "../../smart";
 
 const Admin = () => {
   const [authorized, setAuthorized] = useState(false);
+  const [textOnly, setTextOnly] = useState(false);
   const [csv, setCsv] = useState(
     `email,name,api_key
 john@gmail.com,John Isner,r97fh9er-e8uw8e`
@@ -39,7 +40,12 @@ john@gmail.com,John Isner,r97fh9er-e8uw8e`
       try {
         let ret = null;
         if (email)
-          ret = await launch({ email: email, subject: subject, message: html });
+          ret = await launch({
+            email: email,
+            subject: subject,
+            message: html,
+            text_only: textOnly,
+          });
         res = res + `${line.join(",")},${ret},${utils.getCurrentDateTime()}\n`;
         setCsv(res);
       } catch (e) {
@@ -88,6 +94,17 @@ john@gmail.com,John Isner,r97fh9er-e8uw8e`
             placeholder="Write the email,name etc"
             style={{ width: "100%", padding: "10px", fontFamily: "monospace" }}
           />
+          <div className="col-auto">
+            <input
+              type="checkbox"
+              className="form-check-input me-2"
+              checked={textOnly}
+              onChange={() => setTextOnly(!textOnly)}
+            />
+            <label className="form-check-label me-3" htmlFor="exampleCheck1">
+              Text Only
+            </label>
+          </div>
           <SmartButton
             text="Send"
             onClick={send}
