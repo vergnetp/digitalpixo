@@ -1,7 +1,8 @@
 "use client";
 import { useEffect } from "react";
 
-const GA_TRACKING_ID = "G-LFDG6EG892"; // Replace with your Measurement ID
+const GA_TRACKING_ID = "G-LFDG6EG892";
+const GA_TRACKING_ID2 = "AW-16745419279";
 
 const AnalyticsTracker = () => {
   useEffect(() => {
@@ -23,6 +24,9 @@ const AnalyticsTracker = () => {
         gtag("config", GA_TRACKING_ID, {
           page_path: window.location.pathname,
         });
+        gtag("config", GA_TRACKING_ID2, {
+          page_path: window.location.pathname,
+        });
       };
     }
   }, []);
@@ -32,6 +36,9 @@ const AnalyticsTracker = () => {
     const handlePageView = () => {
       if (window.gtag) {
         window.gtag("config", GA_TRACKING_ID, {
+          page_path: window.location.pathname,
+        });
+        gtag("config", GA_TRACKING_ID2, {
           page_path: window.location.pathname,
         });
       }
