@@ -9,12 +9,15 @@ import { Footer } from "./Footer";
 import { BiArrowUpShort } from "../smart/SmartIcons";
 
 export const metadata = {
-  title: "Batch Document and Image Translation Online",
+  title: "Fast and Easy Batch Document & Image Translation Online",
   applicationName: "DigitalPixo",
   referrer: "origin-when-cross-origin",
   description:
-    "Automate your document translations from one language to another with DigitalPixo’s batch tool. Translate pictures, PDFs, Word, XML, and HTML files efficiently, keeping formatting intact. Perfect for businesses needing large-scale, accurate translations.",
+    "Automate translations with DigitalPixo’s batch tool. Translate images, PDFs, Word, XML, and HTML files efficiently, while preserving the original formatting.",
   keywords: ["translation", "documents", "images", "pictures"],
+  alternates: {
+    canonical: "https://www.example.com",
+  },
 };
 
 export default function RootLayout({ children }) {

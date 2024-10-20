@@ -2,7 +2,8 @@
 import { useEffect } from "react";
 
 const GA_TRACKING_ID = "G-LFDG6EG892";
-const GA_TRACKING_ID2 = "AW-16745419279";
+const GA_TRACKING_ID2 = "G-T3LBTMV6ZM";
+const GA_TRACKING_ID3 = "AW-16745419279";
 
 const AnalyticsTracker = () => {
   useEffect(() => {
@@ -27,6 +28,9 @@ const AnalyticsTracker = () => {
         gtag("config", GA_TRACKING_ID2, {
           page_path: window.location.pathname,
         });
+        gtag("config", GA_TRACKING_ID3, {
+          page_path: window.location.pathname,
+        });
       };
     }
   }, []);
@@ -39,6 +43,9 @@ const AnalyticsTracker = () => {
           page_path: window.location.pathname,
         });
         gtag("config", GA_TRACKING_ID2, {
+          page_path: window.location.pathname,
+        });
+        gtag("config", GA_TRACKING_ID3, {
           page_path: window.location.pathname,
         });
       }

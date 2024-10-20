@@ -10,7 +10,7 @@ export const Menu = (props) => {
           title="Link to the website landing page"
         >
           <img src="logo-black.png" alt="Digitalpixo logo" />
-          <h1 className="sitename">DigitalPixo</h1>
+          <h2 className="sitename mb-0 me-1">DigitalPixo</h2>
         </a>
         <nav id="navmenu" className="navmenu">
           <ul>

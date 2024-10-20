@@ -20,12 +20,12 @@
     margin-right: 8px;
   }
   
-  .header .logo h1 {
+  .header .logo  h2{
     font-size: 30px;
     margin: 0;
     font-weight: 500;
     color: var(--heading-color);
-    letter-spacing: 2px;
+    letter-spacing: 1px;
     text-transform: uppercase;
   }
   
