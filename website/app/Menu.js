@@ -9,7 +9,7 @@ export const Menu = (props) => {
           className="logo d-flex align-items-center me-auto"
           title="Link to the website landing page"
         >
-          <img src="logo-black.png" alt="Digitalpixo logo" />
+          <img src="logo-black.png" alt="Dig italpixo logo" />
           <h2 className="sitename mb-0 me-1">DigitalPixo</h2>
         </a>
         <nav id="navmenu" className="navmenu">

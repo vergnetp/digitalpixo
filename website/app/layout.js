@@ -7,16 +7,39 @@ import Script from "next/script";
 import { Menu } from "./Menu";
 import { Footer } from "./Footer";
 import { BiArrowUpShort } from "../smart/SmartIcons";
+import * as config from "../config";
 
 export const metadata = {
-  title: "Fast and Easy Batch Document & Image Translation Online",
+  title: config.title,
   applicationName: "DigitalPixo",
   referrer: "origin-when-cross-origin",
-  description:
-    "Automate translations with DigitalPixo’s batch tool. Translate images, PDFs, Word, XML, and HTML files efficiently, while preserving the original formatting.",
+  description: config.description,
   keywords: ["translation", "documents", "images", "pictures"],
   alternates: {
-    canonical: "https://www.example.com",
+    canonical: "https://www.digitalpixo.com",
+  },
+  openGraph: {
+    title: config.title,
+    description: config.description,
+    url: "https://www.digitalpixo.com",
+    siteName: "DigitalPixo",
+    images: [
+      {
+        url: "https://www.digitalpixo.com/assets/img/hero-img.png",
+        width: 800,
+        height: 600,
+        alt: "Open Graph Image Alt",
+      },
+    ],
+    locale: "en_US",
+    type: "website",
+  },
+  twitter: {
+    card: "DigitalPixo",
+    site: "@digitalpixo",
+    title: config.title,
+    description: config.description,
+    image: "https://www.digitalpixo.com/assets/img/hero-img.png",
   },
 };
 
