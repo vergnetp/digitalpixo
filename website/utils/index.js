@@ -4,6 +4,7 @@ export * from "./mounted";
 export * from "./dates";
 export * from "./files";
 export * from "./navigation";
+export * from "./text";
 import { useEffect } from "react";
 
 /**

@@ -1,3 +1,6 @@
+"use client";
+import { useTranslation } from "../../lib/languages/useTranslation";
+
 export const Tos = () => {
   return (
     <>

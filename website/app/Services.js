@@ -7,48 +7,35 @@ import {
   BiCalendar4Week,
 } from "../smart/SmartIcons";
 import { FILE_FORMATS } from "../config";
+import { useTranslation } from "../lib/languages/useTranslation";
 
 export const Services = (props) => {
+  const { t } = useTranslation();
   useEffect(() => {
     import("../styles/main.css");
   }, []);
   return (
     <section id="services" className="services section light-background">
       <div className="container section-title" data-aos="fade-up">
-        <h2>Services</h2>
+        <h2>{t("Services")}</h2>
         <p className="m-3">
-          <span style={{ fontWeight: "bold" }}>
-            Welcome to DigitalPixo, your ultimate solution for automated
-            document translation.
-          </span>
+          <span style={{ fontWeight: "bold" }}>{t("ServicesWelcome")}</span>
+        </p>
+        <p>{t("ServicesDifferences")}</p>
+        <h3 className="m-3">{t("ServicesWhy")}</h3>
+        <p>
+          <span className="fw-bold">{t("ServicesVersatile")}</span>
+          {t("ServicesVersatileDescription")}
         </p>
         <p>
-          Unlike basic tools like Google Translate, DigitalPixo offers a
-          powerful web-based platform and API to easily translate large volumes
-          of documents. Whether it's images, PDFs, Word files, XML, or HTML, we
-          preserve your original formatting, ensuring a seamless and
-          professional experience.
-        </p>
-        <h3 className="m-3">Why Choose DigitalPixo?</h3>
-        <p>
-          <span className="fw-bold">Versatile Formats: </span>
-          Translate images, PowerPoint files, web content, and more.
+          <span className="fw-bold">{t("ServicesBulk")}</span>
+          {t("ServicesBulkDescription")}
         </p>
         <p>
-          <span className="fw-bold">Automate Bulk Translations: </span>
-          Use our platform or API to translate documents quickly, saving time
-          and effort.
+          <span className="fw-bold">{t("ServicesFormat")} </span>
+          {t("ServicesFormatDescription")}
         </p>
-        <p>
-          <span className="fw-bold">Maintain Original Formatting: </span>
-          We ensure your documents retain their structure and design so your
-          documents stay professional.
-        </p>
-        <p className="mt-3">
-          For businesses seeking fast, scalable, and efficient translations,
-          DigitalPixo is the perfect choice. Elevate your global communication
-          today!
-        </p>
+        <p className="mt-3">{t("ServicesConclusion")}</p>
       </div>
       <div className="container">
         <div className="row gy-4">
@@ -63,13 +50,10 @@ export const Services = (props) => {
               </div>
               <h4>
                 <span className="stretched-link" style={{ cursor: "default" }}>
-                  Picture
+                  {t("ServicesPicture")}
                 </span>
               </h4>
-              <p>
-                Translate your images seamlessly: choose between a new image
-                with translated text or one with all text removed.
-              </p>
+              <p>{t("ServicesPictureDescription")}</p>
             </div>
           </div>
           <div
@@ -86,14 +70,13 @@ export const Services = (props) => {
               </div>
               <h4>
                 <span className="stretched-link" style={{ cursor: "default" }}>
-                  Text documents{" "}
-                  {FILE_FORMATS.includes("pdf") ? "" : "(Upcoming)"}
+                  {t("ServicesText")}{" "}
+                  {FILE_FORMATS.includes("pdf") ? "" : t("ServicesUpcoming")}
                 </span>
               </h4>
               <p>
-                Translate entire{" "}
-                {FILE_FORMATS.map((f) => f.toUpperCase()).join(", ")} files
-                while preserving the original formatting.
+                {t("ServicesTextDescription")} (
+                {FILE_FORMATS.map((f) => f.toUpperCase()).join(", ")}).
               </p>
             </div>
           </div>
@@ -108,13 +91,10 @@ export const Services = (props) => {
               </div>
               <h4>
                 <span className="stretched-link" style={{ cursor: "default" }}>
-                  Audio (Upcoming)
+                  {t("ServicesAudio")}
                 </span>
               </h4>
-              <p>
-                Translate your audio documents and select the perfect voice to
-                speak your target language.
-              </p>
+              <p>{t("ServicesAudioDescription")}</p>
             </div>
           </div>
           <div
@@ -131,13 +111,10 @@ export const Services = (props) => {
               </div>
               <h4>
                 <span className="stretched-link" style={{ cursor: "default" }}>
-                  Video (Upcoming)
+                  {t("ServicesVideo")}
                 </span>
               </h4>
-              <p>
-                Enhance your videos with voice translation, speaker detection,
-                and seamless audio dubbing.
-              </p>
+              <p>{t("ServicesVideoDescription")}</p>
             </div>
           </div>
         </div>

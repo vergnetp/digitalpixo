@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "../../lib/languages/useTranslation";
 import { useState, useEffect } from "react";
 import { BiX } from "../../smart/SmartIcons";
 import { SmartError } from "../../smart";
@@ -16,6 +17,7 @@ export const StatusBar = ({
   onToggleEmail,
   sendEmail,
 }) => {
+  const { t } = useTranslation();
   const [displayedLanguage, setDisplayedLanguage] = useState(language);
   const [showModal, setShowModal] = useState(false);
   const [originalFileIcon, setOriginalFileIcon] = useState(null);
@@ -116,7 +118,7 @@ export const StatusBar = ({
             height={cellHeight}
             width={cellHeight}
             src={originalFileIcon}
-            alt={`Original file - ${originalFile.name}`}
+            alt={`${t("TranslateOriginal")} - ${originalFile.name}`}
             className="me-2"
           />
           <div
@@ -135,7 +137,7 @@ export const StatusBar = ({
                   height={cellHeight}
                   width={cellHeight}
                   src={translatedFileIcon}
-                  alt={`Translated file - ${translatedFile?.name}`}
+                  alt={`${t("TranslateTranslated")} - ${translatedFile?.name}`}
                   className="me-2"
                 />
                 <a
@@ -144,7 +146,7 @@ export const StatusBar = ({
                   data-nopreview
                   download
                 >
-                  Download file
+                  {t("TranslateDownload")}
                 </a>
               </>
             ) : (
@@ -170,7 +172,10 @@ export const StatusBar = ({
 
         {/* Language */}
         <div className={fixedCell} style={{ height: cellHeight }}>
-          <div className="p-2">Translation language: {displayedLanguage}</div>
+          <div className="p-2">
+            {t("TranslateLanguage")}:{" "}
+            {utils.capitalizeFirstLetter(t(displayedLanguage))}
+          </div>
         </div>
 
         {/* Progress Bar */}
@@ -210,7 +215,7 @@ export const StatusBar = ({
                 className="form-check-label ms-2"
                 htmlFor="exampleCheck1"
               >
-                Email to {emailAddress}
+                {t("TranslateEmailTo")} {emailAddress}
               </label>
             </div>
           </div>
@@ -227,7 +232,7 @@ export const StatusBar = ({
             className="me-1"
             width="32px"
             height="32px"
-            alt="preview of the 2 documents"
+            alt={t("TranslatePreview")}
             src="assets/img/preview.png"
           />
           <BiX

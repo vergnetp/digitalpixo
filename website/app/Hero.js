@@ -2,8 +2,10 @@
 import { useState, useEffect } from "react";
 import "../styles/hero.css";
 import { BiPlayCircle } from "../smart/SmartIcons";
+import { useTranslation } from "../lib/languages/useTranslation";
 
 export const DemoModal = ({ show, onClose }) => {
+  const { t } = useTranslation();
   const [isSDKLoaded, setIsSDKLoaded] = useState(false);
   const [player, setPlayer] = useState(null);
 
@@ -80,9 +82,7 @@ export const DemoModal = ({ show, onClose }) => {
           >
             {/* Dailymotion video */}
             <div style={{ color: "black" }}>
-              <div id="my-dailymotion-player">
-                Video loading. Please close and open again..
-              </div>
+              <div id="my-dailymotion-player">{t("HeroVideoLoading")}</div>
             </div>
           </div>
         </div>
@@ -92,6 +92,7 @@ export const DemoModal = ({ show, onClose }) => {
 };
 
 export const Hero = (props) => {
+  const { t } = useTranslation();
   const [showDemoModal, setShowDemoModal] = useState(false);
   return (
     <section id="hero" className="hero section dark-background">
@@ -105,31 +106,30 @@ export const Hero = (props) => {
             className="col-lg-6 order-2 order-lg-1 d-flex flex-column justify-content-center"
             data-aos="zoom-out"
           >
-            <h1>High-Speed Grid Document Translation</h1>
+            <h1>{t("HeroHeadline")}</h1>
             <p>
-              Translate in bulk using AI, preserve formatting, and achieve
-              professional results across all file types—text, images, and more.
+              {t("HeroSubHeadline")}
               <br />
-              Save time and resources at a fraction of the usual cost.
+              {t("HeroSubHeadlineEnd")}
             </p>
             <div className="d-flex">
               <a
                 href="/register"
                 className="btn-get-started"
-                title="Link to the Register page"
+                title={t("HeroRegisterLinkAlt")}
               >
-                Try it for free
+                {t("HeroTryIt")}
               </a>
               <a
                 href="#"
                 rel="nofollow"
                 onClick={(e) => setShowDemoModal(true)}
                 className="glightbox btn-watch-video d-flex align-items-center"
-                title="Link to a demo video of DigitalPixo image translation service"
+                title={t("HeroTryItAlt")}
                 style={{ cursor: "pointer" }}
               >
                 <BiPlayCircle size={32} className="me-2" />
-                <span>Watch Video</span>
+                <span>{t("HeroWatchVideo")}</span>
               </a>
             </div>
           </div>
@@ -144,7 +144,7 @@ export const Hero = (props) => {
                   780px"
               src="assets/img/hero-img.png"
               className="img-fluid animated"
-              alt="Business cartoon"
+              alt={t("HeroImgAlt")}
             />
           </div>
         </div>

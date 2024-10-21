@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "../lib/languages/useTranslation";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import * as server from "../server";
@@ -23,6 +24,7 @@ const get_build_time = () => {
 };
 
 export const Footer = (props) => {
+  const { t } = useTranslation();
   const [year, setYear] = useState(new Date().getFullYear());
   const { data, serverError, serverWorking, launch, reset } = useFunction(
     async () => server.subscribe(form.email)
@@ -50,14 +52,11 @@ export const Footer = (props) => {
           </div>
           <div className="row justify-content-center text-center">
             <div className="col-lg-6">
-              <h3>Join Our Newsletter</h3>
-              <p>
-                Subscribe to our newsletter and receive the latest news about
-                our products and services!
-              </p>
+              <h3>{t("Footer")}</h3>
+              <p>{t("FooterDescription")}</p>
               <div className="php-email-form">
                 <label htmlFor="email" hidden={true}>
-                  Email
+                  {t("FooterEmail")}
                 </label>
                 <div className="newsletter-form">
                   <input
@@ -69,18 +68,18 @@ export const Footer = (props) => {
                   <input
                     type="submit"
                     disabled={validationError || serverWorking}
-                    defaultValue="Subscribe"
+                    defaultValue={t("FooterSubscribe")}
                     onClick={(e) => {
                       if (!validateAll()) launch();
                     }}
                   />
                 </div>
 
-                <SmartError error={validationError || serverError} />
+                <SmartError error={t(validationError || serverError)} />
                 {serverWorking && (
-                  <SmartAlert message={"Registering.."} type="warning" />
+                  <SmartAlert message={t("FooterRegistering")} type="warning" />
                 )}
-                <SmartSuccess message={data} />
+                <SmartSuccess message={t(data)} />
               </div>
             </div>
           </div>
@@ -92,13 +91,13 @@ export const Footer = (props) => {
             <a
               href="/"
               className="d-flex align-items-center"
-              title="Link to the top of DigitalPixo landing page"
+              title={t("MenuHomeAlt")}
             >
               <span className="sitename">Digitalpixo</span>
             </a>
             <div className="footer-contact pt-3">
               <p>
-                <strong>Email:</strong>{" "}
+                <strong>{t("FooterEmail")}:</strong>{" "}
                 <span
                   style={{ cursor: "pointer" }}
                   onClick={(e) =>
@@ -111,42 +110,42 @@ export const Footer = (props) => {
             </div>
           </div>
           <div className="col-lg-2 col-md-3 footer-links">
-            <h4>Useful Links</h4>
+            <h4>{t("FooterUseful")}</h4>
             <ul>
               <li>
                 <i>
                   <BiChevronRight />
                 </i>{" "}
-                <a href="/" title="Link to the top of DigitalPixo landing page">
-                  Home
+                <a href="/" title={t("MenuHomeAlt")}>
+                  {t("MenuHome")}
                 </a>
               </li>
               <li>
                 <i>
                   <BiChevronRight />
                 </i>{" "}
-                <a href="/#services">Services</a>
+                <a href="/#services">{t("MenuServices")}</a>
               </li>
               <li>
                 <i>
                   <BiChevronRight />
                 </i>{" "}
-                <Link title="Link to the Term of Service page" href="tos">
-                  Terms of service
+                <Link title={t("FooterTosAlt")} href="tos">
+                  {t("FooterTos")}
                 </Link>
               </li>
               <li>
                 <i>
                   <BiChevronRight />
                 </i>{" "}
-                <Link title="Link to the Privacy page" href="privacy">
-                  Privacy
+                <Link title={t("FooterPrivacyAlt")} href="privacy">
+                  {t("FooterPrivacy")}
                 </Link>
               </li>
             </ul>
           </div>
           <div className="col-lg-4 col-md-12">
-            <h4>Follow Us</h4>
+            <h4>{t("FooterFollowUs")}</h4>
             <div className="social-links d-flex">
               <a
                 href="https://x.com/DigitalPixo"
@@ -183,7 +182,7 @@ export const Footer = (props) => {
         <p>
           © <span>{year}</span>{" "}
           <strong className="px-1 sitename">DigitaPixo</strong>{" "}
-          <span> All Rights Reserved</span>
+          <span> {t("FooterRights")}</span>
         </p>
       </div>
     </footer>

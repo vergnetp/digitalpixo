@@ -1,3 +1,5 @@
+"use client";
+import { useTranslation } from "../../lib/languages/useTranslation";
 
 export const Privacy = () => {
   return (

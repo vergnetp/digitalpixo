@@ -11,6 +11,7 @@ import { useDragging } from "./useDragging";
  * @param {Array} types Array of string with the accepted file types (['jpg','pdf']). Default to null (all accepted)
  */
 export const FileUploader = ({
+  text = "Drop files or click to upload",
   onDrop,
   onError = (err) => alert(err),
   maxSize = 5,
@@ -79,7 +80,7 @@ export const FileUploader = ({
   );
   return (
     <div ref={labelRef} onClick={blockEvent} style={{ cursor: "pointer" }}>
-      {children ? children : <Uploader />}
+      {children ? children : <Uploader text={text} />}
       <input
         style={{ display: "none" }}
         onClick={handleClick}
@@ -97,7 +98,7 @@ export const FileUploader = ({
   );
 };
 
-export const Uploader = (props) => {
+export const Uploader = ({ text = "Drop files or click to upload" }) => {
   return (
     <div
       className="my-2 p-2 rounded"
@@ -120,7 +121,7 @@ export const Uploader = (props) => {
         className="mt-3 text-center fw-bold"
         style={{ color: "rgb(15, 60, 75)" }}
       >
-        Drop files here or click to upload
+        {text}
       </p>
     </div>
   );

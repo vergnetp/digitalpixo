@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "../../lib/languages/useTranslation";
 import { useState, useEffect } from "react";
 import { redirect, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -12,6 +13,7 @@ const nbUses =
   products.data.filter((p) => p.id === "Trial_Pack")[0]?.number_uses || 1;
 
 const Register = () => {
+  const { t } = useTranslation();
   const { data, serverError, serverWorking, launch, reset } = useFunction(
     server.create_trial
   );
@@ -31,23 +33,26 @@ const Register = () => {
   }, [data]);
   return (
     <>
-      <section className="pb-0" />
-      <section className="section pb-0">
-        <div className="container section-title " data-aos="fade-up">
-          <h2>Register</h2>
+      <section />
+      <section className="section">
+        <div className="container section-title pb-0" data-aos="fade-up">
+          <h2>{t("Register")}</h2>
         </div>
       </section>
 
       <div className="container section-title ">
         <div>
-          Sign up to enjoy {nbUses} free uses of our product or click{" "}
-          <Link href="/translate">here</Link> if you already have a Key.
+          {t("RegisterDescription1")}{" "}
+          <Link href="/translate">{t("RegisterDescription2")}</Link>{" "}
+          {t("RegisterDescription3")}
         </div>
         <div className="my-3 row g-3">
           <div className="col-sm-3"></div>
           <div className="col-sm-6">
             <div className="row mb-3">
-              <label className="col-sm-2 col-form-label mb-2">Email:</label>
+              <label className="col-sm-2 col-form-label mb-2">
+                {t("RegisterEmail")}
+              </label>
               <div className="col-sm-6 mb-2">
                 <input
                   type="text"
@@ -61,7 +66,7 @@ const Register = () => {
               </div>
 
               <SmartButton
-                text="Register"
+                text={t("RegisterGo")}
                 loading={serverWorking}
                 disabled={validationError}
                 className="col-sm-4 "

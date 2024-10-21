@@ -1,4 +1,4 @@
-import os, sys
+import os, sys,json
 import webbrowser
 import cv2
 import base64, re
@@ -43,10 +43,36 @@ import lib.utils as utils
 
 #import ai.fonts.prep
 #import ai.fonts.predict
-import ai.fonts.font_only
+#import ai.fonts.font_only
+
+
+def translate_content():
+    languages = ["Afrikaans",	"Albanian",	"Amharic",	"Arabic",	"Assamese",	"Azerbaijani",	"Basque",	"Belarusian",	"Bengali",	"Bhojpuri",	"Bosnian",	"Bulgarian",	"Catalan",	"Cebuano",	"Chinese-Simplified",	"Chinese-Traditional",	"Croatian",	"Czech",	"Danish",	"Dutch",	"English",	"Esperanto",	"Estonian",	"Finnish",	"French",	"Galician",	"Georgian",	"German",	"Greek",	"Gujarati",	"Hebrew",	"Hindi",	"Hungarian",	"Icelandic",	"Indonesian",	"Irish",	"Italian",	"Japanese",	"Javanese",	"Kannada",	"Kazakh",	"Korean",	"Kurdish",	"Lao",	"Latin",	"Latvian",	"Lithuanian",	"Macedonian",	"Maithili",	"Malay",	"Malayalam",	"Maltese",	"Maori",	"Marathi",	"Mongolian",	"Nepali",	"Norwegian",	"Persian",	"Polish",	"Romanian",	"Russian",	"Sanskrit",	"Serbian",	"Slovak",	"Slovenian",	"Spanish",	"Swahili",	"Swedish",	"Tajik",	"Tamil",	"Telugu",	"Thai",	"Tigrinya",	"Turkish",	"Ukrainian",	"Urdu",	"Uyghur",	"Uzbek",	"Vietnamese",	"Welsh",	"Yiddish"]
+    languages = ["French","German","Chinese-Simplified","Arabic","Croatian",	"Czech",	"Danish",	"Dutch","Finnish","Greek",	"Gujarati",	"Hebrew",	"Hindi",	"Hungarian",	"Icelandic",	"Indonesian","Italian",	"Japanese","Norwegian",	"Persian",	"Polish",	"Romanian",	"Russian","Spanish","Thai",		"Turkish"]
+    content_path = utils.build_path(utils.get_root(), 'website', 'config', 'translations.json')
+
+    # Open and load the translations.json file
+    with open(content_path, 'r') as f:
+        dico = json.load(f)
+
+    for key, value in dico.items(): 
+        english = value['English']
+        for language in languages:
+            if not language in dico[key]:
+                try:            
+                    translation = trans.translate_text(english, language)
+                    if translate_content is not None:
+                        dico[key][language] = translation
+                except:
+                    pass
+
+        # Save the updated dictionary back to the translations.json file
+        with open(content_path, 'w') as f:
+            json.dump(dico, f, indent=4)
 
 
 def test():
+    translate_content()
     return
     try:
         lib.generate.call_chatGpt("Part of 'This is an important letter. My address is 20 Aldren Road London.', translate the following in French: 'My address is 20 Aldren Road London'")

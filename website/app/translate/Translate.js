@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "../../lib/languages/useTranslation";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import * as server from "../../server";
@@ -7,6 +8,7 @@ import { FileUploader } from "../../lib/drag/FileUploader";
 import { SmartError, SmartButton } from "../../smart";
 import { StatusBar } from "./StatusBar";
 import js from "../../../config/languages.json";
+import * as utils from "../../utils";
 import {
   TRANSLATION_MODELS,
   POLL_LATENCY,
@@ -16,6 +18,7 @@ import {
 } from "../../config";
 
 const DocumentTranslator = () => {
+  const { t } = useTranslation();
   const remaining_credits_call = useFunction(server.get_remaining_credits);
   const [nbUses, setNbUses] = useState(0);
   const [apiKey, setApiKey] = useState(
@@ -246,7 +249,7 @@ const DocumentTranslator = () => {
         <section className="pb-0" />
         <section className="section pb-0">
           <div className="container section-title pb-0 mb-0" data-aos="fade-up">
-            <h2>Translate</h2>
+            <h2>{t("Translate")}</h2>
           </div>
         </section>
 
@@ -255,6 +258,7 @@ const DocumentTranslator = () => {
           <div className="col-sm-6">
             {/* File uploader */}
             <FileUploader
+              text={t("TranslateDrop")}
               multiple={true}
               types={FILE_FORMATS}
               maxSize={FILE_MAX_SIZE}
@@ -277,7 +281,7 @@ const DocumentTranslator = () => {
                       className="form-check-label me-3"
                       htmlFor="exampleCheck1"
                     >
-                      Delete Text Only
+                      {t("TranslateTextOnly")}
                     </label>
                   </div>
                   {remaining_credits_call.data?.email && (
@@ -292,7 +296,7 @@ const DocumentTranslator = () => {
                         className="form-check-label"
                         htmlFor="exampleCheck1"
                       >
-                        Email each document to{" "}
+                        {t("TranslateSendEmail")}{" "}
                         {remaining_credits_call.data?.email}
                       </label>
                     </div>
@@ -307,7 +311,7 @@ const DocumentTranslator = () => {
                   className="col-12 col-form-label"
                   style={{ width: "150px" }}
                 >
-                  Translation model:
+                  {t("TranslateModel")}
                 </label>
                 <div className={`${cellClass}`}>
                   <select
@@ -330,7 +334,7 @@ const DocumentTranslator = () => {
                 className="col-12 col-form-label"
                 style={{ width: "150px" }}
               >
-                Target Language:
+                {t("TranslateTarget")}
               </label>
               <div className={`${cellClass}`}>
                 <select
@@ -343,7 +347,7 @@ const DocumentTranslator = () => {
                       (l[translationModel] ||
                         translationModel === "openai") && (
                         <option key={l.language} value={l.language}>
-                          {l.language}
+                          {utils.capitalizeFirstLetter(t(l.language))}
                         </option>
                       )
                   )}
@@ -356,7 +360,7 @@ const DocumentTranslator = () => {
                 className="col-12 col-form-label"
                 style={{ width: "150px" }}
               >
-                Your API Key:
+                {t("TranslateKey")}
               </label>
               <div className={`${cellClass}`}>
                 <input
@@ -380,13 +384,17 @@ const DocumentTranslator = () => {
                     className="form-check-label"
                     htmlFor="flexCheckDefault"
                   >
-                    Show
+                    {t("TranslateShow")}
                   </label>
                 </div>
               </div>
               <div className="col-lg-4 col-12 d-flex align-items-center">
                 <SmartButton
-                  text={allFilesTranslatedOrErrored ? "Reset" : "Translate"}
+                  text={
+                    allFilesTranslatedOrErrored
+                      ? t("TranslateReset")
+                      : t("Translate")
+                  }
                   loading={loading}
                   disabled={loading || !files.length || !apiKey}
                   onClick={
@@ -404,9 +412,15 @@ const DocumentTranslator = () => {
                           : "danger")
                       }
                     >
-                      {remaining_credits_call.data.remaining_credits} left
+                      {t("TranslateRemaining").replace(
+                        "1",
+                        remaining_credits_call.data.remaining_credits
+                      )}
                       <span className="visually-hidden">
-                        {remaining_credits_call.data.remaining_credits} left
+                        {t("TranslateRemaining").replace(
+                          "1",
+                          remaining_credits_call.data.remaining_credits
+                        )}
                       </span>
                     </span>
                   ) : (
@@ -420,33 +434,29 @@ const DocumentTranslator = () => {
             <div className="mt-0 row g-3 fst-italic">
               {!apiKey && (
                 <div>
-                  You need to enter your key or{" "}
-                  <Link href="/register">register for free</Link> if you don't
-                  have one.
+                  {t("TranslateEnter1")}{" "}
+                  <Link href="/register">{t("TranslateEnter2")}</Link>{" "}
+                  {t("TranslateEnter3")}
                 </div>
               )}
               {apiKey && remaining_credits_call.serverError && (
-                <div>There might be an issue with this key.</div>
+                <div>{t("TranslateIssue")}</div>
               )}
               {apiKey && remaining_credits_call.data?.remaining_credits > 1 && (
                 <div>
-                  With this key, you can access{" "}
-                  {remaining_credits_call.data.remaining_credits} more
-                  translations before it expires.
+                  {t("TranslateRemaining").replace(
+                    "1",
+                    remaining_credits_call.data.remaining_credits
+                  )}
                 </div>
               )}
               {apiKey &&
                 remaining_credits_call.data?.remaining_credits === 1 && (
-                  <div>
-                    With this key, you can access 1 more translation before it
-                    expires.
-                  </div>
+                  <div>{t("TranslateRemaining")}</div>
                 )}
               {apiKey &&
                 remaining_credits_call.data?.remaining_credits === 0 && (
-                  <div>
-                    This key has been fully used. Please order another one.
-                  </div>
+                  <div>{t("TranslateEmpty")}</div>
                 )}
             </div>
 

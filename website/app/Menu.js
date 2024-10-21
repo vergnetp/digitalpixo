@@ -1,38 +1,75 @@
+"use client";
 import Link from "next/link";
 import { BiList } from "../smart/SmartIcons";
+import { useTranslation } from "../lib/languages/useTranslation";
+import translations from "../config/translations.json";
+
+const LanguageSelector = ({ handleLanguageChange, className }) => {
+  const { t } = useTranslation();
+  const languages = Object.keys(translations["HeroVideoLoading"]);
+  return (
+    <div className={`form-group ${className}`}>
+      <select
+        className="form-select form-select-sm"
+        onChange={handleLanguageChange}
+        aria-label="Language select"
+      >
+        {languages.map((l) => (
+          <option value={l}>{t(l, l)}</option>
+        ))}
+      </select>
+    </div>
+  );
+};
+
 export const Menu = (props) => {
+  const { t, setLanguage } = useTranslation();
+
+  const handleLanguageChange = (e) => {
+    setLanguage(e.target.value); // This will update the language globally
+  };
   return (
     <header id="header" className="header d-flex align-items-center fixed-top">
       <div className="container-fluid container-xl position-relative d-flex align-items-center">
         <a
           href="/"
           className="logo d-flex align-items-center me-auto"
-          title="Link to the website landing page"
+          title={t("MenuHomeAlt")}
         >
-          <img src="logo-black.png" alt="Dig italpixo logo" />
-          <h2 className="sitename mb-0 me-1">DigitalPixo</h2>
+          <img src="logo-black.png" alt={t("MenuLogo")} />
+          <h2 className="sitename mb-0 me-1 d-none d-md-block">DigitalPixo</h2>
         </a>
         <nav id="navmenu" className="navmenu">
           <ul>
             <li>
-              <Link href="/" title="Link to the website landing page">
-                Home
+              <Link href="/" title={t("MenuHomeAlt")}>
+                {t("MenuHome")}
               </Link>
             </li>
             <li>
-              <Link href="/#services">Services</Link>
+              <Link href="/#services" title={t("MenuServices")}>
+                {t("MenuServices")}
+              </Link>
             </li>
             <li>
-              <Link href="/#portfolio">Portfolio</Link>
+              <Link href="/#portfolio" title={t("MenuPortfolio")}>
+                {t("MenuPortfolio")}
+              </Link>
             </li>
             <li>
-              <Link href="/#pricing">Pricing</Link>
+              <Link href="/#pricing" title={t("MenuPricing")}>
+                {t("MenuPricing")}
+              </Link>
             </li>
             <li>
-              <Link href="/instructions">API</Link>
+              <Link href="/instructions" title={t("MenuAPI")}>
+                {t("MenuAPI")}
+              </Link>
             </li>
             <li>
-              <Link href="/blog">Blog</Link>
+              <Link href="/blog" title={t("MenuBlog")}>
+                {t("MenuBlog")}
+              </Link>
             </li>
             {/* <li className="dropdown">
             <a href="#">
@@ -78,18 +115,26 @@ export const Menu = (props) => {
             </ul>
           </li> */}
             <li>
-              <a href="/#contact">Contact</a>
+              <Link href="/#contact" title={t("MenuContact")}>
+                {t("MenuContact")}
+              </Link>
+            </li>
+            <li>
+              <LanguageSelector
+                className="px-3"
+                handleLanguageChange={handleLanguageChange}
+              />
             </li>
           </ul>
           <BiList className="mobile-nav-toggle d-xl-none bi bi-list" />
         </nav>
-        <a
-          className="btn-getstarted "
+        <Link
+          className="btn-getstarted mx-2"
           href="/translate"
-          title="Link to the Translate page"
+          title={t("MenuTranslateAlt")}
         >
-          Translate
-        </a>
+          {t("MenuTranslate")}
+        </Link>
       </div>
     </header>
   );

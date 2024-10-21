@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "../lib/languages/useTranslation";
 import * as server from "../server";
 import * as utils from "../utils";
 import { SmartError, SmartSuccess, SmartButton } from "../smart";
@@ -40,6 +41,7 @@ const ContactMap = (props) => (
 );
 
 export const Contact = () => {
+  const { t } = useTranslation();
   const { data, serverError, serverWorking, launch, reset } =
     server.useFunction(server.sendMessage);
   const {
@@ -72,8 +74,8 @@ export const Contact = () => {
   return (
     <section id="contact" className="contact section">
       <div className="container section-title" data-aos="fade-up">
-        <h2>Contact</h2>
-        <p>Please get in touch for any feedback or question</p>
+        <h2>{t("Contact")}</h2>
+        <p>{t("ContactDescription")}</p>
       </div>
       <div className="container" data-aos="fade-up" data-aos-delay={100}>
         <div className="row gy-4">
@@ -87,7 +89,7 @@ export const Contact = () => {
               <div className="row gy-4">
                 <div className="col-md-6">
                   <label htmlFor="email" className="pb-2">
-                    Your Email*
+                    {t("ContactEmail")}
                   </label>
                   <input
                     id="email"
@@ -100,7 +102,7 @@ export const Contact = () => {
                 </div>
                 <div className="col-md-6">
                   <label htmlFor="name" className="pb-2">
-                    Your Name
+                    {t("ContactName")}
                   </label>
                   <input
                     id="name"
@@ -112,7 +114,7 @@ export const Contact = () => {
                 </div>
                 <div className="col-md-12">
                   <label htmlFor="subject" className="pb-2">
-                    Subject
+                    {t("ContactSubject")}
                   </label>
                   <input
                     id="subject"
@@ -124,7 +126,7 @@ export const Contact = () => {
                 </div>
                 <div className="col-md-12">
                   <label htmlFor="message" className="pb-2">
-                    Message*
+                    {t("ContactMessage")}
                   </label>
                   <textarea
                     id="message"
@@ -139,7 +141,7 @@ export const Contact = () => {
                   <SmartError error={validationError || serverError} />
                   <SmartSuccess message={data} />
                   <SmartButton
-                    text="Send Message"
+                    text={t("ContactSend")}
                     loading={serverWorking}
                     disabled={validationError}
                     onClick={(e) => {

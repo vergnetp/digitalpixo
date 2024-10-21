@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "../../lib/languages/useTranslation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import * as server from "../../server";
