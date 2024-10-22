@@ -413,12 +413,12 @@ const DocumentTranslator = () => {
                       }
                     >
                       {t("TranslateLeft").replace(
-                        "1",
+                        "XXX",
                         remaining_credits_call.data.remaining_credits
                       )}
                       <span className="visually-hidden">
                         {t("TranslateLeft").replace(
-                          "1",
+                          "XXX",
                           remaining_credits_call.data.remaining_credits
                         )}
                       </span>
@@ -445,18 +445,18 @@ const DocumentTranslator = () => {
               {apiKey && remaining_credits_call.data?.remaining_credits > 1 && (
                 <div>
                   {t("TranslateRemaining").replace(
-                    "1",
+                    "XXX",
                     remaining_credits_call.data.remaining_credits
                   )}
                 </div>
               )}
               {apiKey &&
                 remaining_credits_call.data?.remaining_credits === 1 && (
-                  <div>{t("TranslateRemaining")}</div>
+                  <div>{t("TranslateRemaining").replace("XXX", "1")}</div>
                 )}
               {apiKey &&
                 remaining_credits_call.data?.remaining_credits === 0 && (
-                  <div>{t("TranslateEmpty")}</div>
+                  <div className="alert-danger">{t("TranslateEmpty")}</div>
                 )}
             </div>
 

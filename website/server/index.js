@@ -144,6 +144,7 @@ const helper = async (
         headers: {
           "Content-Type": "application/json",
           ip: clientIP,
+          "X-Client-IP": clientIP,
           "user-agent": navigator.userAgent,
           origin: document.location.origin,
         },
@@ -159,6 +160,7 @@ const helper = async (
         body: formData,
         headers: {
           ip: clientIP,
+          "X-Client-IP": clientIP,
           "user-agent": navigator.userAgent,
           origin: document.location.origin,
         },
