@@ -143,7 +143,7 @@ const helper = async (
         body: data && JSON.stringify(data),
         headers: {
           "Content-Type": "application/json",
-          "x-forwarded-for": clientIP,
+          ip: clientIP,
           "user-agent": navigator.userAgent,
           origin: document.location.origin,
         },
@@ -158,7 +158,7 @@ const helper = async (
         method: method,
         body: formData,
         headers: {
-          "x-forwarded-for": clientIP,
+          ip: clientIP,
           "user-agent": navigator.userAgent,
           origin: document.location.origin,
         },

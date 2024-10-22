@@ -412,12 +412,12 @@ const DocumentTranslator = () => {
                           : "danger")
                       }
                     >
-                      {t("TranslateRemaining").replace(
+                      {t("TranslateLeft").replace(
                         "1",
                         remaining_credits_call.data.remaining_credits
                       )}
                       <span className="visually-hidden">
-                        {t("TranslateRemaining").replace(
+                        {t("TranslateLeft").replace(
                           "1",
                           remaining_credits_call.data.remaining_credits
                         )}
