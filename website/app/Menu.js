@@ -15,7 +15,9 @@ const LanguageSelector = ({ handleLanguageChange, className }) => {
         aria-label="Language select"
       >
         {languages.map((l) => (
-          <option value={l}>{t(l, l)}</option>
+          <option key={l} value={l}>
+            {t(l, l)}
+          </option>
         ))}
       </select>
     </div>
