@@ -46,6 +46,17 @@ export const get_admin_token = () => {
   return process.env.NEXT_PUBLIC_APP_ADMIN_TOKEN?.trim();
 };
 
+async function getClientIP() {
+  try {
+    const response = await fetch("https://api.ipify.org?format=json");
+    const data = await response.json();
+    return data.ip;
+  } catch (error) {
+    console.error("Error fetching IP address:", error);
+    return null;
+  }
+}
+
 var exampleSocket;
 
 function connect() {
@@ -102,6 +113,7 @@ const helper = async (
   useUri = false,
   useForm = false
 ) => {
+  const clientIP = await getClientIP();
   let domain = get_server_domain() + "/";
   if (api.charAt(0) === "/") {
     api = api.substring(1);
@@ -129,7 +141,12 @@ const helper = async (
       res = await fetch(domain + api, {
         method: method,
         body: data && JSON.stringify(data),
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-forwarded-for": clientIP,
+          "user-agent": navigator.userAgent,
+          origin: document.location.origin,
+        },
       });
     }
     if (useForm) {
@@ -140,6 +157,11 @@ const helper = async (
       res = await fetch(domain + api, {
         method: method,
         body: formData,
+        headers: {
+          "x-forwarded-for": clientIP,
+          "user-agent": navigator.userAgent,
+          origin: document.location.origin,
+        },
       });
     }
     if (!res) {
