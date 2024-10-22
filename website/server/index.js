@@ -135,7 +135,7 @@ const helper = async (
       } catch (e) {
         console.error("uri error", e);
       }
-      res = await fetch(uri, { method: method });
+      res = await fetch(uri, { method: method, headers: { ip: clientIP } });
     }
     if (useJson == true) {
       res = await fetch(domain + api, {
@@ -144,7 +144,6 @@ const helper = async (
         headers: {
           "Content-Type": "application/json",
           ip: clientIP,
-          "X-Client-IP": clientIP,
           "user-agent": navigator.userAgent,
           origin: document.location.origin,
         },
@@ -160,7 +159,6 @@ const helper = async (
         body: formData,
         headers: {
           ip: clientIP,
-          "X-Client-IP": clientIP,
           "user-agent": navigator.userAgent,
           origin: document.location.origin,
         },

@@ -92,10 +92,14 @@ class LoggingMiddleware(BaseHTTPMiddleware):
     """
 
     async def dispatch(self, request: Request, call_next):
-        print('---------')
+       
         logger.debug('===========')
         global shutdown_requested
-        client_ip = request.headers.get('x-forwarded-for', request.client.host)
+        #print('Headers:')
+        #print(request.headers)
+        client_ip = request.headers.get('ip', None)
+        if client_ip is None:
+            client_ip = request.headers.get('x-forwarded-for', request.client.host)
         origin = request.headers.get('origin', 'Unknown')
         
 
@@ -200,7 +204,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             error_response.headers.update({
                 'Access-Control-Allow-Credentials': 'true',
                 'Access-Control-Allow-Origin': origin if origin else '',
-                'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+                'Access-Control-Allow-Headers': 'X-Client-IP, Origin, X-Requested-With,Content-Type, Authorization',
                 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
                 "X-Process-Time": formatted_process_time if formatted_process_time else 'unknown',
             })
