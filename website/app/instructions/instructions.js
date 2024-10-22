@@ -13,6 +13,7 @@ import {
   FILE_MAX_SIZE,
   SHOW_MODELS,
 } from "../../config/index.js";
+import * as utils from "../../utils";
 
 const DOMAIN = server.SERVER_PROD_DOMAIN;
 
@@ -396,7 +397,8 @@ const Instructions = () => {
                   (l) =>
                     l.google && (
                       <li key={"google_" + l.language}>
-                        {l.language} ({t(l.language, l.language)})
+                        {utils.capitalizeFirstLetter(t(l.language))} (
+                        {t(l.language, l.language)})
                       </li>
                     )
                 )}
