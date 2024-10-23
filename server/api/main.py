@@ -156,11 +156,15 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 
         try:
             perf_start_time = time.perf_counter()
-            response = await call_next(request)            
+            #print('will execute request...')
+            response = await call_next(request)  
+            #print('Request executed.')          
         except ApiKeyError as err:
+            #print('api key error in request...')
             error = err
             error_response = JSONResponse(status_code=403, content={'detail': err.description})
         except Exception as e:
+            #print('error in request...')
             error = e
         finally:
             perf_end_time = time.perf_counter()
@@ -172,7 +176,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             logger.debug(f"File response detected for {route_name}, skipping content modification.")
 
         if should_log:
-            def log_request():
+            def log_request():                
                 try:
                     geolocation_data = {}
                     try:
@@ -195,7 +199,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
                     }
                     store.save_entity('requests', request_info)
                 except Exception as log_err:
-                    logger.error(f"Error in background logging: {log_err}")
+                    logger.error(f"Error in background logging: {log_err}")                
 
             threading.Thread(target=log_request).start()
 
@@ -203,9 +207,9 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         if error:
             error_response.headers.update({
                 'Access-Control-Allow-Credentials': 'true',
-                'Access-Control-Allow-Origin': origin if origin else '',
-                'Access-Control-Allow-Headers': 'X-Client-IP, Origin, X-Requested-With,Content-Type, Authorization',
-                'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+                'Access-Control-Allow-Origin': ','.join(origins), #origin if origin else '',
+                'Access-Control-Allow-Headers': '*',#'Origin, X-Requested-With,Content-Type, Authorization',
+                'Access-Control-Allow-Methods':  '*',#'GET, POST, PUT, DELETE, OPTIONS',
                 "X-Process-Time": formatted_process_time if formatted_process_time else 'unknown',
             })
             return error_response
