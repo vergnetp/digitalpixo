@@ -54,7 +54,6 @@ async def lifespan(app: FastAPI):
 # Create the FastAPI application with the lifespan context manager
 app = FastAPI(lifespan=lifespan)
 
-
 origins = [  
     "http://localhost",
     "http://localhost:1000",
@@ -62,9 +61,6 @@ origins = [
     "https://uat.digitalpixo.com",
     "https://digitalpixo.com",
 ]
-
-
-
 
 def get_device_info(request):
     try:
@@ -95,10 +91,14 @@ class LoggingMiddleware(BaseHTTPMiddleware):
        
         logger.debug('===========')
         global shutdown_requested
-        #print('Headers:')
-        #print(request.headers)
+        
+        print(f'Headers: {request.headers}')        
+        print(f'ip: {request.headers.get('ip', None)}')
+        print(f'x-forwarded-for: {request.headers.get('x-forwarded-for', None)}')
+        print(f'host: {request.client.host}')
+
         client_ip = request.headers.get('ip', None)
-        if client_ip is None:
+        if client_ip is None or client_ip == '127.0.0.1':
             client_ip = request.headers.get('x-forwarded-for', request.client.host)
         origin = request.headers.get('origin', 'Unknown')
         
