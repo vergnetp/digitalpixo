@@ -92,10 +92,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
         logger.debug('===========')
         global shutdown_requested
 
-        print(f"Headers: {request.headers}")        
-        print(f"ip: {request.headers.get('ip', None)}")
-        print(f"x-forwarded-for: {request.headers.get('x-forwarded-for', None)}")
-        print(f"host: {request.client.host}")
+        print(f'Headers: {request.headers}')
 
         client_ip = request.headers.get('ip', None)
         if client_ip is None or client_ip == '127.0.0.1':
@@ -161,10 +158,12 @@ class LoggingMiddleware(BaseHTTPMiddleware):
             print('Request executed.')          
         except ApiKeyError as err:
             print('api key error in request...')
+            print(err)
             error = err
             error_response = JSONResponse(status_code=403, content={'detail': err.description})
         except Exception as e:
             print('error in request...')
+            print(e)
             error = e
         finally:
             perf_end_time = time.perf_counter()

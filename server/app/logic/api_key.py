@@ -27,26 +27,25 @@ def _get_key_info(api_key: str, decrement: bool=True, increment: bool=False):
         try:           
             store = config.get_store()
             order = store.get_entity_by(store.order, {'api_key': api_key}, exception_safe=False)
+        except Exception as e:
+            err = Error(e)
+            raise err  
+        
+        if order is None:
+            raise ApiKeyError(f'This api key does not exist: {api_key}', "A key needs to be purchased")
+        rem = int(order.get('remaining_uses', 0))
+        if rem == 0 and decrement:
+            raise ApiKeyError(f'This Key has been fully used: {api_key}', "A new key needs to be purchased.")
 
-            if order is None:
-                raise ApiKeyError(f'This api key does not exist: {api_key}', "A key needs to be purchased")
-
-            rem = int(order.get('remaining_uses', 0))
-            if rem == 0 and decrement:
-                raise ApiKeyError(f'This Key has been fully used: {api_key}', "A new key needs to be purchased.")
-
-            # Adjust remaining uses if needed
+        try:
             if decrement:
                 rem = max(0, rem - 1)
             if increment:
                 rem += 1
-
             order['remaining_uses'] = rem
             if decrement or increment:
                 store.save_entity(store.order, order)
-
         except Exception as e:
-            # Raise your custom error if necessary
             err = Error(e)
             raise err        
 
