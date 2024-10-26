@@ -8,6 +8,24 @@ import { useFunction } from "../../server";
 import { useForm } from "../../utils";
 import { SmartError, SmartSuccess, SmartButton } from "../../smart";
 import products from "../../../config/products.json";
+import { GoogleLogin, FacebookLogin } from "../../lib/logins";
+import "../../styles/horizontalline.css";
+
+const login_button_size = "280px";
+
+const Facebook_Id = "1116253043350326"; //process.env.NEXT_PUBLIC_FACEBOOK_APP_ID
+const Google_Id =
+  "598347000880-4bnbr9j2gd186v7jvc9ql38lf0njfk9n.apps.googleusercontent.com";
+
+const HorizontalLine = () => {
+  return (
+    <div className="line-container" style={{ width: login_button_size }}>
+      <hr className="line" />
+      <span className="line-text">Or</span>
+      <hr className="line" />
+    </div>
+  );
+};
 
 const nbUses =
   products.data.filter((p) => p.id === "Trial_Pack")[0]?.number_uses || 1;
@@ -31,6 +49,7 @@ const Register = () => {
   useEffect(() => {
     //if (data) router.push("/trial?key=" + data.api_key);
   }, [data]);
+
   return (
     <>
       <section />
@@ -46,37 +65,64 @@ const Register = () => {
           <Link href="/translate">{t("RegisterDescription2")}</Link>{" "}
           {t("RegisterDescription3")}
         </div>
+        <div
+          className="mt-3"
+          style={{ display: "flex", justifyContent: "center" }}
+        >
+          <GoogleLogin
+            id={Google_Id}
+            buttonText={`${t("Sign in with")} Google`}
+          />
+        </div>
+        <div
+          className="mt-2"
+          style={{ display: "flex", justifyContent: "center" }}
+        >
+          <FacebookLogin
+            id={Facebook_Id}
+            buttonText={`${t("Sign in with")} Facebook`}
+          />
+        </div>
+        <div
+          className="mt-0"
+          style={{ display: "flex", justifyContent: "center" }}
+        >
+          <HorizontalLine />
+        </div>
+        <div
+          className="mt-0"
+          style={{ display: "flex", justifyContent: "center" }}
+        >
+          <input
+            placeholder={t("Email")}
+            type="text"
+            name="email"
+            onChange={(e) => {
+              reset();
+              handleInput(e);
+            }}
+            className="form-control"
+            style={{ width: login_button_size }}
+          />
+        </div>
+        <div
+          className="mt-2"
+          style={{ display: "flex", justifyContent: "center" }}
+        >
+          <SmartButton
+            text={t("Sign in with Email")}
+            loading={serverWorking}
+            disabled={validationError}
+            innerClassName="btn background-getstarted"
+            onClick={(e) => {
+              if (!validateAll()) launch("Trial Pack", form.email);
+            }}
+            style={{ width: login_button_size }}
+          />
+        </div>
         <div className="my-3 row g-3">
           <div className="col-sm-3"></div>
           <div className="col-sm-6">
-            <div className="row mb-3">
-              <label className="col-sm-2 col-form-label mb-2">
-                {t("RegisterEmail")}
-              </label>
-              <div className="col-sm-6 mb-2">
-                <input
-                  type="text"
-                  name="email"
-                  onChange={(e) => {
-                    reset();
-                    handleInput(e);
-                  }}
-                  className="form-control"
-                />
-              </div>
-
-              <SmartButton
-                text={t("RegisterGo")}
-                loading={serverWorking}
-                disabled={validationError}
-                className="col-sm-4 "
-                onClick={(e) => {
-                  if (!validateAll()) launch("Trial Pack", form.email);
-                }}
-              />
-
-              <div className="col-sm-3"></div>
-            </div>
             <SmartError error={validationError || serverError} />
             <SmartSuccess message={data} />
           </div>

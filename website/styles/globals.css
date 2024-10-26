@@ -65,6 +65,13 @@ body {
 .text-getstarted{
   color:#47b2e4;
 }
+
+.background-getstarted
+{
+  color:white;
+  background-color:var(--accent-color);
+}
+
 /* Smooth scroll */
 :root {
   scroll-behavior: smooth;

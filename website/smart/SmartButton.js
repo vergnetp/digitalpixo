@@ -23,6 +23,8 @@ export const SmartButton = ({
   disabled = false,
   onClick = null,
   className = "",
+  style = {},
+  innerClassName = "btn-getstarted  position-relative ",
   children,
 }) => (
   <div className={className}>
@@ -32,11 +34,12 @@ export const SmartButton = ({
       style={{
         marginLeft: "0px",
         cursor: disabled || loading ? "not-allowed" : "pointer",
+        ...style,
       }}
       onClick={(e) => {
         if (!loading && !disabled && onClick) onClick();
       }}
-      className={"btn-getstarted  position-relative "}
+      className={innerClassName}
     >
       {text}
       {loading ? (
