@@ -1,0 +1,19 @@
+.line-container {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    margin: 20px 0;
+  }
+  
+  .line {
+    flex: 1;
+    border: none;
+    border-top: 1px solid #575656;
+    margin: 0 10px;
+  }
+  
+  .line-text {
+    font-size: 14px;
+    color: #666;
+  }
+  
