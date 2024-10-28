@@ -5,7 +5,7 @@ import {
   googleLogout,
   useGoogleLogin,
 } from "@react-oauth/google";
-import jwtDecode from "jwt-decode";
+import { jwtDecode } from "jwt-decode";
 import { BiFacebook, BiGoogle } from "../../smart/SmartIcons";
 
 // Style configuration for login buttons
@@ -33,16 +33,21 @@ const loginButtonStyle = {
  * @param {string} buttonText - Text displayed on the button.
  * @param {Object} style - Optional custom styles for the button.
  * @param {string} className - Optional CSS classes for additional styling.
- * @param {Function} handleLogin - Callback invoked upon successful login, receiving user's email and name.
+ * @param {Function} handleLogin - Callback invoked upon successful login, receiving user's email and name: (email, name) => {}
  * @returns {JSX.Element} GoogleLogin component with GoogleOAuthProvider.
  */
 export const GoogleLogin = ({
   id,
+  loading,
+  disabled,
   buttonText = "Sign in with Google",
   style = loginButtonStyle,
   className = "",
   handleLogin = (email, name) => {},
 }) => {
+  if (loading) {
+    return "loading...";
+  }
   return (
     <GoogleOAuthProvider clientId={id}>
       <_GoogleLogin
@@ -63,7 +68,7 @@ export const GoogleLogin = ({
  * @param {string} buttonText - Text displayed on the button.
  * @param {Object} style - Custom button styles.
  * @param {string} className - Additional CSS classes.
- * @param {Function} handleLogin - Callback for login, receives email and name.
+ * @param {Function} handleLogin - Callback for login, receives email and name: (email, name) => {}
  * @returns {JSX.Element} Clickable Google login button.
  */
 const _GoogleLogin = ({
@@ -108,6 +113,8 @@ const _GoogleLogin = ({
  */
 export const FacebookLogin = ({
   id,
+  loading,
+  disabled,
   buttonText = "Sign in with Facebook",
   style = loginButtonStyle,
   className = "",
@@ -150,7 +157,7 @@ export const FacebookLogin = ({
       { scope: "email,public_profile" }
     );
   };
-
+  if (loading) return "loading..";
   return (
     <div
       onClick={handleFacebookLogin}

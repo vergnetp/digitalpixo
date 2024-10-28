@@ -24,14 +24,31 @@ def get_remaining_credits(api_key: str):
     info = app.logic.api_key.get_remaining_credits(api_key)
     return info
 
-@router.post("/payment/create_trial",tags=["payment"])
-def create_trial(order:Order): 
+"""
+Creates a trial and returns a JSON response indicating the trial status.
+
+The response format is either:
+- `{"status": "new", "message": "Trial created! Please check your email (including the spam folder) for further instructions."}` for newly created trials.
+- `{"status": "existing", "api_key": "<existing_api_key>"}` if the user has an existing trial or subscription.
+
+@param order: Order - The order object containing quantity, product name, customer ID, and customer email.
+@returns JSON response with trial creation status and API key if applicable.
+"""
+@router.post("/payment/create_trial", tags=["payment"])
+def create_trial(order: Order): 
     quantity = order.quantity
     product_name = order.product_name
     customer_id = order.customer_id
     customer_email = order.customer_email    
-    message = app.logic.payment.create_trial(product_name, customer_id, customer_email, app.logic.api_key.process_order)
-    return message   
+    message = app.logic.payment.create_trial(
+        product_name, 
+        customer_id, 
+        customer_email, 
+        app.logic.api_key.process_order
+    )
+    return message
+
+
     
 @router.post("/payment/create_checkout",tags=["payment"])
 def create_checkout(order:Order): 

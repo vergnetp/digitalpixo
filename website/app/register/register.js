@@ -10,28 +10,20 @@ import { SmartError, SmartSuccess, SmartButton } from "../../smart";
 import products from "../../../config/products.json";
 import { GoogleLogin, FacebookLogin } from "../../lib/logins";
 import "../../styles/horizontalline.css";
+import { SmartInput, SmartLine } from "../../smart";
 
-const login_button_size = "280px";
+const login_button_size = "320px";
 
 const Facebook_Id = "1116253043350326"; //process.env.NEXT_PUBLIC_FACEBOOK_APP_ID
 const Google_Id =
   "598347000880-4bnbr9j2gd186v7jvc9ql38lf0njfk9n.apps.googleusercontent.com";
-
-const HorizontalLine = () => {
-  return (
-    <div className="line-container" style={{ width: login_button_size }}>
-      <hr className="line" />
-      <span className="line-text">Or</span>
-      <hr className="line" />
-    </div>
-  );
-};
 
 const nbUses =
   products.data.filter((p) => p.id === "Trial_Pack")[0]?.number_uses || 1;
 
 const Register = () => {
   const { t } = useTranslation();
+  const [method, setMethod] = useState(null);
   const { data, serverError, serverWorking, launch, reset } = useFunction(
     server.create_trial
   );
@@ -45,33 +37,71 @@ const Register = () => {
   } = useForm({
     email: "",
   });
+  const keyForm = useForm({ api_key: "" });
+
   const router = useRouter();
   useEffect(() => {
-    //if (data) router.push("/trial?key=" + data.api_key);
+    if (data && data.api_key) goTranslate(data.api_key);
   }, [data]);
+
+  const goTranslate = (api_key) => {
+    if (api_key) router.push("/translate?key=" + api_key);
+  };
+
+  const handleLogin = (email, name) => {
+    console.log("Will create a trial or login:", email);
+    launch("Trial Pack", email);
+  };
 
   return (
     <>
       <section />
       <section className="section">
         <div className="container section-title pb-0" data-aos="fade-up">
-          <h2>{t("Register")}</h2>
+          <h2>{t("Sign in")}</h2>
         </div>
       </section>
 
       <div className="container section-title ">
-        <div>
-          {t("RegisterDescription1")}{" "}
-          <Link href="/translate">{t("RegisterDescription2")}</Link>{" "}
-          {t("RegisterDescription3")}
-        </div>
+        <div>{t("RegisterMessage")}</div>
         <div
           className="mt-3"
           style={{ display: "flex", justifyContent: "center" }}
         >
+          <SmartInput
+            style={{ width: login_button_size }}
+            type={"password"}
+            name="api_key"
+            onChange={keyForm.handleInput}
+            onClick={(e) => goTranslate(keyForm.form.api_key)}
+            buttonLabel={t("Ok")}
+            placeholder={t("TranslateKey")}
+            buttonBackgroundColor={"#197BA9"}
+          />
+        </div>
+        <div
+          className="mt-0"
+          style={{ display: "flex", justifyContent: "center" }}
+        >
+          <SmartLine
+            style={{ width: login_button_size }}
+            text={t("Or Sign In")}
+          />
+        </div>
+        <div
+          className="mt-0"
+          style={{ display: "flex", justifyContent: "center" }}
+        >
           <GoogleLogin
             id={Google_Id}
+            loading={serverWorking && method == "google"}
+            disabled={serverWorking || validationError}
+            style={{ width: login_button_size }}
             buttonText={`${t("Sign in with")} Google`}
+            handleLogin={(email, name) => {
+              setMethod("google");
+              handleLogin(email, name);
+            }}
           />
         </div>
         <div
@@ -80,51 +110,41 @@ const Register = () => {
         >
           <FacebookLogin
             id={Facebook_Id}
-            buttonText={`${t("Sign in with")} Facebook`}
-          />
-        </div>
-        <div
-          className="mt-0"
-          style={{ display: "flex", justifyContent: "center" }}
-        >
-          <HorizontalLine />
-        </div>
-        <div
-          className="mt-0"
-          style={{ display: "flex", justifyContent: "center" }}
-        >
-          <input
-            placeholder={t("Email")}
-            type="text"
-            name="email"
-            onChange={(e) => {
-              reset();
-              handleInput(e);
-            }}
-            className="form-control"
+            loading={serverWorking && method == "facebook"}
+            disabled={serverWorking || validationError}
             style={{ width: login_button_size }}
+            buttonText={`${t("Sign in with")} Facebook`}
+            handleLogin={(email, name) => {
+              setMethod("facebook");
+              handleLogin(email, name);
+            }}
           />
         </div>
+
         <div
           className="mt-2"
           style={{ display: "flex", justifyContent: "center" }}
         >
-          <SmartButton
-            text={t("Sign in with Email")}
-            loading={serverWorking}
-            disabled={validationError}
-            innerClassName="btn background-getstarted"
+          <SmartInput
+            style={{ width: login_button_size }}
+            loading={serverWorking && method == "email"}
+            disabled={serverWorking || validationError}
+            onChange={handleInput}
+            name="email"
             onClick={(e) => {
+              setMethod("email");
               if (!validateAll()) launch("Trial Pack", form.email);
             }}
-            style={{ width: login_button_size }}
+            buttonLabel={t("Sign in")}
+            placeholder={t("Email")}
+            buttonBackgroundColor={"#197BA9"}
           />
         </div>
         <div className="my-3 row g-3">
           <div className="col-sm-3"></div>
           <div className="col-sm-6">
             <SmartError error={validationError || serverError} />
-            <SmartSuccess message={data} />
+            <SmartSuccess message={data?.message} />
           </div>
         </div>
       </div>

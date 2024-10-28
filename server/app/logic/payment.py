@@ -143,10 +143,10 @@ def create_trial(price_nickname, customer_id=None, customer_email=None, process_
     try:
         store = config.get_store()
         product_id = price_nickname.replace(' ', '_')
-        existing_orders = store.get_entity_by(store.order, {'customer_email': customer_email, 'product_id':product_id})
+        existing_order = store.get_entity_by(store.order, {'customer_email': customer_email, 'product_id':product_id})
 
-        if existing_orders:
-            raise ApiKeyError("Trial already used by this customer.")
+        if existing_order:
+            return {'status':'existing','api_key':existing_order.get('api_key')}
 
         price = store.get_entity_by(store.price, {'nickname': price_nickname}, exception_safe=False)
         order = {
@@ -161,7 +161,7 @@ def create_trial(price_nickname, customer_id=None, customer_email=None, process_
             process_order(order)
 
         store.save_entity(store.order, order)
-        return "Trial created. Check your email."
+        return {'status' : 'new' , 'message' : "Trial created! Please check your email (including the spam folder) for further instructions."}
 
     except ApiKeyError as e:
         raise e

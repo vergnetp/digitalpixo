@@ -21,11 +21,7 @@ const DocumentTranslator = () => {
   const { t } = useTranslation();
   const remaining_credits_call = useFunction(server.get_remaining_credits);
   const [nbUses, setNbUses] = useState(0);
-  const [apiKey, setApiKey] = useState(
-    server.get_env() === "prod"
-      ? null
-      : process.env.NEXT_PUBLIC_APP_ADMIN_TOKEN?.trim()
-  );
+  const [apiKey, setApiKey] = useState("");
   const [showApiKey, setShowApiKey] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -38,7 +34,16 @@ const DocumentTranslator = () => {
   useEffect(() => {
     const queryParameters = new URLSearchParams(window.location.search);
     const key = queryParameters.get("key");
-    if (key) setApiKey(key);
+
+    if (key) {
+      setApiKey(key);
+    } else {
+      setApiKey(
+        server.get_env() === "prod"
+          ? null
+          : process.env.NEXT_PUBLIC_APP_ADMIN_TOKEN?.trim()
+      );
+    }
   }, []);
 
   useEffect(() => {
@@ -403,7 +408,7 @@ const DocumentTranslator = () => {
                       : translateAllFiles
                   }
                 >
-                  {remaining_credits_call.data ? (
+                  {remaining_credits_call.data && apiKey ? (
                     <span
                       className={
                         "position-absolute top-0 start-100 translate-middle badge rounded-pill bg-" +

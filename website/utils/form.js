@@ -84,7 +84,7 @@ export const useForm = (initialForm = {}, validateForm = null) => {
   const handleInput = useCallback(
     (e) => {
       if (!isMounted()) return;
-
+      console.log(e);
       const { name, value } = e.target;
       setState((prevState) => {
         const updatedForm = { ...prevState.form, [name]: value };
