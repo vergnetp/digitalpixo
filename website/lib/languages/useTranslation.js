@@ -13,9 +13,9 @@ export const TranslationProvider = ({ children }) => {
     if (translations[key] && translations[key][lang]) {
       return translations[key][lang];
     } else {
-      console.warn(
-        `Translation not found for key: ${key} and language: ${lang}`
-      );
+      //console.warn(
+      //  `Translation not found for key: ${key} and language: ${lang}`
+      //);
       return key; // Fallback to key if translation not found
     }
   };

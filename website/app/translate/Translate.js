@@ -32,8 +32,10 @@ const DocumentTranslator = () => {
   const [deleteOnly, setDeleteOnly] = useState(false);
 
   useEffect(() => {
-    const queryParameters = new URLSearchParams(window.location.search);
-    const key = queryParameters.get("key");
+    let key = "";
+    if (typeof window !== "undefined") {
+      key = sessionStorage.getItem("api_key");
+    }
 
     if (key) {
       setApiKey(key);
@@ -370,8 +372,8 @@ const DocumentTranslator = () => {
               <div className={`${cellClass}`}>
                 <input
                   type={showApiKey ? "text" : "password"}
-                  defaultValue={apiKey || ""}
-                  onBlur={(e) => setApiKey(e.target.value)}
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
                   className="form-control form-control-sm"
                   placeholder="..."
                 />

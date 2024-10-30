@@ -6,7 +6,10 @@ import translations from "../config/translations.json";
 
 const LanguageSelector = ({ handleLanguageChange, className }) => {
   const { t } = useTranslation();
-  const languages = Object.keys(translations["HeroVideoLoading"]);
+  let languages = ["English"];
+  try {
+    languages = Object.keys(translations[Object.keys(translations)[0]]);
+  } catch (e) {}
   return (
     <div className={`form-group ${className}`}>
       <select
@@ -132,8 +135,8 @@ export const Menu = (props) => {
         </nav>
         <Link
           className="btn-getstarted mx-2"
-          href="/translate"
-          title={t("MenuTranslateAlt")}
+          href="/signin"
+          title={t("MenuSigninAlt")}
         >
           {t("MenuTranslate")}
         </Link>

@@ -114,7 +114,7 @@ export const Hero = (props) => {
             </p>
             <div className="d-flex">
               <a
-                href="/register"
+                href="/signin"
                 className="btn-get-started"
                 title={t("HeroRegisterLinkAlt")}
               >

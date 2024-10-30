@@ -21,7 +21,7 @@ export const CallAction = (props) => {
           <div className="col-xl-3 cta-btn-container text-center">
             <a
               className="cta-btn align-middle"
-              href="/register"
+              href="/signin"
               title={t("CallTryItAlt")}
             >
               {t("CallTryIt")}

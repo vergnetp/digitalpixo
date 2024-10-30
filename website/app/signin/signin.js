@@ -21,7 +21,7 @@ const Google_Id =
 const nbUses =
   products.data.filter((p) => p.id === "Trial_Pack")[0]?.number_uses || 1;
 
-const Register = () => {
+const Signin = () => {
   const { t } = useTranslation();
   const [method, setMethod] = useState(null);
   const { data, serverError, serverWorking, launch, reset } = useFunction(
@@ -45,11 +45,13 @@ const Register = () => {
   }, [data]);
 
   const goTranslate = (api_key) => {
-    if (api_key) router.push("/translate?key=" + api_key);
+    if (api_key) {
+      sessionStorage.setItem("api_key", api_key);
+      //router.push("/translate");
+    }
   };
 
   const handleLogin = (email, name) => {
-    console.log("Will create a trial or login:", email);
     launch("Trial Pack", email);
   };
 
@@ -152,4 +154,4 @@ const Register = () => {
   );
 };
 
-export default Register;
+export default Signin;

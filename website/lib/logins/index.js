@@ -1,12 +1,26 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   GoogleOAuthProvider,
   googleLogout,
   useGoogleLogin,
 } from "@react-oauth/google";
-import { jwtDecode } from "jwt-decode";
 import { BiFacebook, BiGoogle } from "../../smart/SmartIcons";
+import { useTranslation } from "../languages/useTranslation";
+
+const decodeToken = async (accessToken) => {
+  const response = await fetch(
+    "https://www.googleapis.com/oauth2/v3/userinfo",
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+
+  const data = await response.json();
+  return { email: data.email, name: data.name };
+};
 
 // Style configuration for login buttons
 const loginButtonStyle = {
@@ -26,6 +40,17 @@ const loginButtonStyle = {
   gap: "8px",
 };
 
+const LoadingButton = ({ style }) => (
+  <div style={{ cursor: "not-allowed", ...loginButtonStyle, ...style }}>
+    Loading...
+    <span
+      className="spinner-border spinner-border-sm"
+      role="status"
+      aria-hidden="true"
+    ></span>
+  </div>
+);
+
 /**
  * Renders a Google Login button component with OAuth support.
  *
@@ -33,29 +58,44 @@ const loginButtonStyle = {
  * @param {string} buttonText - Text displayed on the button.
  * @param {Object} style - Optional custom styles for the button.
  * @param {string} className - Optional CSS classes for additional styling.
- * @param {Function} handleLogin - Callback invoked upon successful login, receiving user's email and name: (email, name) => {}
+ * @param {boolean} loading - Indicates if the button is in a loading state.
+ * @param {boolean} disabled - Disables the button if true.
+ * @param {Function} handleLogin - Callback for successful login, receives email and name.
  * @returns {JSX.Element} GoogleLogin component with GoogleOAuthProvider.
  */
 export const GoogleLogin = ({
   id,
   loading,
-  disabled,
+  disabled = false,
   buttonText = "Sign in with Google",
   style = loginButtonStyle,
   className = "",
   handleLogin = (email, name) => {},
 }) => {
+  const [logged, setLogged] = useState(false);
+  if (logged)
+    return (
+      <GoogleLogoutButton
+        style={style}
+        handleLogout={() => {
+          setLogged(false);
+        }}
+      />
+    );
   if (loading) {
-    return "loading...";
+    return <LoadingButton style={style} />;
   }
   return (
     <GoogleOAuthProvider clientId={id}>
       <_GoogleLogin
-        id={id}
         buttonText={buttonText}
         style={style}
         className={className}
-        handleLogin={handleLogin}
+        disabled={disabled}
+        handleLogin={(email, name) => {
+          setLogged(true);
+          handleLogin(email, name);
+        }}
       />
     </GoogleOAuthProvider>
   );
@@ -64,35 +104,45 @@ export const GoogleLogin = ({
 /**
  * Internal Google Login button handling actual login and response decoding.
  *
- * @param {string} id - Google Client ID.
  * @param {string} buttonText - Text displayed on the button.
  * @param {Object} style - Custom button styles.
  * @param {string} className - Additional CSS classes.
+ * @param {boolean} disabled - Disables the button if true.
  * @param {Function} handleLogin - Callback for login, receives email and name: (email, name) => {}
  * @returns {JSX.Element} Clickable Google login button.
  */
 const _GoogleLogin = ({
-  id,
   buttonText,
   style = loginButtonStyle,
   className = "",
+  disabled = false,
   handleLogin = (email, name) => {},
 }) => {
   const login = useGoogleLogin({
     onSuccess: (response) => {
-      const token = response.credential;
-      const decoded = jwtDecode(token);
-      const email = decoded.email;
-      const name = decoded.name;
-      handleLogin(email, name);
+      const token = response.access_token;
+      decodeToken(token).then((decoded) => {
+        const email = decoded.email;
+        const name = decoded.name;
+        handleLogin(email, name);
+      });
+    },
+    error_callback: (error) => {
+      console.error("Error during login:", error);
     },
     onError: (err) => console.error("Google login error:", err),
   });
 
   return (
     <div
-      onClick={() => login()}
-      style={{ ...loginButtonStyle, ...style }}
+      onClick={() => {
+        if (!disabled) login();
+      }}
+      style={{
+        ...loginButtonStyle,
+        ...style,
+        cursor: disabled ? "not-allowed" : "pointer",
+      }}
       className={className}
     >
       <BiGoogle color="#3b5998" size="20" />
@@ -120,6 +170,7 @@ export const FacebookLogin = ({
   className = "",
   handleLogin = (email, name) => {},
 }) => {
+  const [logged, setLogged] = useState(false);
   useEffect(() => {
     // Initialize Facebook SDK asynchronously
     window.fbAsyncInit = function () {
@@ -157,7 +208,19 @@ export const FacebookLogin = ({
       { scope: "email,public_profile" }
     );
   };
-  if (loading) return "loading..";
+
+  if (logged)
+    return (
+      <GoogleLogoutButton
+        style={style}
+        handleLogout={() => {
+          setLogged(false);
+        }}
+      />
+    );
+
+  if (loading) return <LoadingButton style={style} />;
+
   return (
     <div
       onClick={handleFacebookLogin}
@@ -181,10 +244,11 @@ export const FacebookLogin = ({
  */
 export const GoogleLogoutButton = ({
   handleLogout = () => {},
-  buttonText = "Logout",
+  buttonText = null,
   style = loginButtonStyle,
   className = "",
 }) => {
+  const { t } = useTranslation();
   return (
     <div
       onClick={(e) => {
@@ -194,7 +258,8 @@ export const GoogleLogoutButton = ({
       style={{ ...loginButtonStyle, ...style }}
       className={className}
     >
-      <span>{buttonText}</span>
+      <BiGoogle color="#3b5998" size="20" />
+      <span>{buttonText || `${t("Logout from")} Google`}</span>
     </div>
   );
 };
@@ -210,10 +275,11 @@ export const GoogleLogoutButton = ({
  */
 export const FacebookLogoutButton = ({
   handleLogout = () => {},
-  buttonText = "Logout from Facebook",
+  buttonText = null,
   style = loginButtonStyle,
   className = "",
 }) => {
+  const { t } = useTranslation();
   const handleFacebookLogout = () => {
     window.FB.logout((response) => {
       console.log("User logged out from Facebook:", response);
@@ -227,7 +293,8 @@ export const FacebookLogoutButton = ({
       style={{ ...loginButtonStyle, ...style }}
       className={className}
     >
-      <span>{buttonText}</span>
+      <BiFacebook color="#3b5998" size="20" />
+      <span>{buttonText || `${t("Logout from")} Facebook`}</span>
     </div>
   );
 };
