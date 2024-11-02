@@ -72,19 +72,28 @@ export const GoogleLogin = ({
   className = "",
   handleLogin = (email, name) => {},
 }) => {
+  const { t } = useTranslation();
   const [logged, setLogged] = useState(false);
-  if (logged)
-    return (
-      <GoogleLogoutButton
-        style={style}
-        handleLogout={() => {
-          setLogged(false);
-        }}
-      />
-    );
   if (loading) {
     return <LoadingButton style={style} />;
   }
+
+  if (logged) {
+    return (
+      <div
+        onClick={(e) => {
+          googleLogout();
+          setLogged(false);
+        }}
+        style={{ ...loginButtonStyle, ...style }}
+        className={className}
+      >
+        <BiGoogle color="#3b5998" size="20" />
+        <span>{`${t("Logout from")} Google`}</span>
+      </div>
+    );
+  }
+
   return (
     <GoogleOAuthProvider clientId={id}>
       <_GoogleLogin
@@ -169,8 +178,12 @@ export const FacebookLogin = ({
   style = loginButtonStyle,
   className = "",
   handleLogin = (email, name) => {},
+  handleLogout = () => {},
 }) => {
+  const { t } = useTranslation();
   const [logged, setLogged] = useState(false);
+  const [accessToken, setAccessToken] = useState(null);
+
   useEffect(() => {
     // Initialize Facebook SDK asynchronously
     window.fbAsyncInit = function () {
@@ -193,14 +206,21 @@ export const FacebookLogin = ({
     })(document, "script", "facebook-jssdk");
   }, [id]);
 
-  // Function to handle Facebook login and capture user details
   const handleFacebookLogin = () => {
     window.FB.login(
       (response) => {
         if (response.authResponse) {
-          window.FB.api("/me", { fields: "name,email" }, (userInfo) => {
-            handleLogin(userInfo.email, userInfo.name);
-          });
+          const token = response.authResponse.accessToken;
+          setAccessToken(token);
+          // Use the token in the API call to get user info
+          window.FB.api(
+            "/me",
+            { fields: "name,email", access_token: token },
+            (userInfo) => {
+              handleLogin(userInfo.email, userInfo.name);
+              setLogged(true);
+            }
+          );
         } else {
           console.warn("User cancelled login or did not fully authorize.");
         }
@@ -209,92 +229,60 @@ export const FacebookLogin = ({
     );
   };
 
-  if (logged)
-    return (
-      <GoogleLogoutButton
-        style={style}
-        handleLogout={() => {
-          setLogged(false);
-        }}
-      />
-    );
+  const handleFacebookLogout = () => {
+    if (accessToken) {
+      window.FB.api(
+        "/me/permissions",
+        "delete",
+        { access_token: accessToken },
+        () => {
+          window.FB.logout(() => {
+            console.log("User logged out successfully.");
+            handleLogout();
+            setLogged(false);
+            setAccessToken(null); // Clear access token on logout
+          });
+        }
+      );
+    } else {
+      console.warn("No access token found for logout.");
+    }
+  };
 
   if (loading) return <LoadingButton style={style} />;
 
+  if (logged)
+    return (
+      <div
+        onClick={() => {
+          if (!disabled) handleFacebookLogout();
+        }}
+        style={{
+          ...loginButtonStyle,
+          ...style,
+          cursor: disabled ? "not-allowed" : "pointer",
+        }}
+        className={className}
+      >
+        <BiFacebook color="#3b5998" size="20" />
+        <span>{`${t("Logout from")} Facebook`}</span>
+      </div>
+    );
+
   return (
     <div
-      onClick={handleFacebookLogin}
-      style={{ ...loginButtonStyle, ...style }}
+      onClick={() => {
+        if (!disabled) handleFacebookLogin();
+      }}
+      style={{
+        ...loginButtonStyle,
+        ...style,
+        cursor: disabled ? "not-allowed" : "pointer",
+      }}
       className={className}
     >
       <BiFacebook color="#3b5998" size="20" />
       <span>{buttonText}</span>
-    </div>
-  );
-};
-
-/**
- * Logout button component that component that logs out the user from Google.
- *
- * @param {Function} handleLogout - Callback for additional actions after logout.
- * @param {string} buttonText - Text displayed on the button.
- * @param {Object} style - Custom button styles.
- * @param {string} className - Additional CSS classes.
- * @returns {JSX.Element} Logout button component.
- */
-export const GoogleLogoutButton = ({
-  handleLogout = () => {},
-  buttonText = null,
-  style = loginButtonStyle,
-  className = "",
-}) => {
-  const { t } = useTranslation();
-  return (
-    <div
-      onClick={(e) => {
-        googleLogout();
-        handleLogout();
-      }}
-      style={{ ...loginButtonStyle, ...style }}
-      className={className}
-    >
-      <BiGoogle color="#3b5998" size="20" />
-      <span>{buttonText || `${t("Logout from")} Google`}</span>
-    </div>
-  );
-};
-
-/**
- * FacebookLogoutButton component that logs out the user from Facebook.
- *
- * @param {Function} handleLogout - Callback for additional actions after logout.
- * @param {string} buttonText - Text displayed on the button.
- * @param {Object} style - Custom button styles.
- * @param {string} className - Additional CSS classes.
- * @returns {JSX.Element} Facebook Logout button component.
- */
-export const FacebookLogoutButton = ({
-  handleLogout = () => {},
-  buttonText = null,
-  style = loginButtonStyle,
-  className = "",
-}) => {
-  const { t } = useTranslation();
-  const handleFacebookLogout = () => {
-    window.FB.logout((response) => {
-      console.log("User logged out from Facebook:", response);
-      handleLogout();
-    });
-  };
-
-  return (
-    <div
-      onClick={handleFacebookLogout}
-      style={{ ...loginButtonStyle, ...style }}
-      className={className}
-    >
-      <BiFacebook color="#3b5998" size="20" />
-      <span>{buttonText || `${t("Logout from")} Facebook`}</span>
     </div>
   );
 };

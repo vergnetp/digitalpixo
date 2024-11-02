@@ -14,6 +14,7 @@
  * @param {boolean} loading - Shows a loading spinner on the button when true.
  * @param {Function} onClick - Callback function to handle button click event.
  * @param {Function} onChange - Callback function to handle input change event.
+ * @param {Function} onBlur - Callback function to handle input blur event.
  *
  * @returns {JSX.Element} SmartInput component with a stylized input field and button inside it.
  */
@@ -30,6 +31,7 @@ export const SmartInput = ({
   loading = false,
   onClick,
   onChange,
+  onBlur,
 }) => {
   return (
     <div className="input-group" style={style}>
@@ -37,6 +39,7 @@ export const SmartInput = ({
         type={type}
         name={name}
         onChange={onChange}
+        onBlur={onBlur}
         className={`form-control ${className}`}
         placeholder={placeholder}
       />

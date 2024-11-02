@@ -53,8 +53,7 @@ const Paid = ({ api_key }) => {
               {t("Success5")} <Link href="/instructions">{t("Success6")}</Link>
             </p>
             <p className="mt-2">
-              {t("Success7")}{" "}
-              <Link href={"/trial?key=" + api_key}>{t("Success8")}</Link>.
+              {t("Success7")} <Link href={"/translate"}>{t("Success8")}</Link>.
             </p>
           </div>
         </div>
@@ -86,6 +85,7 @@ const Success = () => {
     const id = location.search.replace("?session_id=", "");
     let session = await server.getSession(id);
     setApi(session.api_key);
+    sessionStorage.setItem("api_key", session.api_key);
     return session;
   });
   useEffect(() => {

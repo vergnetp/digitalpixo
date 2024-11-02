@@ -53,7 +53,13 @@ export const validateField = (
  *
  * @param {Object} [initialForm={}] - The initial state of the form fields.
  * @param {Function|null} [validateForm=null] - A custom form validation function. Takes the form (e.g. {name:'phil'}) and returns the errors object (e.g. {name:'bad name'}).
- * @returns {Object} - An object containing the form state, validation errors, and handlers for input and form reset.
+ * @returns {Object} - An object {form, validationError, validationErrors, handleInput, validateAll, reset}
+ *
+ * - validationError: the latest error (i.e. of the latets field modified by user)
+ * - validationErrors: dictionary of errors (e.g. {'name':'bad name'})
+ * - handleInput: to be passed to onChange or onBlur of the input, which has to have a name (handleInut modify the form based on the name/value of the input)
+ * - validateAll: could be called upon submit of the form (especially if not using onChange/onBlur, or if validation requires analysis of multiple fields)
+ * - reset: to rest the form to initialForm
  */
 export const useForm = (initialForm = {}, validateForm = null) => {
   const isMounted = useMountedState();
@@ -84,7 +90,6 @@ export const useForm = (initialForm = {}, validateForm = null) => {
   const handleInput = useCallback(
     (e) => {
       if (!isMounted()) return;
-      console.log(e);
       const { name, value } = e.target;
       setState((prevState) => {
         const updatedForm = { ...prevState.form, [name]: value };

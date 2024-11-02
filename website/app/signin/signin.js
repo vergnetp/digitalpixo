@@ -11,6 +11,8 @@ import products from "../../../config/products.json";
 import { GoogleLogin, FacebookLogin } from "../../lib/logins";
 import "../../styles/horizontalline.css";
 import { SmartInput, SmartLine } from "../../smart";
+import { Debug, debug } from "../../lib/debug/Debug";
+import * as config from "../../config";
 
 const login_button_size = "320px";
 
@@ -24,6 +26,7 @@ const nbUses =
 const Signin = () => {
   const { t } = useTranslation();
   const [method, setMethod] = useState(null);
+  const [socialEmail, setSocialEmail] = useState(null);
   const { data, serverError, serverWorking, launch, reset } = useFunction(
     server.create_trial
   );
@@ -41,23 +44,47 @@ const Signin = () => {
 
   const router = useRouter();
   useEffect(() => {
-    if (data && data.api_key) goTranslate(data.api_key);
+    if (data) debug("data changed");
+    if (data && data.api_key && (method !== "email" || config.userFriendly)) {
+      goTranslate(data.api_key);
+    }
+    if (data && !data.api_key && (method !== "email" || config.userFriendly)) {
+      launch("Trial Pack", socialEmail);
+    }
   }, [data]);
 
   const goTranslate = (api_key) => {
+    debug("goTranslate called");
     if (api_key) {
+      debug("will navigate to translate...");
       sessionStorage.setItem("api_key", api_key);
       //router.push("/translate");
+      debug("NEW PAGE");
+    } else {
+      debug("goTranslate cancelled as no api_key");
     }
   };
 
   const handleLogin = (email, name) => {
+    setSocialEmail(email);
+    debug(
+      `Social media login successfull for ${email} (${name}), so will create Trial pack...`
+    );
     launch("Trial Pack", email);
   };
 
   return (
     <>
       <section />
+      <Debug
+        states={[
+          { name: "serverWorking", value: serverWorking },
+          { name: "data", value: data },
+          { name: "method", value: method },
+          { name: "socialEmail", value: socialEmail },
+          { name: "keyForm", value: keyForm },
+        ]}
+      />
       <section className="section">
         <div className="container section-title pb-0" data-aos="fade-up">
           <h2>{t("Sign in")}</h2>
@@ -74,7 +101,7 @@ const Signin = () => {
             style={{ width: login_button_size }}
             type={"password"}
             name="api_key"
-            onChange={keyForm.handleInput}
+            onBlur={keyForm.handleInput}
             onClick={(e) => goTranslate(keyForm.form.api_key)}
             buttonLabel={t("Ok")}
             placeholder={t("TranslateKey")}
@@ -131,11 +158,11 @@ const Signin = () => {
             style={{ width: login_button_size }}
             loading={serverWorking && method == "email"}
             disabled={serverWorking || validationError}
-            onChange={handleInput}
+            onBlur={handleInput}
             name="email"
             onClick={(e) => {
               setMethod("email");
-              if (!validateAll()) launch("Trial Pack", form.email);
+              if (!validateAll()) handleLogin(form.email);
             }}
             buttonLabel={t("Sign in")}
             placeholder={t("Email")}
