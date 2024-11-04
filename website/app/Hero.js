@@ -6,7 +6,7 @@ import { useTranslation } from "../lib/languages/useTranslation";
 import YouTube from "react-youtube";
 
 const useYoutube = true;
-const videoId = useYoutube ? "https://youtu.be/f0fw2Z0tJNw" : "x9745bg";
+const videoId = useYoutube ? "f0fw2Z0tJNw" : "x9745bg";
 
 export const DemoModal = ({
   show,
