@@ -53,7 +53,11 @@ export const DemoModal = ({
         .catch((e) => console.error(e));
     }
   }, [isSDKLoaded, show, videoPlatform]);
-
+  useEffect(() => {
+    if (show) {
+      if (videoPlatform === "youtube") player?.target?.playVideo();
+    }
+  }, [show]);
   // Handle modal close and pause video
   const handleClose = () => {
     if (player) {
@@ -67,7 +71,6 @@ export const DemoModal = ({
   // YouTube onReady handler
   const onYouTubeReady = (event) => {
     setPlayer(event); // Set the YouTube player instance
-    event.target.playVideo();
   };
 
   // Render modal with conditional content based on video platform
