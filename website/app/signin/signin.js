@@ -58,7 +58,7 @@ const Signin = () => {
     if (api_key) {
       debug("will navigate to translate...");
       sessionStorage.setItem("api_key", api_key);
-      //router.push("/translate");
+      router.push("/translate");
       debug("NEW PAGE");
     } else {
       debug("goTranslate cancelled as no api_key");

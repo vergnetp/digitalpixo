@@ -3,71 +3,83 @@ import { useState, useEffect } from "react";
 import "../styles/hero.css";
 import { BiPlayCircle } from "../smart/SmartIcons";
 import { useTranslation } from "../lib/languages/useTranslation";
+import YouTube from "react-youtube";
 
-export const DemoModal = ({ show, onClose }) => {
+const useYoutube = true;
+const videoId = useYoutube ? "https://youtu.be/f0fw2Z0tJNw" : "x9745bg";
+
+export const DemoModal = ({
+  show,
+  onClose,
+  videoId,
+  videoPlatform = "dailymotion",
+}) => {
   const { t } = useTranslation();
   const [isSDKLoaded, setIsSDKLoaded] = useState(false);
   const [player, setPlayer] = useState(null);
 
+  // Load Dailymotion SDK if needed
   useEffect(() => {
-    const loadDailymotionSDK = () => {
-      if (!document.getElementById("dailymotion_script")) {
-        const script = document.createElement("script");
-        script.id = "dailymotion_script";
-        script.src = "https://geo.dailymotion.com/libs/player.js";
-        script.onload = () => {
+    if (videoPlatform === "dailymotion") {
+      const loadDailymotionSDK = () => {
+        if (!document.getElementById("dailymotion_script")) {
+          const script = document.createElement("script");
+          script.id = "dailymotion_script";
+          script.src = "https://geo.dailymotion.com/libs/player.js";
+          script.onload = () => setIsSDKLoaded(true);
+          script.onerror = () =>
+            console.error("Failed to load Dailymotion library");
+          document.body.appendChild(script);
+        } else {
           setIsSDKLoaded(true);
-        };
-        script.onerror = () =>
-          console.error("Failed to load Dailymotion library");
-        document.body.appendChild(script);
-      } else {
-        setIsSDKLoaded(true);
-      }
-    };
+        }
+      };
 
-    loadDailymotionSDK();
-  }, []);
+      loadDailymotionSDK();
+    } else {
+      setIsSDKLoaded(true); // For YouTube, SDK is handled by react-youtube
+    }
+  }, [videoPlatform]);
 
+  // Initialize Dailymotion player when SDK is loaded and modal is shown
   useEffect(() => {
-    if (isSDKLoaded && !player) {
+    if (isSDKLoaded && videoPlatform === "dailymotion" && show && !player) {
       window.dailymotion
         ?.createPlayer("my-dailymotion-player", {
-          video: "x9745bg",
-          params: {
-            startTime: 0,
-            mute: false,
-            loop: true,
-          },
+          video: videoId,
+          params: { startTime: 0, mute: false, loop: true },
         })
-        .then((player) => {
-          setPlayer(player);
-        })
+        .then((dmPlayer) => setPlayer(dmPlayer))
         .catch((e) => console.error(e));
     }
-  }, [isSDKLoaded, show]);
+  }, [isSDKLoaded, show, videoPlatform]);
 
+  // Handle modal close and pause video
   const handleClose = () => {
-    // Pause the video when the modal is closed
-    player?.pause();
-    onClose(); // Close the modal
+    if (player) {
+      videoPlatform === "dailymotion"
+        ? player.pause()
+        : player?.target?.pauseVideo();
+    }
+    onClose();
   };
 
+  // YouTube onReady handler
+  const onYouTubeReady = (event) => {
+    setPlayer(event); // Set the YouTube player instance
+    event.target.playVideo();
+  };
+
+  // Render modal with conditional content based on video platform
   return (
     <div className={`modal ${show ? "d-block" : "d-none"}`} tabIndex="-1">
       <div
         className="modal-dialog modal-dialog-centered modal-lg"
-        style={{
-          height: "90vh",
-          maxHeight: "90vh",
-        }}
+        style={{ height: "90vh", maxHeight: "90vh" }}
       >
         <div className="modal-content">
-          {/* Header */}
           <div className="header modal-header text-white p-3 d-flex justify-content-between align-items-center">
-            <span className="mx-auto text-center" style={{}}>
-              Demo
-            </span>
+            <span className="mx-auto text-center">Demo</span>
             <button
               type="button"
               className="btn-close btn-close-white ms-0"
@@ -75,15 +87,20 @@ export const DemoModal = ({ show, onClose }) => {
               onClick={handleClose}
             ></button>
           </div>
-
-          {/* Content */}
-          <div
-            className="modal-body text-center p-0" // Remove margin
-          >
-            {/* Dailymotion video */}
-            <div style={{ color: "black" }}>
+          <div className="modal-body text-center p-0">
+            {videoPlatform === "youtube" ? (
+              <YouTube
+                videoId={videoId} // Replace with actual YouTube video ID
+                opts={{
+                  height: "400",
+                  width: "100%",
+                  playerVars: { autoplay: 1, mute: 0, loop: 1, start: 0 },
+                }}
+                onReady={onYouTubeReady}
+              />
+            ) : (
               <div id="my-dailymotion-player">{t("HeroVideoLoading")}</div>
-            </div>
+            )}
           </div>
         </div>
       </div>
@@ -99,6 +116,8 @@ export const Hero = (props) => {
       <DemoModal
         show={showDemoModal}
         onClose={(e) => setShowDemoModal(false)}
+        videoPlatform={useYoutube ? "youtube" : "dailymotion"}
+        videoId={videoId}
       />
       <div className="container">
         <div className="row gy-4">
