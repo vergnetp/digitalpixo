@@ -97,7 +97,7 @@ export const DemoModal = ({
                 opts={{
                   height: "400",
                   width: "100%",
-                  playerVars: { autoplay: 1, mute: 0, loop: 1, start: 0 },
+                  playerVars: { autoplay: 0, mute: 0, loop: 1, start: 0 },
                 }}
                 onReady={onYouTubeReady}
               />
