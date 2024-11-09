@@ -21,7 +21,9 @@ const DocumentTranslator = () => {
   const { t } = useTranslation();
   const remaining_credits_call = useFunction(server.get_remaining_credits);
   const [nbUses, setNbUses] = useState(0);
+  const [email, setEmail] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [sendEmail, setSendEmail] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -127,7 +129,7 @@ const DocumentTranslator = () => {
         translationModel,
         deleteOnly,
         fileStatuses[index].sendEmail
-          ? remaining_credits_call.data?.email
+          ? email || remaining_credits_call.data?.email
           : null
       );
 
@@ -199,7 +201,7 @@ const DocumentTranslator = () => {
         progress: 0,
         translatedFile: null,
         error: null,
-        sendEmail: false,
+        sendEmail: sendEmail,
       })),
     ]);
   };
@@ -227,6 +229,7 @@ const DocumentTranslator = () => {
     });
   };
   const handleToggleEmailAll = (checked) => {
+    setSendEmail(checked);
     setFileStatuses((prevStatuses) => {
       const newStatuses = prevStatuses.map((s) => ({
         ...s,
@@ -272,45 +275,53 @@ const DocumentTranslator = () => {
               onError={setError}
               onDrop={handleDrop}
             />
-            {/* Delete only option */}
 
-            <div className="my-0 row g-3">
-              <div className="col-12 col-form-label">
-                <div className="row">
-                  <div className="col-auto">
-                    <input
-                      type="checkbox"
-                      className="form-check-input me-2"
-                      checked={deleteOnly}
-                      onChange={() => setDeleteOnly(!deleteOnly)}
-                    />
-                    <label
-                      className="form-check-label me-3"
-                      htmlFor="exampleCheck1"
-                    >
-                      {t("TranslateTextOnly")}
-                    </label>
-                  </div>
-                  {remaining_credits_call.data?.email && (
-                    <div className="col-auto">
-                      <input
-                        type="checkbox"
-                        className="form-check-input me-2"
-                        defaultChecked={false}
-                        onChange={(e) => handleToggleEmailAll(e.target.checked)}
-                      />
-                      <label
-                        className="form-check-label"
-                        htmlFor="exampleCheck1"
-                      >
-                        {t("TranslateSendEmail")}{" "}
-                        {remaining_credits_call.data?.email}
-                      </label>
-                    </div>
-                  )}
+            <div className="mt-3 row align-items-center">
+              {/* Delete Only Section */}
+              <div className="col-auto d-flex align-items-center">
+                <div className="form-check mb-0">
+                  <input
+                    type="checkbox"
+                    className="form-check-input mt-1"
+                    checked={deleteOnly}
+                    onChange={() => setDeleteOnly(!deleteOnly)}
+                    id="exampleCheck1"
+                  />
+                  <label
+                    className="form-check-label text-nowrap"
+                    htmlFor="exampleCheck1"
+                  >
+                    {t("TranslateTextOnly")}
+                  </label>
                 </div>
               </div>
+
+              {/* Email Section */}
+              <div className="col-auto d-flex align-items-center">
+                <div className="form-check mb-0">
+                  <input
+                    type="checkbox"
+                    className="form-check-input mt-1"
+                    defaultChecked={false}
+                    onChange={(e) => handleToggleEmailAll(e.target.checked)}
+                    id="exampleCheck2"
+                  />
+                  <label
+                    className="form-check-label text-nowrap"
+                    htmlFor="exampleCheck2"
+                  >
+                    {t("TranslateSendEmail")}
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  className="form-control form-control-sm ms-2"
+                  value={email || remaining_credits_call.data?.email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
             </div>
+
             {/* Translation model */}
             {SHOW_MODELS && (
               <div className="my-0 row g-3">
@@ -483,7 +494,7 @@ const DocumentTranslator = () => {
                   translatedFile={fileStatuses[index]?.translatedFile}
                   translatedFileName={fileStatuses[index]?.translatedFileName}
                   error={fileStatuses[index]?.error}
-                  emailAddress={remaining_credits_call.data?.email}
+                  emailAddress={email || remaining_credits_call.data?.email}
                   onClose={(e) => handleCloseStatusBar(index)}
                   onToggleEmail={(e) => handleToggleEmail(index)}
                   sendEmail={fileStatuses[index]?.sendEmail}
