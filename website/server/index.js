@@ -205,23 +205,26 @@ const helper = async (
     //console.log("json", js);
   } catch (e) {
     try {
-      //console.log("will try and get a blob");
+      // console.log("will try and get a blob");
       let blob = await blob_res.blob();
-
-      //console.log("blob loaded");
+      //  console.log("blob loaded");
       let extractedFileName = null;
 
       const contentDisposition = blob_res.headers.get("Content-Disposition");
 
       if (contentDisposition) {
-        const matches = /filename="(.+)"/.exec(contentDisposition);
+        const matches = /filename=([^;]+)/.exec(contentDisposition);
+        if (matches && matches[1]) {
+          extractedFileName = matches[1].trim(); // Remove any extra spaces
+        }
         if (matches.length > 1) {
-          extractedFileName = matches[1];
+          extractedFileName = matches[1].replaceAll('"', "");
 
           const file = new File([blob], extractedFileName, {
             type: blob.type, // Use the Blob's type for the MIME type
             lastModified: new Date().getTime(), // Use current time as the last modified time
           });
+
           return { status: "done", result: file };
         }
       }

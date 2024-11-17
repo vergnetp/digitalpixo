@@ -120,7 +120,7 @@ def delete_temp_files_by_id(doc_id: str) -> None:
     except Exception as e:
         raise TrackError(e)
 
-def launch_Files_cleaning(doc_id: str):
+def launch_files_cleaning(doc_id: str):
     """
     Spawn a thread that will delete all files matching resources/temp/{doc_id}*.*
     

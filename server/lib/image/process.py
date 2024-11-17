@@ -2,6 +2,8 @@ import cv2
 import base64
 import re
 import numpy as np
+from io import BytesIO
+from typing import Any, Union
 from PIL import Image, ImageDraw, ImageFont
 import lib.utils as utils
 import lib.log as logger
@@ -72,22 +74,44 @@ def get_text_color(img, debug=False):
     except Exception as e:
         raise TrackError(e)
 
-def read(img_path):
+def read(img_path: Union[str, bytes]) -> Any:
     """
-    Reads an image from a file path.
+    Reads an image from a file path or byte data.
 
     Args:
-        img_path (str): Path to the image file.
+        img_path (str|bytes): The image source. Can be a file path (str) or byte data (bytes).
 
     Returns:
         numpy.ndarray: The image in BGR format.
+
+    Raises:
+        TrackError: If an error occurs during reading the image.
     """
     try:
-        img = cv2.imread(img_path)
+        # If input is a file path (str)
+        if isinstance(img_path, str):
+            img = cv2.imread(img_path)
+        
+        # If input is bytes
+        elif isinstance(img_path, bytes):
+            # Convert bytes to numpy array
+            nparr = np.frombuffer(img_path, np.uint8)
+            # Decode the image from the byte data
+            img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+
+        # If none of the above, raise an error
+        else:
+            raise TypeError("Unsupported image source type")
+
+        # Check if the image was loaded successfully
+        if img is None:
+            raise ValueError("Failed to load image")
+
         return img
+
     except Exception as e:
         raise TrackError(e)
-    
+
 def show(img):
     """
     Display an image.
@@ -100,6 +124,22 @@ def show(img):
         pimg.show()
     except Exception as e:
         raise TrackError(e)
+    
+def pil_image_to_bytes(image: Image.Image, format: str = "PNG") -> bytes:
+    """
+    Convert a PIL Image to bytes.
+
+    Args:
+        image (Image.Image): The PIL Image to convert.
+        format (str): The image format to use (default is "PNG").
+
+    Returns:
+        bytes: The image as bytes.
+    """
+    with BytesIO() as output:
+        image.save(output, format=format)
+        return output.getvalue()    
+
     
 def cv_to_pil(img):
     """

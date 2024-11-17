@@ -1,5 +1,6 @@
 import uuid, os
-from fastapi.responses import FileResponse
+from io import BytesIO
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi import HTTPException, UploadFile, File, Form, APIRouter, Depends
 from typing import Optional
 import lib.log as logger
@@ -177,12 +178,16 @@ def convert_to_pdf(
     filename = file.filename  
 
     # Determine file extension and prepare file paths
-    ext = utils.get_file_extension(filename)    
-    input_path = utils.save_temp_file(file_content, filename)
-    output_path = input_path.replace(ext, 'pdf')
+    ext = utils.get_file_extension(filename)
+    output_path = utils.build_path(utils.get_temp_folder(),filename.replace(ext, 'pdf'))
    
-    lib.translate.convert_to_pdf(input_path, output_path)
+    pdf = lib.translate.convert_to_pdf(file_content, output_path)
 
-    media_type = utils.get_mime_type(output_path)
-    return FileResponse(output_path, media_type=media_type, filename=os.path.basename(output_path))    
+    media_type = utils.get_mime_type('.pdf')
+    return StreamingResponse(
+        BytesIO(pdf),
+        media_type=media_type,
+        headers={"Content-Disposition": f"attachment; filename={os.path.basename(output_path)}"}
+    )
+    #return FileResponse(output_path, media_type=media_type, filename=os.path.basename(output_path))    
     

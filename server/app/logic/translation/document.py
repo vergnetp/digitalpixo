@@ -1,4 +1,4 @@
-import json, time, uuid
+import json
 import threading, os
 import lib.log as logger
 from lib.errors import Error, ApiKeyError
@@ -152,7 +152,7 @@ def translate_document(
         # Determine file extension and prepare file paths
         ext = utils.get_file_extension(filename)
         file_name = f'{document_id}_input.{ext}'
-        input_path = utils.save_temp_file(file_content, file_name)
+        #input_path = utils.save_temp_file(file_content, file_name)
 
         # Convert PDF to DOCX for processing
         if editable and ext.lower() == 'pdf':
@@ -165,9 +165,13 @@ def translate_document(
         # Get language code
         language_code = translation.get_language_code(target_language, translation_model)
 
+        # TODO: Test in-memory way
+        from io import BytesIO        
+        input_path = file_content#BytesIO(file_content)
+
         # Translate the document using the specified model
         if document_model == 'digitalpixo':
-            translation.translate_document(input_path, output_path, target_language, translation_model, delete_only, onProgressChanged=handleProgressChanged, editable=editable)
+            translation.translate_document(input_path, output_path, target_language, translation_model, delete_only, onProgressChanged=handleProgressChanged, editable=editable,ext='.'+ext)
         elif document_model == 'deepl':
             deepl_translate_document(input_path, output_path, language_code, delete_only)            
         elif document_model == 'google':
@@ -196,7 +200,7 @@ def translate_document(
             except:
                 pass
             try:
-                emailer.send_email(subject, text=text, html=html, recipients=email.split(','), attached_file_path=file_path)
+                emailer.send_email(subject, text=text, html=html, recipients=email.split(','), attached_file=file_path)
             except Exception as e:             
                 logger.error(Error(e, f'Could not send the email with the translation to the customer. Original {original_filename}'))
         

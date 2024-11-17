@@ -31,6 +31,7 @@ import lib.utils as utils
 import lib.database as database
 from lib.errors import Error, TrackError
 import lib.translate as trans
+import lib.encrypt
 
 
 import lib.stripe as stripe
@@ -72,7 +73,8 @@ def translate_content():
 
 
 def test():
-    translate_content()
+    print(lib.encrypt.process_document(r'C:\Users\Phil\Documents\test.txt','mathilde'))
+    #translate_content()
     return
     try:
         lib.generate.call_chatGpt("Part of 'This is an important letter. My address is 20 Aldren Road London.', translate the following in French: 'My address is 20 Aldren Road London'")

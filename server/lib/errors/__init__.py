@@ -54,7 +54,7 @@ class Error(Exception):
             if hasattr(ob, 'location'):                
                 cache.append(ob.location)                
             else:
-                if len(traceback.extract_tb(ob.__traceback__)) > 0:
+                if hasattr(ob,'__traceback__') and len(traceback.extract_tb(ob.__traceback__)) > 0:
                     filename, lineno, funcname, text = traceback.extract_tb(ob.__traceback__)[-1]
                     location = '{0} {1} line {2}'.format(filename, funcname, lineno)
                 else:

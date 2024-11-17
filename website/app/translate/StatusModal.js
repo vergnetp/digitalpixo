@@ -47,7 +47,7 @@ export const StatusBarModal = ({
     } else if (["pptx", "docx", "xlsx"].includes(fileExtension)) {
       try {
         const result = await server.document_convert_to_pdf(file);
-        console.log("Converted to PDF:", result);
+        //console.log("Converted to PDF:", file.name, result);
         file = result.result; // Replace original file with converted PDF
       } catch (e) {
         console.error(`Error converting to PDF: ${e}`);
@@ -74,7 +74,7 @@ export const StatusBarModal = ({
   }, [show, originalFile, translatedFile]);
 
   const handleDimensions = (newDim) => {
-    console.log("handleDimensions", newDim);
+    //console.log("handleDimensions", newDim);
     setDim((prev) => ({
       width: Math.max(prev.width, newDim.width),
       height: Math.max(prev.height, newDim.height),
