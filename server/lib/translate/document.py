@@ -290,7 +290,7 @@ def translate_docx(
             for table in doc_obj.tables:
                 for row in table.rows:
                     for cell in row.cells:
-                        docx_find_segments(cell, cache)
+                        _docx_find_segments(cell, cache)
 
         except Exception as e:
             raise TrackError(e)
@@ -324,7 +324,7 @@ def translate_docx(
             for table in doc_obj.tables:
                 for row in table.rows:
                     for cell in row.cells:
-                        docx_replace_segments(cell, cache, delete_only)
+                        _docx_replace_segments(cell, cache, delete_only)
 
         except Exception as e:
             raise TrackError(e)

@@ -76,13 +76,14 @@ def decrypt(encrypted_data: bytes, password: str) -> bytes:
         raise TrackError(f"Decryption failed: {str(e)}")
 
 
-def save_temp(data: bytes | str, password: str = None) -> str:
+def save_temp(data: bytes | str, password: str = None, suffix='.dat') -> str:
     """
     Saves data to a temporary file, optionally encrypting it.
 
     Args:
         data (bytes | str): The data to save. Can be a file path (string) or raw bytes.
         password (str): An optional password for encrypting the data.
+        suffix (str): An optional suffix for the file, e.g. '.docx'. Defaults to '.dat'.
 
     Returns:
         str: The path to the temporary file containing the saved data.
@@ -107,7 +108,7 @@ def save_temp(data: bytes | str, password: str = None) -> str:
         final_data = encrypt(raw_data, password) if password else raw_data
 
         # Create a named temporary file
-        temp_file = tempfile.NamedTemporaryFile(delete=False)
+        temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
         #import lib.utils as utils
         #temp_file = utils.save_temp_file(final_data,'todel.docx')
         #return temp_file

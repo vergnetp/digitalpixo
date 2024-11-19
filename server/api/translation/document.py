@@ -95,12 +95,19 @@ def translate_document(
     doc_id = check_api_key_and_return_doc_id(api_key)
     def handleError():
         safe_refund_credit(api_key)
-    output_path = translation.translate_document(
+    res = translation.translate_document(
         file.file.read(), file.filename, doc_id, target_language, translation_model, 
         document_model='digitalpixo', delete_only=delete_only, email_addresses=email_addresses, editable=editable, api_key=api_key, onError=handleError
     )
-    media_type = utils.get_mime_type(output_path)
-    return FileResponse(output_path, media_type=media_type, filename=os.path.basename(output_path))
+    data = res.get('data')
+    filename = res.get('filename')
+    media_type = utils.get_mime_type(filename)
+    return StreamingResponse(
+            BytesIO(data),
+            media_type=media_type,
+            headers={"Content-Disposition": f"attachment; filename={filename}"}
+        )
+    #return FileResponse(data, media_type=media_type, filename=filename)
     
 
 @router.post('/document/request_translation', tags=['document'])
@@ -152,11 +159,15 @@ def get_translation_status(document_id: str) -> dict:
     """      
     response = translation.get_translated_document(document_id)
     if response.get('status') == 'done':
-        file_path = response.get('result')            
-        if file_path is None:
-            raise Error(None, f"Could not find the translated document {document_id}")
-        media_type = utils.get_mime_type(file_path)
-        return FileResponse(file_path, media_type=media_type, filename=os.path.basename(file_path))
+        data = response.get('result')            
+        filename = response.get('target_file_name')
+        media_type = utils.get_mime_type(filename)
+        return StreamingResponse(
+            BytesIO(data),
+            media_type=media_type,
+            headers={"Content-Disposition": f"attachment; filename={filename}"}
+        )
+        #return FileResponse(file_path, media_type=media_type, filename=os.path.basename(file_path))
     if response.get('status') == 'error':
         response['detail'] = 'Internal Error'
     return response
