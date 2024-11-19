@@ -21,9 +21,13 @@ def delete_temp_file(file_id):
     """
     Removes a temporary file from memory/disk after a timeout.
     """
-    ob = TEMP_FILES.pop(file_id, None)
-    if ob and ob.get("path") and os.path.exists(ob["path"]):
-        secure.delete_file_securely(ob["path"])
+    try:
+        ob = TEMP_FILES.pop(file_id, None)
+        if ob and ob.get("path") and os.path.exists(ob["path"]):
+            logger.log(f'Securely deleting file {ob["path"]}')
+            secure.delete_file_securely(ob["path"])
+    except Exception as e:
+        raise Error(e)
 
 
 # Translation Functions
@@ -62,6 +66,7 @@ def translate_document(
         dict: Translated data and file name.
     """
     try:
+        print('############## 1 ##############')
         # Setup and Profiling
         profiler = utils.Pofiler()
         profiler.start_profiling()
@@ -71,7 +76,9 @@ def translate_document(
 
         ext = utils.get_file_extension(filename)
         output_ext = "docx" if editable and ext.lower() == "pdf" else ext
-        target_file_name = filename.replace(ext, f"_{target_language}.{output_ext}")
+        target_file_name = filename.replace(f'.{ext}', f"_{target_language}.{output_ext}")
+
+        print('############## 2 ##############')
 
         # Translation Status Initialization
         translation_status = {
@@ -92,6 +99,8 @@ def translate_document(
         }
         store = config.get_store()
         store.save_entity(store.translation, translation_status)
+
+        print('############## 3 ##############')
 
         # Update Progress
         def update_progress(percent, status=None, error=None, result=None, end_time=None):
@@ -132,6 +141,8 @@ def translate_document(
                 data = f.read()
             secure.delete_file_securely(input_path)
             secure.delete_file_securely(output_path)
+
+        print('############## 4 ##############')
 
         # Email Notification (if applicable)
         if email_addresses:
@@ -183,6 +194,7 @@ def _send_email(email, original_filename, file, attached_file_name):
         emailer.send_email(
             subject, text=text, html=html, recipients=email.split(","), attached_file=file, attached_file_name=attached_file_name
         )
+        logger.log(f'Email sent with translated document ({attached_file_name}) to {email}')
     except Exception as e:
         logger.error(Error(e, f"Failed to send email for '{original_filename}'"))
 
@@ -259,10 +271,10 @@ def get_translated_document(document_id: str = None) -> dict:
             # Decrypt file content
             password = ob.get('password')
             raw = None
-            if ob.data:
-                raw = ob.data
-            elif ob.path and os.path.exists(ob.path):
-                with open(ob.path, 'rb') as f:
+            if ob.get('data'):
+                raw = ob.get('data')
+            elif ob.get('path') and os.path.exists(ob.get('path')):
+                with open(ob.get('path'), 'rb') as f:
                     raw = f.read()
 
             if not raw:
