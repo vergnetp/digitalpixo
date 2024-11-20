@@ -22,7 +22,8 @@ export const StatusBarModal = ({
   const [zoomLevel, setZoomLevel] = useState(startZoomLevel);
   const [originalFileUrl, setOriginalFileUrl] = useState(null);
   const [translatedFileUrl, setTranslatedFileUrl] = useState(null);
-  const [error, setError] = useState(null); // Error state for failed conversions
+  const [originalError, setOriginalError] = useState(null); // Error state for failed conversions
+  const [translatedError, setTranslatedError] = useState(null); // Error state for failed conversions
   const [currentPage, setCurrentPage] = useState(1);
   const [numPages, setNumPages] = useState(1);
   const [dim, setDim] = useState({ width: 1, height: 1.41 });
@@ -41,7 +42,7 @@ export const StatusBarModal = ({
   };
 
   // Read and process file content based on type with fallback in case of failure
-  const setFileUrl = async (file, setUrl) => {
+  const setFileUrl = async (file, setUrl, setError) => {
     const fileExtension = file.name.split(".").pop().toLowerCase();
     if (["html", "txt", "xml"].includes(fileExtension)) {
     } else if (["pptx", "docx", "xlsx"].includes(fileExtension)) {
@@ -64,8 +65,10 @@ export const StatusBarModal = ({
   // Only read files when the modal is shown
   useEffect(() => {
     if (show) {
-      if (originalFile) setFileUrl(originalFile, setOriginalFileUrl);
-      if (translatedFile) setFileUrl(translatedFile, setTranslatedFileUrl);
+      if (originalFile && !originalFileUrl)
+        setFileUrl(originalFile, setOriginalFileUrl, setOriginalError);
+      if (translatedFile && !translatedFileUrl)
+        setFileUrl(translatedFile, setTranslatedFileUrl, setTranslatedError);
     }
     return () => {
       if (originalFileUrl) window.URL.revokeObjectURL(originalFileUrl);
@@ -81,7 +84,7 @@ export const StatusBarModal = ({
     }));
   };
 
-  const renderViewer = (url, fileName) => {
+  const renderViewer = (url, fileName, error) => {
     if (!url && fileName)
       return (
         <button className="btn btn-primary m-3" type="button" disabled>
@@ -183,8 +186,12 @@ export const StatusBarModal = ({
 
             {/*Previews*/}
             <Comparator width={dim.width} height={dim.height}>
-              {renderViewer(originalFileUrl, originalFile?.name)}
-              {renderViewer(translatedFileUrl, translatedFile?.name)}
+              {renderViewer(originalFileUrl, originalFile?.name, originalError)}
+              {renderViewer(
+                translatedFileUrl,
+                translatedFile?.name,
+                translatedError
+              )}
             </Comparator>
           </div>
         </div>

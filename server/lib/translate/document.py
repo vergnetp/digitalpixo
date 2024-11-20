@@ -553,7 +553,7 @@ def translate_txt(
             with open(output_file_path, 'w', encoding="utf8") as f:
                 f.write(final_content)
         
-        return final_content
+        return final_content.encode('utf-8')
 
     except Exception as e:
         raise TrackError(e)
