@@ -386,18 +386,18 @@ def translate_pptx(
     Returns:
         bytes: The translated PPTX file content as bytes.
     """
-    try:
-        prepared_data = prep_data(data)        
+    try: 
+        prepared_data = prep_data(data)
         output_stream = BytesIO()
-        with zipfile.ZipFile(prepared_data, 'r') as pptx:
+        with zipfile.ZipFile(prepared_data, 'r') as pptx:           
             with zipfile.ZipFile(output_stream, 'w', compression=zipfile.ZIP_DEFLATED) as new_pptx:
-                total_files = len([file_name for file_name in pptx.namelist() if file_name.endswith('.xml')])
+                slides = [item for item in pptx.namelist() if item.startswith('ppt/slides/') and item.endswith('.xml')]                
+                total_files = len(slides)
                 processed_files = 0
-
                 for file_name in pptx.namelist():
                     with pptx.open(file_name) as file_data:   
                         # Process XML files (slides, notes, etc.)
-                        if file_name.endswith('.xml'):
+                        if file_name in slides:
                             file_content = file_data.read()
                             # Translate or delete text content
                             translated_content = translate_xml(
@@ -412,13 +412,10 @@ def translate_pptx(
                             processed_files += 1
                             progress = int((processed_files / total_files) * 80)
                             if ((processed_files / total_files)>0.5):
-                                onProgressChanged(45)
-                            #onProgressChanged(progress)
+                                onProgressChanged(progress)                            
                         else:
                             # For non-XML files, copy as is
-                            new_pptx.writestr(file_name, pptx.read(file_name))
-                       
-                        
+                            new_pptx.writestr(file_name, pptx.read(file_name))  
 
         # Return the final translated PPTX file as bytes
         output_stream.seek(0)
