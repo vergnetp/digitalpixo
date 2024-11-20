@@ -5,7 +5,9 @@ from Crypto.Protocol.KDF import PBKDF2
 import os
 import tempfile
 from lib.errors import TrackError
+import lib.log as logger
 
+DO_LOG = False
 
 def encrypt(data: bytes | str, password: str) -> bytes:
     """
@@ -115,6 +117,8 @@ def save_temp(data: bytes | str, password: str = None, suffix='.dat') -> str:
         try:
             with open(temp_file.name, 'wb') as file:
                 file.write(final_data)
+            if DO_LOG:
+                logger.log(f'Securely created file {temp_file.name}')
             return temp_file.name
         except Exception as write_error:
             # Clean up if writing to the file fails
@@ -134,13 +138,15 @@ def delete_file_securely(file_path: str):
     
     EXCEPTION SAFE
     """
-    try:
+    try:       
         # Overwrite file content with random data
         with open(file_path, 'wb') as file:
             file.write(os.urandom(1024))
         
         # Delete the file
         os.remove(file_path)
+        if DO_LOG:
+            logger.log(f'Securely deleted file {file_path}')
     except Exception as e:
         print(f"Failed to securely delete file {file_path}: {str(e)}")
 

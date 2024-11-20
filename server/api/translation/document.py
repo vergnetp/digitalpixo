@@ -189,16 +189,15 @@ def convert_to_pdf(
     filename = file.filename  
 
     # Determine file extension and prepare file paths
-    ext = utils.get_file_extension(filename)
-    output_path = utils.build_path(utils.get_temp_folder(),filename.replace(ext, 'pdf'))
+    ext = utils.get_file_extension(filename)    
    
-    pdf = lib.translate.convert_to_pdf(file_content, output_path)
+    pdf = lib.translate.convert_to_pdf(file_content)
 
     media_type = utils.get_mime_type('.pdf')
     return StreamingResponse(
         BytesIO(pdf),
         media_type=media_type,
-        headers={"Content-Disposition": f"attachment; filename={os.path.basename(output_path)}"}
+        headers={"Content-Disposition": f"attachment; filename={filename.replace(ext, 'pdf')}"}
     )
     #return FileResponse(output_path, media_type=media_type, filename=os.path.basename(output_path))    
     

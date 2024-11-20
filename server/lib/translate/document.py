@@ -135,7 +135,7 @@ def convert_to_pdf(data: Union[str, bytes], output_file_path: str = None) -> byt
         input_file = lib.encrypt.save_temp(data)  
 
         if not os.path.exists(input_file):
-            raise Exception(f'The file to convert to pdf doesn not exist: {input_file}')
+            raise Exception(f'The file to convert to pdf does not exist: {input_file}')
 
         # Define output directory
         output_dir = os.path.dirname(input_file)

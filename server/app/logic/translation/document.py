@@ -23,8 +23,7 @@ def delete_temp_file(file_id):
     """
     try:
         ob = TEMP_FILES.pop(file_id, None)
-        if ob and ob.get("path") and os.path.exists(ob["path"]):
-            logger.log(f'Securely deleting file {ob["path"]}')
+        if ob and ob.get("path") and os.path.exists(ob["path"]):            
             secure.delete_file_securely(ob["path"])
     except Exception as e:
         raise Error(e)
@@ -152,7 +151,8 @@ def translate_document(
             ).start()
 
         # Save Result
-        save_file = True  # Save to disk if memory is low
+        save_file = not utils.can_file_fit_in_memory(30) # serialize if less than 30MB memory left
+        print(f'############## 5 serialization: {save_file} ##############')
         output_path = secure.save_temp(data, password) if save_file else "memory"
         encrypted_data = None if save_file else secure.encrypt(data, password)
 
