@@ -1,11 +1,10 @@
 # 
-FROM python:3.9
+FROM python:3.10
 
 # 
 WORKDIR /code
 
-# Copy the big google fonts folder (2 GB)# 
-FROM python:3.9
+FROM python:3.10
 
 # 
 WORKDIR /code
@@ -39,7 +38,7 @@ RUN pip install --no-cache-dir --upgrade -r /code/trunk/server/requirements.txt
 #RUN pip uninstall --no-cache-dir -y opencv-python
 #RUN pip uninstall --no-cache-dir -y opencv-contrib-python
 #RUN pip uninstall --no-cache-dir -y opencv-contrib-python-headless
-RUN pip install --no-cache-dir opencv-python-headless==4.4.0.46
+#RUN pip install --no-cache-dir opencv-python-headless==4.4.0.46
 
 # Copy the list of python libraries required by the service
 COPY ./server/additional_requirements.txt /code/trunk/server/additional_requirements.txt
