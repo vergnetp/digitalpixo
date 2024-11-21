@@ -313,10 +313,15 @@ const DocumentTranslator = () => {
                     {t("TranslateSendEmail")}
                   </label>
                 </div>
+
                 <input
                   type="text"
                   className="form-control form-control-sm ms-2"
-                  value={email || remaining_credits_call.data?.email}
+                  value={
+                    email || remaining_credits_call.data?.email + "" == "None"
+                      ? ""
+                      : remaining_credits_call.data?.email
+                  }
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </div>

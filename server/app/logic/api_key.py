@@ -49,7 +49,7 @@ def _get_key_info(api_key: str, decrement: bool=True, increment: bool=False):
             err = Error(e)
             raise err        
 
-    return {'remaining_credits': rem, 'email': order.get('customer_email', None)}
+    return {'remaining_credits': rem, 'email': order.get('customer_email', '')}
 
 
 def get_remaining_credits(api_key: str):
