@@ -5,7 +5,7 @@ export const metadata = {
   description:
     "Instructions about the API to translate documents and pictures programatically.",
   alternates: {
-    canonical: "https://www.example.com/instructions",
+    canonical: "https://www.digitalpixo.com/instructions",
   },
 };
 

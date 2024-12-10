@@ -1,3 +1,5 @@
+// Monte Carlo tennis match simulator
+
 export class TennisMatchSimulator {
   constructor(edge = 0.5) {
     /**
@@ -114,6 +116,19 @@ export class TennisMatchSimulator {
       return playerGames > opponentGames;
     }
 
+    const [gameWon, _score] = this._playGame(index);
+    if (gameWon) {
+      playerGames++;
+    } else {
+      opponentGames++;
+    }
+    this.details[index].push(`${playerGames}-${opponentGames} (${_score})`);
+
+    if (Math.abs(playerGames - opponentGames) >= 2) {
+      this.scores[index] += `${playerGames}-${opponentGames} `;
+      return playerGames > opponentGames;
+    }
+
     const [tiebreakWon, score] = this._playTiebreak(index);
     if (tiebreakWon) {
       playerGames++;
@@ -127,7 +142,7 @@ export class TennisMatchSimulator {
 
   _playMatch(index = 0) {
     /**
-     * Simulates a match.
+     * Simulates a match (best of 2 sets. Can easily be changed to Slam)
      * @param {number} index - The index of the match being played.
      * @returns {boolean} - True if the match is won, false otherwise.
      */
@@ -137,8 +152,8 @@ export class TennisMatchSimulator {
 
     while (
       !(
-        playerSets + opponentSets >= 2 &&
-        Math.abs(playerSets - opponentSets) >= 1
+        (playerSets + opponentSets >= 2 && playerSets == 2) ||
+        opponentSets == 2
       )
     ) {
       if (this._playSet(index)) {

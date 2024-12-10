@@ -4,7 +4,7 @@ export const metadata = {
   title: "DigitalPixo Terms of Service",
   description: "DigitalPixo Terms of Service.",
   alternates: {
-    canonical: "https://www.example.com/tos",
+    canonical: "https://www.digitalpixo.com/tos",
   },
 };
 

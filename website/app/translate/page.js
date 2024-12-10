@@ -5,7 +5,7 @@ export const metadata = {
   description:
     "Translate multiple documents and pictures in bulk with this online tool.",
   alternates: {
-    canonical: "https://www.example.com/translate",
+    canonical: "https://www.digitalpixo.com/translate",
   },
 };
 

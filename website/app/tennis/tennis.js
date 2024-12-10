@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { TennisMatchSimulator } from "./simu";
 import { SmartButton } from "../../smart";
+
+const NB = 100000;
 const Tennis = () => {
   const [edge, setEdge] = useState(75); // Default edge value (percentage)
   const [matches, setMatches] = useState([]);
@@ -14,7 +16,7 @@ const Tennis = () => {
 
   const simulateMatches = () => {
     const simulator = new TennisMatchSimulator(edge / 100); // Convert to decimal
-    const simulatedMatches = simulator.simulate(1000); // Simulate 1000 matches
+    const simulatedMatches = simulator.simulate(NB); // Simulate 10000 matches
     setMatches(simulatedMatches);
     setDetailsVisibility(new Array(simulatedMatches.length).fill(false)); // Initialize visibility state
   };
@@ -60,7 +62,7 @@ const Tennis = () => {
         <div className="container text-center py-4" data-aos="fade-up">
           <h2>Tennis Simulation</h2>
           <p className="text-muted">
-            Simulate tennis matches with adjustable edge probability
+            Simulate {NB} tennis matches with adjustable edge probability
           </p>
         </div>
         <div className="container" data-aos="fade-up">
@@ -100,7 +102,7 @@ const Tennis = () => {
                 </tr>
               </thead>
               <tbody>
-                {matches.map((match, i) => (
+                {matches.splice(0, 100).map((match, i) => (
                   <tr key={i}>
                     <td>{match.outcome}</td>
                     <td>{match.score}</td>

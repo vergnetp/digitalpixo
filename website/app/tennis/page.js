@@ -2,9 +2,9 @@ import Tennis from "./tennis";
 
 export const metadata = {
   title: "Tennis Simulation",
-  description: "Simulate games of tennis",
+  description: "Simulate thausands of tennis matches",
   alternates: {
-    canonical: "https://www.example.com/tennis",
+    canonical: "https://www.digitalpixo.com/tennis",
   },
 };
 

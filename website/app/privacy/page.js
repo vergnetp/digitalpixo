@@ -4,7 +4,7 @@ export const metadata = {
   title: "DigitalPixo Privacy",
   description: "How DigitalPixo proctect users privacy.",
   alternates: {
-    canonical: "https://www.example.com/privacy",
+    canonical: "https://www.digitalpixo.com/privacy",
   },
 };
 
