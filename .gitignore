@@ -1,0 +1,25 @@
+# Secrets / credentials — never commit
+.env
+*.env
+server/lib/secrets/google.json
+server/lib/database/config.json
+server/lib/database/*.pem
+server/lib/database/*.crt
+.vscode/
+APP_KEYS.reg
+
+# Data / backups
+backups/
+*.sql
+*.sql.gz
+*.db
+
+# Runtime / build artifacts
+__pycache__/
+*.pyc
+node_modules/
+.next/
+log.txt
+
+# Vendored runtime (OCR engine, model files, sample assets)
+server/resources/

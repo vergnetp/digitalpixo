@@ -1,0 +1,38 @@
+{
+    "_comment": "Copy to config.json and fill in. config.json is gitignored. Passwords come from env (APP_MYSQL_PWD), never this file.",
+    "databases":
+    [
+        {"alias": "default",
+         "type": "sqlite",
+         "config": {
+            "{env}": {
+                "path": "repo|server|resources|files|databases|{env}|{name}.db"
+            }
+        }},
+        {"alias": "digitalpixo",
+         "type": "mysql",
+         "config": {
+            "prod": {
+                "username": "YOUR_DB_USER",
+                "host": "YOUR_DB_HOST",
+                "port": "3306",
+                "database": "digitalpixo_db",
+                "sslmode": "REQUIRED"
+            },
+            "uat": {
+                "username": "YOUR_DB_USER",
+                "host": "YOUR_DB_HOST",
+                "port": "3306",
+                "database": "digitalpixo_db_uat",
+                "sslmode": "REQUIRED"
+            },
+            "dev": {
+                "username": "YOUR_DB_USER",
+                "host": "YOUR_DB_HOST",
+                "port": "3306",
+                "database": "digitalpixo_db_dev",
+                "sslmode": "REQUIRED"
+            }
+        }}
+    ]
+}

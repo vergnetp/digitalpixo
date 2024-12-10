@@ -20,7 +20,7 @@ def get_openAi_key():
     return os.environ.get('APP_OPENAI_KEY', None)
 
 def get_test_stripe_key():
-    return "sk_test_REDACTED_ROTATED"
+    return os.environ.get('APP_STRIPE_TEST_KEY', None)
 
 def get_live_stripe_key():
     return os.environ.get('APP_STRIPE_KEY', None)
